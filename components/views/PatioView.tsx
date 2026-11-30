@@ -1629,6 +1629,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const [isDadosFichaExpanded, setIsDadosFichaExpanded] = useState(false);
   /** Evita repor `editFichaForm` a cada `serviceOrderDetail` vindo do Realtime (apaga digitação). */
   const dadosFichaExpandedPrevRef = useRef(false);
+  /** customer_id com que a ficha foi hidratada (detecta upgrade placeholder → real). */
+  const editFichaHydratedCustomerIdRef = useRef<string | null>(null);
+  /** Usuário editou a ficha após hidratar — não sobrescrever com sync. */
+  const editFichaDirtyRef = useRef(false);
+  /** Corpo rolável dos Dados da ficha no PC (wheel). */
+  const customerFichaScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (selectedCard?.id) {
@@ -1713,12 +1719,33 @@ export const PatioView: React.FC<PatioViewProps> = ({
     if (last) setNewLabProductKind(last as ModuleKind);
   }, [selectedCard?.id, orderType]);
 
-  /** Hidrata o formulário só ao expandir a secção (não a cada sync da OS). */
+  /**
+   * Hidrata o formulário ao expandir a secção.
+   * Se a ficha abriu com placeholder e o fetch completa com cliente real,
+   * re-hidrata uma vez (sem apagar digitação se o usuário já editou).
+   */
   useEffect(() => {
     const prev = dadosFichaExpandedPrevRef.current;
     dadosFichaExpandedPrevRef.current = isDadosFichaExpanded;
-    if (!isDadosFichaExpanded || !serviceOrderDetail) return;
-    if (prev) return;
+    if (!isDadosFichaExpanded) {
+      editFichaHydratedCustomerIdRef.current = null;
+      editFichaDirtyRef.current = false;
+      return;
+    }
+    if (!serviceOrderDetail) return;
+
+    const customerId = serviceOrderDetail.customers?.id ?? null;
+    const justOpened = !prev;
+    const upgradedFromPlaceholder =
+      !justOpened &&
+      !editFichaDirtyRef.current &&
+      !loadingDetails &&
+      editFichaHydratedCustomerIdRef.current === SERVICE_ORDER_PLACEHOLDER_CUSTOMER_ID &&
+      !!customerId &&
+      customerId !== SERVICE_ORDER_PLACEHOLDER_CUSTOMER_ID;
+
+    if (!justOpened && !upgradedFromPlaceholder) return;
+
     const c = serviceOrderDetail.customers;
     setEditFichaForm({
       name: c?.name ?? '',
@@ -1744,7 +1771,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
         serviceOrderDetail.issue_description ?? selectedCard?.desc ?? ''
       ),
     });
-  }, [isDadosFichaExpanded, serviceOrderDetail, selectedCard?.desc]);
+    editFichaHydratedCustomerIdRef.current = customerId;
+    if (justOpened) editFichaDirtyRef.current = false;
+  }, [isDadosFichaExpanded, serviceOrderDetail, selectedCard?.desc, loadingDetails]);
 
   const [editFichaForm, setEditFichaForm] = useState<{
     name: string; cpf: string; phone: string; email: string; cep: string; address: string; addressNumber: string;
@@ -3892,6 +3921,49 @@ export const PatioView: React.FC<PatioViewProps> = ({
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, [selectedCard?.id, openModalCommentsReady]);
+
+  // PC: wheel nos Dados da ficha (sticky chrome engolia o gesto / overflow-hidden).
+  useEffect(() => {
+    if (!isPatioPcModal || !isDadosFichaExpanded) return;
+    const el = customerFichaScrollRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.defaultPrevented) return;
+      const maxScroll = el.scrollHeight - el.clientHeight;
+      if (maxScroll > 1) {
+        const next = Math.min(maxScroll, Math.max(0, el.scrollTop + e.deltaY));
+        const canMove =
+          next !== el.scrollTop ||
+          (e.deltaY < 0 && el.scrollTop > 0) ||
+          (e.deltaY > 0 && el.scrollTop < maxScroll - 0.5);
+        if (canMove) {
+          e.preventDefault();
+          e.stopPropagation();
+          el.scrollTop = next;
+          return;
+        }
+      }
+      const parent = el.closest('.patio-vm-desktop-scroll') as HTMLElement | null;
+      if (!parent) return;
+      e.preventDefault();
+      e.stopPropagation();
+      parent.scrollTop += e.deltaY;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [isPatioPcModal, isDadosFichaExpanded, selectedCard?.id]);
+
+  // Qualquer digitação na ficha aberta marca dirty (não sobrescrever no upgrade placeholder→real).
+  useEffect(() => {
+    if (!isDadosFichaExpanded) return;
+    const root = customerFichaScrollRef.current ?? customerDataSectionRef.current;
+    if (!root) return;
+    const onInput = () => {
+      editFichaDirtyRef.current = true;
+    };
+    root.addEventListener('input', onInput);
+    return () => root.removeEventListener('input', onInput);
+  }, [isDadosFichaExpanded, isPatioPcModal]);
 
   /** Pré-aquece cache de comentários ao passar o mouse no card (abertura mais rápida). */
   const prefetchVehicleComments = useCallback((orderId: string) => {
@@ -10887,9 +10959,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         </div>
                       ) : null}
                       <div
+                        ref={customerFichaScrollRef}
                         className={
                           isPatioPcModal
-                            ? `${vi} overflow-hidden shadow-none`
+                            ? `${vi} max-h-[min(52vh,32rem)] overflow-y-auto overscroll-contain custom-scrollbar shadow-none`
                             : 'patio-vm-scroll--minimal min-h-0 flex-1 overflow-y-auto overscroll-none'
                         }
                       >
@@ -10900,6 +10973,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               : 'gap-6 p-5 sm:p-6'
                           }`}
                         >
+                          {isPatioPcModal &&
+                          (loadingDetails ||
+                            serviceOrderDetail.customers?.id === SERVICE_ORDER_PLACEHOLDER_CUSTOMER_ID) ? (
+                            <p className="order-0 -mb-2 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+                              Carregando dados completos do cliente…
+                            </p>
+                          ) : null}
                           {can('canEditFicha') ? (
                             <>
                               <div className="order-1">
