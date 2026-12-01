@@ -196,6 +196,32 @@ const OPERATIONAL_APPS: {
   },
 ];
 
+/** PNGs da grade — preload evita a 1ª linha “pronta” e o resto popando depois. */
+const HOME_QUICK_ICON_SRCS = [
+  '/icons/agenda-ios.png',
+  '/icons/patio-ios.png',
+  '/icons/orcamentos-ios.png',
+  '/icons/laboratorio-ios.png',
+  '/icons/tv-patio-ios.png',
+  '/icons/estoque-ios.png',
+  '/icons/relatorios-ios.png',
+  ERROR_BULLETIN_ICON,
+  QUALITY_RADAR_ICON,
+] as const;
+
+let homeQuickIconsPreloaded = false;
+function preloadHomeQuickIcons() {
+  if (homeQuickIconsPreloaded || typeof Image === 'undefined') return;
+  homeQuickIconsPreloaded = true;
+  for (const src of HOME_QUICK_ICON_SRCS) {
+    if (!src) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  }
+}
+preloadHomeQuickIcons();
+
 type QuickTileSize = 'normal' | 'wide';
 type QuickTileId =
   | HomeAppId
@@ -293,6 +319,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [isRdaLabEstoqueIntelOpen, setIsRdaLabEstoqueIntelOpen] = useState(false);
   const [isRdaProactiveOpen, setIsRdaProactiveOpen] = useState(false);
   const [isRdaProductivityOpen, setIsRdaProductivityOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    preloadHomeQuickIcons();
+  }, []);
 
   const closeAllSettingsChildModals = useCallback(() => {
     setIsServicesModalOpen(false);
@@ -1293,10 +1323,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       type="button"
                       style={{
                         touchAction: isQuickEditMode || isDragging ? 'none' : 'pan-y',
-                        animationDelay: isQuickEditMode
-                          ? `${(tileIndex % 5) * 35}ms`
-                          : `${Math.min(tileIndex, 8) * 45}ms`,
-                        ['--wiggle-delay' as string]: `${(tileIndex % 7) * 40}ms`,
+                        // Sem stagger no load: atraso por índice fazia a 1ª linha (3 ícones)
+                        // aparecer antes do resto. Só o modo edição mantém delay do wiggle.
+                        ...(isQuickEditMode
+                          ? { ['--wiggle-delay' as string]: `${(tileIndex % 7) * 40}ms` }
+                          : {}),
                       }}
                       {...tilePointerProps}
                       className={`group relative flex w-full flex-col items-center gap-3 p-3 sm:p-4 text-center select-none will-change-transform ${
