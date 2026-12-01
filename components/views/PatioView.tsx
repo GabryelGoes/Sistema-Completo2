@@ -2750,6 +2750,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
   /**
    * PC: ao rolar os cards da coluna esquerda, o chrome encolhe com animação
    * (esconde Cliente/Km/Entrada/Técnico; mantém nome + placa; abas sobem junto).
+   *
+   * Estável: sem compensar scrollTop durante a transição (isso brigava com a rolagem
+   * e invertia o estado no meio da animação). Trava o toggle até a animação assentar.
    */
   useEffect(() => {
     if (!isPatioPcModal || !selectedCard || patioPcFichaOpen) {
@@ -2757,60 +2760,43 @@ export const PatioView: React.FC<PatioViewProps> = ({
       return;
     }
     const root = patioVmDesktopScrollRef.current;
-    const chrome = patioVmDesktopChromeRef.current;
-    if (!root || !chrome) return;
+    if (!root) return;
 
     let compact = false;
+    let settling = false;
     let settleTimer = 0;
-    let ro: ResizeObserver | null = null;
-    let lastH = chrome.getBoundingClientRect().height;
-    const ENTER_AT = 36;
-    const EXIT_AT = 8;
+    const ENTER_AT = 56;
+    const EXIT_AT = 2;
+    const SETTLE_MS = 360;
 
-    const stopHeightFollow = () => {
-      if (settleTimer) {
-        window.clearTimeout(settleTimer);
-        settleTimer = 0;
-      }
-      if (ro) {
-        ro.disconnect();
-        ro = null;
-      }
+    const clearSettle = () => {
+      if (!settleTimer) return;
+      window.clearTimeout(settleTimer);
+      settleTimer = 0;
     };
 
-    const followChromeHeight = () => {
-      stopHeightFollow();
-      lastH = chrome.getBoundingClientRect().height;
-      ro = new ResizeObserver(() => {
-        const h = chrome.getBoundingClientRect().height;
-        const delta = lastH - h;
-        lastH = h;
-        if (Math.abs(delta) < 0.5) return;
-        // Sticky encolheu → conteúdo sobe; reduz scrollTop para manter o ponto sob o cursor.
-        root.scrollTop = Math.max(0, root.scrollTop - delta);
-      });
-      ro.observe(chrome);
-      settleTimer = window.setTimeout(stopHeightFollow, 420);
-    };
-
-    const applyCompact = (next: boolean) => {
+    const syncFromScroll = () => {
+      if (settling) return;
+      const y = root.scrollTop;
+      const next = compact ? y > EXIT_AT : y >= ENTER_AT;
       if (next === compact) return;
       compact = next;
-      followChromeHeight();
+      settling = true;
       setPatioPcChromeCompact(next);
+      clearSettle();
+      settleTimer = window.setTimeout(() => {
+        settling = false;
+        settleTimer = 0;
+        // Reavalia só depois da animação — evita flip no meio.
+        syncFromScroll();
+      }, SETTLE_MS);
     };
 
-    const onScroll = () => {
-      const y = root.scrollTop;
-      if (!compact && y >= ENTER_AT) applyCompact(true);
-      else if (compact && y <= EXIT_AT) applyCompact(false);
-    };
-
-    onScroll();
-    root.addEventListener('scroll', onScroll, { passive: true });
+    syncFromScroll();
+    root.addEventListener('scroll', syncFromScroll, { passive: true });
     return () => {
-      stopHeightFollow();
-      root.removeEventListener('scroll', onScroll);
+      clearSettle();
+      root.removeEventListener('scroll', syncFromScroll);
     };
   }, [isPatioPcModal, selectedCard?.id, patioPcFichaOpen, pcOsModalTab]);
 

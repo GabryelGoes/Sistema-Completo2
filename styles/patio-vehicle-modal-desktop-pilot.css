@@ -155,10 +155,12 @@ html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-main-col > * {
  * Chrome compacto na rolagem (PC):
  * some Cliente/Km/Entrada/Técnico (+ linha marca/cor/ano);
  * título + placa intactos; abas sobem junto com o sticky.
+ *
+ * Só max-height + opacity + margin (sem translate/visibility) para a transição
+ * inverter limpo se o estado mudar — sem “tremer” no meio.
  */
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-desktop-header {
-  transition:
-    padding 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: padding 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-desktop-header {
@@ -168,21 +170,18 @@ html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.pati
 
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-desktop-header > div {
   gap: 0.35rem;
+  transition: gap 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-header-meta--pc,
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-header-submeta {
   overflow: hidden;
-  max-height: 14rem;
+  max-height: 12rem;
   opacity: 1;
-  transform: translateY(0);
   transition:
-    max-height 0.34s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.26s cubic-bezier(0.32, 0.72, 0, 1),
-    margin 0.34s cubic-bezier(0.32, 0.72, 0, 1),
-    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
-    visibility 0.34s step-end;
-  visibility: visible;
+    max-height 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+    margin 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-header-meta--pc,
@@ -191,15 +190,7 @@ html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.pati
   opacity: 0;
   margin-top: 0 !important;
   margin-bottom: 0 !important;
-  transform: translateY(-6px);
   pointer-events: none;
-  visibility: hidden;
-  transition:
-    max-height 0.34s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
-    margin 0.34s cubic-bezier(0.32, 0.72, 0, 1),
-    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
-    visibility 0s linear 0.34s;
 }
 
 /* —— Acessibilidade —— */
