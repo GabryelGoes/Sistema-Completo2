@@ -95,6 +95,11 @@ interface HomeViewProps {
   onAdminProfileSaved?: () => void;
   systemUsersRefreshTrigger?: number;
   systemUserPermissions?: SystemUserPermissions;
+  /**
+   * false enquanto o sync de acesso ainda não validou (unverified).
+   * Evita montar só Agenda/Pátio/Lab/Orçamentos e depois “popar” Estoque/TV/etc.
+   */
+  homeModulesReady?: boolean;
   onOpenSettings?: () => void;
   onOpenChangePasswords?: () => void;
   /** Embaçar orçamentos sem verificação (hub de Orçamentos). */
@@ -265,6 +270,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onAdminProfileSaved,
   systemUsersRefreshTrigger,
   systemUserPermissions,
+  homeModulesReady = true,
   onOpenSettings,
   onOpenChangePasswords,
   blurUnverifiedBudgets = true,
@@ -1310,7 +1316,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 ref={quickAppsGridRef}
                 className={`relative isolate z-0 grid gap-3 ${quickGridColsClass} ${isQuickEditMode ? 'touch-none select-none' : 'touch-pan-y'}`}
               >
-                {orderedOperationalApps.map((app, tileIndex) => {
+                {!homeModulesReady ? (
+                  Array.from({ length: Math.max(orderedOperationalApps.length, 8) }).map((_, i) => (
+                    <div
+                      key={`home-tile-skel-${i}`}
+                      className={`${hubCardClass} pointer-events-none flex min-h-[7.5rem] flex-col items-center justify-center gap-3 p-3 opacity-60 sm:min-h-[8.25rem] sm:p-4`}
+                      aria-hidden
+                    >
+                      <span className="h-14 w-14 animate-pulse rounded-[1.35rem] bg-zinc-200/90 dark:bg-zinc-800/90" />
+                      <span className="h-3 w-16 animate-pulse rounded-full bg-zinc-200/80 dark:bg-zinc-800/80" />
+                    </div>
+                  ))
+                ) : null}
+                {homeModulesReady
+                  ? orderedOperationalApps.map((app, tileIndex) => {
                   const isWide = (quickLayout.sizes[app.id] ?? 'normal') === 'wide';
                   const isDragging = draggingQuickId === app.id;
                   const isLaunching = launchingQuickId === app.id;
@@ -1323,11 +1342,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       type="button"
                       style={{
                         touchAction: isQuickEditMode || isDragging ? 'none' : 'pan-y',
-                        // Sem stagger no load: atraso por índice fazia a 1ª linha (3 ícones)
-                        // aparecer antes do resto. Só o modo edição mantém delay do wiggle.
-                        ...(isQuickEditMode
-                          ? { ['--wiggle-delay' as string]: `${(tileIndex % 7) * 40}ms` }
-                          : {}),
+                        animationDelay: isQuickEditMode
+                          ? `${(tileIndex % 5) * 35}ms`
+                          : `${Math.min(tileIndex, 8) * 45}ms`,
+                        ['--wiggle-delay' as string]: `${(tileIndex % 7) * 40}ms`,
                       }}
                       {...tilePointerProps}
                       className={`group relative flex w-full flex-col items-center gap-3 p-3 sm:p-4 text-center select-none will-change-transform ${
@@ -1396,7 +1414,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       </span>
                     </button>
                   );
-                })}
+                })
+                  : null}
               </div>
               {quickGhostMeta && operationalById[quickGhostMeta.id as QuickTileId] ? (
                 <div

@@ -52,8 +52,11 @@ import {
   canOpenSettingsHub,
   EMPLOYEE_ACCESS_POLL_MS,
   homeModuleAllowed,
+  clearPersistedAccessTrust,
   initialAccessTrustState,
+  persistAccessTrust,
   permissionsToTabs as employeePermissionsToTabs,
+  readPersistedAccessTrust,
   refreshAccessTrust,
   resolveUiPermissions,
   type AccessTrustState,
@@ -144,16 +147,31 @@ export default function App() {
   });
   const authSessionRef = useRef(authSession);
   authSessionRef.current = authSession;
-  /** Snapshot do localStorage começa não verificado até o primeiro sync (ou login fresco). */
-  const [accessTrust, setAccessTrust] = useState<AccessTrustState>(() => initialAccessTrustState());
+  /**
+   * Confiança do sync de permissões. No F5 reabre em `grace` (sessionStorage)
+   * para a home não montar só Agenda/Pátio/Orçamentos/Lab e depois “popar” o resto.
+   */
+  const [accessTrust, setAccessTrust] = useState<AccessTrustState>(() =>
+    refreshAccessTrust(readPersistedAccessTrust())
+  );
   const accessTrustRef = useRef(accessTrust);
   accessTrustRef.current = accessTrust;
   const accessSyncRef = useRef(createAccessSyncController());
   const accessTrustNow = refreshAccessTrust(accessTrust);
+  const commitAccessTrust = useCallback((next: AccessTrustState) => {
+    accessTrustRef.current = next;
+    setAccessTrust(next);
+    persistAccessTrust(next);
+  }, []);
   const uiUserPermissions =
     authSession?.role === 'user'
       ? resolveUiPermissions(authSession.permissions, accessTrustNow)
       : undefined;
+  /** Grade da home: só libera tiles sensíveis com trust ok (admin sempre pronto). */
+  const homeModulesReady =
+    authSession?.role === 'admin' ||
+    accessTrustNow.status === 'verified' ||
+    accessTrustNow.status === 'grace';
   const [currentTab, setCurrentTab] = useState<TabId>('home');
   /** Abas já visitadas (admin / full access): mantém views montadas para preservar estado. */
   const [visitedTabs, setVisitedTabs] = useState<Set<TabId>>(() => new Set(['home']));
@@ -2002,17 +2020,15 @@ export default function App() {
         try {
           clearStoredAuth();
         } catch (_) {}
-        const cleared = initialAccessTrustState();
-        accessTrustRef.current = cleared;
+        clearPersistedAccessTrust();
         authSessionRef.current = null;
-        setAccessTrust(cleared);
+        commitAccessTrust(initialAccessTrustState());
         setAuthSession(null);
         return;
       }
 
       const { nextTrust, nextSession, shouldPersistSession } = commit;
-      accessTrustRef.current = nextTrust;
-      setAccessTrust(nextTrust);
+      commitAccessTrust(nextTrust);
 
       if (shouldPersistSession && nextSession) {
         const still = authSessionRef.current;
@@ -2055,7 +2071,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', onVisibility);
     };
-  }, [authSession?.token, authSession?.role, authSession?.userId]);
+  }, [authSession?.token, authSession?.role, authSession?.userId, commitAccessTrust]);
 
   // Fecha módulos / preferências quando a UI efetiva perde a permissão.
   useEffect(() => {
@@ -2101,9 +2117,8 @@ export default function App() {
     } catch (_) {}
     setVisitedTabs(new Set(['home']));
     setVisitedUserTabs(new Set(['home']));
-    const cleared = initialAccessTrustState();
-    accessTrustRef.current = cleared;
-    setAccessTrust(cleared);
+    clearPersistedAccessTrust();
+    commitAccessTrust(initialAccessTrustState());
     authSessionRef.current = null;
     setAuthSession(null);
   };
@@ -2231,12 +2246,10 @@ export default function App() {
           } catch (_) {}
           // Login fresco = permissões já vindas do banco nesta resposta.
           if (session.role === 'user') {
-            const verified = { status: 'verified' as const, verifiedAt: Date.now() };
-            accessTrustRef.current = verified;
-            setAccessTrust(verified);
+            commitAccessTrust({ status: 'verified', verifiedAt: Date.now() });
           } else {
-            accessTrustRef.current = initialAccessTrustState();
-            setAccessTrust(accessTrustRef.current);
+            clearPersistedAccessTrust();
+            commitAccessTrust(initialAccessTrustState());
           }
           authSessionRef.current = session;
           setAuthSession(session);
@@ -2301,6 +2314,7 @@ export default function App() {
           >
             <HomeView
               desktopShell={isDesktopShell}
+              homeModulesReady={homeModulesReady}
               moduleShortcutsActive={isDesktopShell && userTab === 'home'}
               settingsHubOpen={settingsHubOpen}
               onSettingsHubOpenChange={(open) => {
@@ -2766,6 +2780,7 @@ export default function App() {
         >
           <HomeView
             desktopShell={isDesktopShell}
+            homeModulesReady={homeModulesReady}
             moduleShortcutsActive={isDesktopShell && currentTab === 'home'}
             settingsHubOpen={settingsHubOpen}
             onSettingsHubOpenChange={(open) => {

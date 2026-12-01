@@ -427,6 +427,68 @@ export function initialAccessTrustState(): AccessTrustState {
   return { status: "unverified", verifiedAt: null };
 }
 
+/** sessionStorage: evita flash da home (só 4 tiles) no F5 antes do sync. */
+export const ACCESS_TRUST_SESSION_KEY = "rda_access_trust_v1";
+
+type PersistedAccessTrust = {
+  status: AccessTrustStatus;
+  verifiedAt: number | null;
+};
+
+/**
+ * Ao recarregar a página, reabre em `grace` se a última sync ainda estiver
+ * dentro da janela — assim full_access / Estoque / TV etc. não somem até o sync.
+ */
+export function readPersistedAccessTrust(nowMs = Date.now()): AccessTrustState {
+  if (typeof sessionStorage === "undefined") return initialAccessTrustState();
+  try {
+    const raw = sessionStorage.getItem(ACCESS_TRUST_SESSION_KEY);
+    if (!raw) return initialAccessTrustState();
+    const parsed = JSON.parse(raw) as PersistedAccessTrust;
+    const verifiedAt =
+      typeof parsed?.verifiedAt === "number" && Number.isFinite(parsed.verifiedAt)
+        ? parsed.verifiedAt
+        : null;
+    if (verifiedAt == null) return initialAccessTrustState();
+    if (nowMs - verifiedAt > EMPLOYEE_ACCESS_GRACE_MS) {
+      return initialAccessTrustState();
+    }
+    // Reabre em grace: snapshot local completo até a próxima sync confirmar.
+    return { status: "grace", verifiedAt };
+  } catch {
+    return initialAccessTrustState();
+  }
+}
+
+export function persistAccessTrust(trust: AccessTrustState): void {
+  if (typeof sessionStorage === "undefined") return;
+  try {
+    if (
+      trust.status === "verified" ||
+      trust.status === "grace"
+    ) {
+      const payload: PersistedAccessTrust = {
+        status: trust.status,
+        verifiedAt: trust.verifiedAt,
+      };
+      sessionStorage.setItem(ACCESS_TRUST_SESSION_KEY, JSON.stringify(payload));
+      return;
+    }
+    sessionStorage.removeItem(ACCESS_TRUST_SESSION_KEY);
+  } catch {
+    /* private mode / quota */
+  }
+}
+
+export function clearPersistedAccessTrust(): void {
+  if (typeof sessionStorage === "undefined") return;
+  try {
+    sessionStorage.removeItem(ACCESS_TRUST_SESSION_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Remove grants sensíveis do snapshot para UI. */
 export function stripSensitivePermissions(perms: EmployeePermissions | undefined): EmployeePermissions {
   const out: EmployeePermissions = { ...(perms || {}) };

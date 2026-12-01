@@ -8,14 +8,18 @@ import {
   canOpenSettingsHub,
   effectiveAccessOrcamentos,
   effectivePatioApproveBudgetItems,
+  ACCESS_TRUST_SESSION_KEY,
+  clearPersistedAccessTrust,
   EMPLOYEE_ACCESS_GRACE_MS,
   homeModuleAllowed,
   initialAccessTrustState,
   materializePermissionsForEdit,
   normalizePermissionsForAdminSave,
   patchEmployeePermission,
+  persistAccessTrust,
   permissionsSnapshotsEqual,
   permissionsToTabs,
+  readPersistedAccessTrust,
   refreshAccessTrust,
   resolveAjustesVisibility,
   resolveUiPermissions,
@@ -634,6 +638,46 @@ console.log("\n17) Atalho aprovação: patch mínimo vs snapshot antigo do brows
     });
     assert(winner.ok && loser.ok === false && loser.reason === "conflict", "2ª alteração simultânea → conflict");
   }
+}
+
+console.log("\n18) Persistência de trust no F5 (home sem flash de 4 tiles)");
+{
+  const mem = new Map<string, string>();
+  (globalThis as { sessionStorage?: Storage }).sessionStorage = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => {
+      mem.set(k, String(v));
+    },
+    removeItem: (k) => {
+      mem.delete(k);
+    },
+    clear: () => mem.clear(),
+    key: () => null,
+    get length() {
+      return mem.size;
+    },
+  } as Storage;
+
+  const t0 = 1_700_000_000_000;
+  persistAccessTrust({ status: "verified", verifiedAt: t0 });
+  const raw = mem.get(ACCESS_TRUST_SESSION_KEY);
+  assert(!!raw && raw.includes("verifiedAt"), "grava trust no sessionStorage");
+
+  const reopened = readPersistedAccessTrust(t0 + 1_000);
+  assert(reopened.status === "grace" && reopened.verifiedAt === t0, "F5 reabre em grace");
+  const ui = resolveUiPermissions(
+    { full_access: true, access_estoque_pecas: true, access_tv_patio: true },
+    reopened,
+    t0 + 1_000
+  );
+  assert(ui.full_access === true && ui.access_estoque_pecas === true, "grace no F5 mantém sensíveis");
+  assert(homeModuleAllowed("parts_stock", "user", ui), "tile Estoque no F5");
+
+  const stale = readPersistedAccessTrust(t0 + EMPLOYEE_ACCESS_GRACE_MS + 1);
+  assert(stale.status === "unverified", "fora da graça → unverified");
+
+  clearPersistedAccessTrust();
+  assert(mem.get(ACCESS_TRUST_SESSION_KEY) == null, "logout limpa trust persistido");
 }
 
 console.log(`\nResultado: ${passed} ok, ${failed} fail`);
