@@ -155,17 +155,13 @@ export const WorkshopServicesModal: React.FC<WorkshopServicesModalProps> = ({ is
     const category = selectedCategory.trim();
     const hoursNum = parseDurationParts(newHoursWhole, newMinutes);
     if (!serviceName || !category || adding) return;
-    if (hoursNum <= 0) {
-      setError('Informe a duração em horas e/ou minutos (ex.: 1 hora e 30 minutos).');
-      return;
-    }
     setAdding(true);
     setError(null);
     try {
       const created = await createWorkshopService({
         name: serviceName,
         category,
-        labor_hours: hoursNum,
+        labor_hours: hoursNum > 0 ? hoursNum : null,
       });
       setServices((prev) => [...prev, created].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)));
       setNewServiceName('');
@@ -210,16 +206,12 @@ export const WorkshopServicesModal: React.FC<WorkshopServicesModalProps> = ({ is
       cancelEdit();
       return;
     }
-    if (hoursNum <= 0) {
-      setError('Informe duração em horas e/ou minutos (ex.: 1h e 30min).');
-      return;
-    }
     setError(null);
     try {
       const updated = await updateWorkshopService(editingId, {
         name: serviceName,
         category,
-        labor_hours: hoursNum,
+        labor_hours: hoursNum > 0 ? hoursNum : null,
       });
       setServices((prev) => prev.map((s) => (s.id === editingId ? updated : s)));
       cancelEdit();
@@ -268,7 +260,7 @@ export const WorkshopServicesModal: React.FC<WorkshopServicesModalProps> = ({ is
             updateWorkshopService(s.id, {
               name: s.name,
               category: next,
-              labor_hours: s.labor_hours ?? 1,
+              labor_hours: s.labor_hours ?? null,
             })
           )
         );
@@ -309,7 +301,7 @@ export const WorkshopServicesModal: React.FC<WorkshopServicesModalProps> = ({ is
             updateWorkshopService(s.id, {
               name: s.name,
               category: validTarget,
-              labor_hours: s.labor_hours ?? 1,
+              labor_hours: s.labor_hours ?? null,
             })
           )
         );
@@ -564,14 +556,14 @@ export const WorkshopServicesModal: React.FC<WorkshopServicesModalProps> = ({ is
                   </div>
                 </div>
                 <p className="mt-1 text-[10px] text-zinc-500 dark:text-zinc-500">
-                  1h = 60min · ex.: 1h + 30min
+                  Opcional · 1h = 60min · ex.: 1h + 30min
                 </p>
               </div>
               <div className="md:col-span-2 flex justify-stretch md:justify-end">
                 <button
                   type="button"
                   onClick={handleAdd}
-                  disabled={!newServiceName.trim() || parseDurationParts(newHoursWhole, newMinutes) <= 0 || adding}
+                  disabled={!newServiceName.trim() || adding}
                   title="Adicionar serviço"
                   aria-label="Adicionar serviço"
                   className="h-[42px] w-full md:w-[42px] md:shrink-0 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:pointer-events-none text-white flex items-center justify-center transition-colors"
