@@ -302,7 +302,7 @@ export function getPatioVehicleModalLayout(
       'patio-vm-scroll patio-vm-desktop-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-auto custom-scrollbar',
     // Fase 1: mais respiro vertical e hierarquia no chrome (cores intactas).
     header:
-      'patio-vm-desktop-header shrink-0 border-b border-zinc-300/80 bg-white/95 px-6 py-4 dark:border-white/[0.08] dark:bg-zinc-900/95 xl:px-8 xl:py-5',
+      'patio-vm-desktop-header shrink-0 border-b border-zinc-300/80 bg-white px-6 py-4 dark:border-white/[0.08] dark:bg-zinc-900 xl:px-8 xl:py-5',
     headerInner: 'flex w-full min-w-0 flex-col gap-2.5',
     headerTitlePad: 'min-w-0 pb-0.5',
     headerMeta:
