@@ -112,7 +112,8 @@ type MenuPlacement = {
 
 function computeMenuPlacement(
   trigger: HTMLElement,
-  optionCount: number
+  optionCount: number,
+  minWidth = 0
 ): MenuPlacement {
   const rect = trigger.getBoundingClientRect();
   const gap = 6;
@@ -120,8 +121,9 @@ function computeMenuPlacement(
   const itemGap = 4;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const width = Math.min(rect.width, vw - edge * 2 - SUGGESTION_PANEL_PAD_X * 2);
-  const optionHeight = Math.max(rect.height, 36);
+  const preferred = Math.max(rect.width, minWidth);
+  const width = Math.min(preferred, vw - edge * 2 - SUGGESTION_PANEL_PAD_X * 2);
+  const optionHeight = Math.max(rect.height, 40);
   const optionsHeight =
     optionCount * optionHeight + Math.max(0, optionCount - 1) * itemGap;
   const panelHeight = optionsHeight + SUGGESTION_PANEL_PAD_Y * 2;
@@ -144,6 +146,8 @@ type SuggestionOption = {
   id: string;
   label: string;
   style?: string;
+  /** Conteúdo custom (ex.: ícone) no lugar do texto puro. */
+  labelNode?: React.ReactNode;
 };
 
 function ListaSuggestionPicker({
@@ -156,6 +160,8 @@ function ListaSuggestionPicker({
   optionRoundedClass = 'rounded-xl',
   onPick,
   trailingAction,
+  hideChevron = false,
+  menuMinWidth = 0,
 }: {
   triggerClassName: string;
   triggerLabel: React.ReactNode;
@@ -167,6 +173,10 @@ function ListaSuggestionPicker({
   onPick: (id: string) => void;
   /** Ação aninhada no gatilho (ex.: Entregue em Pronto pra entrega). */
   trailingAction?: React.ReactNode;
+  /** Gatilhos só com ícone (ex.: Localização). */
+  hideChevron?: boolean;
+  /** Largura mínima do menu (útil quando o gatilho é só ícone). */
+  menuMinWidth?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<MenuPlacement | null>(null);
@@ -207,15 +217,15 @@ function ListaSuggestionPicker({
     trigger.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
     window.setTimeout(() => {
       if (!triggerRef.current) return;
-      setPlacement(computeMenuPlacement(triggerRef.current, optionCount));
+      setPlacement(computeMenuPlacement(triggerRef.current, optionCount, menuMinWidth));
     }, 180);
-  }, [optionCount]);
+  }, [optionCount, menuMinWidth]);
 
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return;
     const update = () => {
       if (!triggerRef.current) return;
-      setPlacement(computeMenuPlacement(triggerRef.current, optionCount));
+      setPlacement(computeMenuPlacement(triggerRef.current, optionCount, menuMinWidth));
     };
     update();
     window.addEventListener('resize', update);
@@ -224,7 +234,7 @@ function ListaSuggestionPicker({
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
     };
-  }, [open, optionCount]);
+  }, [open, optionCount, menuMinWidth]);
 
   useEffect(() => {
     if (!open) return;
@@ -266,11 +276,13 @@ function ListaSuggestionPicker({
       >
         {triggerLabel}
         {trailingAction}
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 opacity-70 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-          strokeWidth={2.4}
-          aria-hidden
-        />
+        {!hideChevron ? (
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 opacity-70 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+            strokeWidth={2.4}
+            aria-hidden
+          />
+        ) : null}
       </button>
       {open && typeof document !== 'undefined'
         ? createPortal(
@@ -343,7 +355,7 @@ function ListaSuggestionPicker({
                           }`}
                         >
                           <span className="min-w-0 flex-1 truncate uppercase tracking-wide">
-                            {opt.label}
+                            {opt.labelNode ?? opt.label}
                           </span>
                           {active || picking ? (
                             <Check
@@ -392,28 +404,36 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     return () => window.removeEventListener(LAB_PRODUCT_KINDS_CHANGED_EVENT, onChange);
   }, []);
 
+  const locationIconClass =
+    'h-7 w-7 shrink-0 overflow-hidden rounded-[0.55rem] shadow-[0_4px_12px_-6px_rgba(0,0,0,0.35)]';
   const locationOptions: SuggestionOption[] = [
     {
       id: 'oficina',
-      label: 'Oficina',
-      style: 'bg-[#F5D00B] text-black border-0',
+      label: 'Pátio',
+      style: 'border border-zinc-200/80 bg-white text-zinc-900 dark:border-white/[0.12] dark:bg-zinc-900 dark:text-white',
+      labelNode: (
+        <span className="inline-flex min-w-0 items-center gap-2.5">
+          <span className={locationIconClass}>
+            <img src="/icons/patio-ios.png" alt="" className="h-full w-full object-cover" />
+          </span>
+          <span className="truncate">Pátio</span>
+        </span>
+      ),
     },
     {
       id: 'laboratorio',
       label: 'Laboratório',
-      style: 'bg-violet-600 text-white border-0',
+      style: 'border border-zinc-200/80 bg-white text-zinc-900 dark:border-white/[0.12] dark:bg-zinc-900 dark:text-white',
+      labelNode: (
+        <span className="inline-flex min-w-0 items-center gap-2.5">
+          <span className={locationIconClass}>
+            <img src="/icons/laboratorio-ios.png" alt="" className="h-full w-full object-cover" />
+          </span>
+          <span className="truncate">Laboratório</span>
+        </span>
+      ),
     },
   ];
-
-  const locationTriggerStyle = (loc: LabListaUiLocation | null): string => {
-    if (loc === 'oficina') {
-      return 'border-0 bg-[#F5D00B] text-black hover:brightness-105 dark:bg-[#F5D00B] dark:text-black dark:hover:brightness-110';
-    }
-    if (loc === 'laboratorio') {
-      return 'border-0 bg-violet-600 text-white hover:brightness-110 dark:bg-violet-600 dark:text-white';
-    }
-    return 'border border-zinc-200/80 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-white/[0.12] dark:bg-zinc-900/80 dark:text-zinc-100 dark:hover:bg-zinc-800/80';
-  };
 
   return (
     <div
@@ -431,9 +451,9 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
               { key: 'comp', label: 'Comp.', className: 'w-[4.5rem]' },
               { key: 'peca', label: 'Peça', className: 'min-w-[14rem]' },
               { key: 'origem', label: 'Origem', className: 'w-[8.5rem]' },
-              { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[12rem]' },
-              { key: 'local', label: 'Localização', className: 'w-[12rem]' },
-              { key: 'etapa', label: 'Etapa', className: 'min-w-[14rem]' },
+              { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[13rem]' },
+              { key: 'local', label: 'Local', className: 'w-[4.75rem] text-center' },
+              { key: 'etapa', label: 'Etapa', className: 'min-w-[13rem] pl-2 pr-3 text-right sm:pr-4' },
             ].map((col) => (
               <th
                 key={col.key}
@@ -511,11 +531,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
               >
                 <td className="px-3 py-3.5 sm:px-4">
                   {compLabel ? (
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200/90 bg-zinc-100 text-[12px] font-bold tabular-nums text-zinc-700 dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-zinc-200">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-950 bg-zinc-950 text-[12px] font-bold tabular-nums text-white shadow-sm dark:border-white dark:bg-white dark:text-zinc-950">
                       {compLabel}
                     </span>
                   ) : (
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-zinc-200/80 text-[11px] font-semibold text-zinc-400 dark:border-white/[0.1] dark:text-zinc-600">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-100 text-[11px] font-bold text-zinc-400 dark:border-white/[0.14] dark:bg-zinc-900 dark:text-zinc-500">
                       —
                     </span>
                   )}
@@ -563,8 +583,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                   )}
                 </td>
                 <td className="px-3 py-3.5 sm:px-4">
-                  <div className="max-w-[16rem] text-left">
-                    <span className="block truncate text-[14px] font-semibold leading-snug text-zinc-900 dark:text-white">
+                  <div className="max-w-[18rem] text-left">
+                    <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
                       {vehicle}
                     </span>
                     <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
@@ -572,33 +592,45 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                     </span>
                   </div>
                 </td>
-                <td className="relative px-3 py-3.5 sm:px-4">
+                <td className="relative px-2 py-3.5 text-center sm:px-3">
                   <ListaSuggestionPicker
                     busy={busyLoc}
                     currentId={uiLoc}
                     ariaLabel={`Localização: ${
                       uiLoc === 'oficina'
-                        ? 'Oficina'
+                        ? 'Pátio'
                         : uiLoc === 'laboratorio'
                           ? 'Laboratório'
                           : 'Definir'
                     }`}
                     optionRoundedClass="rounded-xl"
+                    hideChevron
+                    menuMinWidth={168}
                     options={locationOptions}
-                    triggerClassName={`inline-flex min-h-[2.5rem] w-full max-w-[11.5rem] items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] font-semibold shadow-sm transition active:scale-[0.98] disabled:opacity-55 ${locationTriggerStyle(uiLoc)}`}
+                    triggerClassName="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200/90 bg-white p-0 shadow-sm transition hover:bg-zinc-50 active:scale-[0.96] disabled:opacity-55 dark:border-white/[0.12] dark:bg-zinc-900 dark:hover:bg-zinc-800"
                     triggerLabel={
-                      <span className="min-w-0 flex-1 truncate">
-                        {uiLoc === 'oficina'
-                          ? 'Oficina'
-                          : uiLoc === 'laboratorio'
-                            ? 'Laboratório'
-                            : 'Definir'}
-                      </span>
+                      uiLoc === 'oficina' ? (
+                        <span className={locationIconClass}>
+                          <img src="/icons/patio-ios.png" alt="" className="h-full w-full object-cover" />
+                        </span>
+                      ) : uiLoc === 'laboratorio' ? (
+                        <span className={locationIconClass}>
+                          <img
+                            src="/icons/laboratorio-ios.png"
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-zinc-400">
+                          —
+                        </span>
+                      )
                     }
                     onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
                   />
                 </td>
-                <td className="relative px-3 py-3.5 sm:px-4">
+                <td className="relative py-3.5 pl-2 pr-3 text-right sm:pr-4">
                   <ListaSuggestionPicker
                     busy={busyStage}
                     currentId={card.idList}
@@ -609,7 +641,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       label: s.name,
                       style: s.style,
                     }))}
-                    triggerClassName={`inline-flex min-h-[2.65rem] w-full max-w-[18rem] items-center gap-2 rounded-2xl border-0 px-3.5 py-2 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${statusConfig.style}`}
+                    triggerClassName={`ml-auto inline-flex min-h-[2.65rem] w-full max-w-[16.5rem] items-center gap-2 rounded-2xl border-0 px-3.5 py-2 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${statusConfig.style}`}
                     triggerLabel={
                       <span className="min-w-0 flex-1 truncate text-[13px] font-semibold uppercase tracking-wide !text-inherit">
                         {statusConfig.label}
