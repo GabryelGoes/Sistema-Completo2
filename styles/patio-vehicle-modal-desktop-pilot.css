@@ -151,6 +151,57 @@ html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-main-col > * {
   animation: patio-vm-pilot-tab-panel-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+/*
+ * Chrome compacto na rolagem (PC):
+ * some Cliente/Km/Entrada/Técnico (+ linha marca/cor/ano);
+ * título + placa intactos; abas sobem junto com o sticky.
+ */
+html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-desktop-header {
+  transition:
+    padding 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-desktop-header {
+  padding-top: 0.75rem;
+  padding-bottom: 0.55rem;
+}
+
+html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-desktop-header > div {
+  gap: 0.35rem;
+}
+
+html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-header-meta--pc,
+html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-header-submeta {
+  overflow: hidden;
+  max-height: 14rem;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    max-height 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.26s cubic-bezier(0.32, 0.72, 0, 1),
+    margin 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0.34s step-end;
+  visibility: visible;
+}
+
+html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-header-meta--pc,
+html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-header-submeta {
+  max-height: 0;
+  opacity: 0;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  transform: translateY(-6px);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    max-height 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+    margin 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0s linear 0.34s;
+}
+
 /* —— Acessibilidade —— */
 
 @media (prefers-reduced-motion: reduce) {
@@ -172,6 +223,12 @@ html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-main-col > * {
     opacity: 0;
     transform: none !important;
     filter: none !important;
+  }
+
+  html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-desktop-header,
+  html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-header-meta--pc,
+  html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-header-submeta {
+    transition: none !important;
   }
 
   html[data-device='desktop'] .patio-vm-motion-pilot button:not(:disabled):active,

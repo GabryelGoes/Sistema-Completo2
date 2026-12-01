@@ -310,6 +310,13 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* Opaco: cards não aparecem atrás do cabeçalho/abas. */
+  background-color: #ffffff;
+  isolation: isolate;
+}
+
+html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-chrome {
+  background-color: #18181b;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-header,

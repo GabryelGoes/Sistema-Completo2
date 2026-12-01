@@ -1554,7 +1554,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const patioOsTouchScrollRef = useRef<HTMLDivElement>(null);
   const patioOsTouchDetailsRef = useRef<HTMLDivElement>(null);
   const patioOsStageStickyRef = useRef<HTMLDivElement>(null);
+  const patioVmDesktopScrollRef = useRef<HTMLDivElement>(null);
+  const patioVmDesktopChromeRef = useRef<HTMLDivElement>(null);
   const [patioOsStageCompact, setPatioOsStageCompact] = useState(false);
+  /** PC: chrome encolhe na rolagem (meta some; título/placa e abas ficam). */
+  const [patioPcChromeCompact, setPatioPcChromeCompact] = useState(false);
   const openServiceOrderHandledRef = useRef(false);
   const lastOpenServiceOrderScanTokenRef = useRef(0);
   /** OS id: após mover para "Orçamento aprovado", abre o modal de aprovação quando os orçamentos terminarem de carregar. */
@@ -2742,6 +2746,73 @@ export const PatioView: React.FC<PatioViewProps> = ({
   useEffect(() => {
     if (!selectedCard) setIsLabOsToolsOpen(false);
   }, [selectedCard?.id]);
+
+  /**
+   * PC: ao rolar os cards da coluna esquerda, o chrome encolhe com animação
+   * (esconde Cliente/Km/Entrada/Técnico; mantém nome + placa; abas sobem junto).
+   */
+  useEffect(() => {
+    if (!isPatioPcModal || !selectedCard || patioPcFichaOpen) {
+      setPatioPcChromeCompact(false);
+      return;
+    }
+    const root = patioVmDesktopScrollRef.current;
+    const chrome = patioVmDesktopChromeRef.current;
+    if (!root || !chrome) return;
+
+    let compact = false;
+    let settleTimer = 0;
+    let ro: ResizeObserver | null = null;
+    let lastH = chrome.getBoundingClientRect().height;
+    const ENTER_AT = 36;
+    const EXIT_AT = 8;
+
+    const stopHeightFollow = () => {
+      if (settleTimer) {
+        window.clearTimeout(settleTimer);
+        settleTimer = 0;
+      }
+      if (ro) {
+        ro.disconnect();
+        ro = null;
+      }
+    };
+
+    const followChromeHeight = () => {
+      stopHeightFollow();
+      lastH = chrome.getBoundingClientRect().height;
+      ro = new ResizeObserver(() => {
+        const h = chrome.getBoundingClientRect().height;
+        const delta = lastH - h;
+        lastH = h;
+        if (Math.abs(delta) < 0.5) return;
+        // Sticky encolheu → conteúdo sobe; reduz scrollTop para manter o ponto sob o cursor.
+        root.scrollTop = Math.max(0, root.scrollTop - delta);
+      });
+      ro.observe(chrome);
+      settleTimer = window.setTimeout(stopHeightFollow, 420);
+    };
+
+    const applyCompact = (next: boolean) => {
+      if (next === compact) return;
+      compact = next;
+      followChromeHeight();
+      setPatioPcChromeCompact(next);
+    };
+
+    const onScroll = () => {
+      const y = root.scrollTop;
+      if (!compact && y >= ENTER_AT) applyCompact(true);
+      else if (compact && y <= EXIT_AT) applyCompact(false);
+    };
+
+    onScroll();
+    root.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      stopHeightFollow();
+      root.removeEventListener('scroll', onScroll);
+    };
+  }, [isPatioPcModal, selectedCard?.id, patioPcFichaOpen, pcOsModalTab]);
 
   /**
    * Etapa sticky: compacta quando Cliente/Chassi/… saem da vista.
@@ -10091,7 +10162,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
               )}
 
               <div
-                ref={isPatioTabletLikeModal && !isModuleMode ? patioOsTouchScrollRef : undefined}
+                ref={
+                  isPatioTabletLikeModal && !isModuleMode
+                    ? patioOsTouchScrollRef
+                    : isPatioPcModal
+                      ? patioVmDesktopScrollRef
+                      : undefined
+                }
                 className={patioVehicleVm.scroll}
               >
                   {isPatioTabletLikeModal && !isModuleMode ? (
@@ -10250,7 +10327,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       </div>
                     </>
                   ) : null}
-                  <div className={isPatioPcModal ? 'patio-vm-desktop-chrome' : 'contents'}>
+                  <div
+                    ref={isPatioPcModal ? patioVmDesktopChromeRef : undefined}
+                    className={
+                      isPatioPcModal
+                        ? `patio-vm-desktop-chrome${patioPcChromeCompact ? ' patio-vm-chrome-compact' : ''}`
+                        : 'contents'
+                    }
+                  >
                   <div
                     className={
                       isPatioTabletLikeModal && !isModuleMode
@@ -10490,7 +10574,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           if (isPatioPcModal) {
                             if (!brandText && !colorText && !yearText) return null;
                             return (
-                              <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+                              <div className="patio-vm-header-submeta mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
                                 {brandText ? <p className={metaLineClass}>{brandText}</p> : null}
                                 {colorText ? <p className={metaLineClass}>Cor: {colorText}</p> : null}
                                 {yearText ? <p className={metaLineClass}>Ano: {yearText}</p> : null}

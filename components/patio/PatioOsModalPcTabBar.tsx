@@ -36,7 +36,7 @@ export const PatioOsModalPcTabBar: React.FC<PatioOsModalPcTabBarProps> = ({
   const tabs = ALL_TABS.filter((tab) => !hiddenTabs.includes(tab.id));
   return (
     <div
-      className="patio-vm-tabs shrink-0 border-b border-zinc-300/80 bg-white/95 dark:border-white/[0.08] dark:bg-zinc-900/95"
+      className="patio-vm-tabs shrink-0 border-b border-zinc-300/80 bg-white dark:border-white/[0.08] dark:bg-zinc-900"
       role="tablist"
       aria-label="Seções da ordem de serviço"
     >
