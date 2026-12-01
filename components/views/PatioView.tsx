@@ -2801,9 +2801,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
   }, [isPatioPcModal, selectedCard?.id, patioPcFichaOpen, pcOsModalTab]);
 
   /**
-   * Etapa sticky: compacta quando Cliente/Chassi/… saem da vista.
-   * No smartphone: histerese + compensação de scrollTop (evita “página sobe sozinha”
-   * quando a barra encolhe) e sem transição de altura.
+   * Tablet/mobile: etapa sticky compacta quando Cliente/Chassi/… saem da vista.
+   * Mesma estratégia estável do PC — scroll + histerese + trava até a animação assentar;
+   * sem compensar scrollTop (brigava com o dedo no meio da transição).
    */
   useEffect(() => {
     if (!(isPatioTabletLikeModal && !isModuleMode && selectedCard)) {
@@ -2814,58 +2814,43 @@ export const PatioView: React.FC<PatioViewProps> = ({
     const target = patioOsTouchDetailsRef.current;
     if (!root || !target) return;
 
-    if (!isSmartphone) {
-      const io = new IntersectionObserver(
-        ([entry]) => {
-          setPatioOsStageCompact(!entry.isIntersecting);
-        },
-        { root, threshold: 0, rootMargin: '0px 0px 0px 0px' }
-      );
-      io.observe(target);
-      return () => io.disconnect();
-    }
-
     let compact = false;
-    let raf = 0;
-    const applyCompact = (next: boolean) => {
-      if (next === compact) return;
-      const sticky = patioOsStageStickyRef.current;
-      const beforeH = sticky?.getBoundingClientRect().height ?? 0;
-      compact = next;
-      setPatioOsStageCompact(next);
-      if (raf) cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        raf = requestAnimationFrame(() => {
-          const afterH = patioOsStageStickyRef.current?.getBoundingClientRect().height ?? beforeH;
-          const delta = beforeH - afterH;
-          if (Math.abs(delta) < 0.5) return;
-          // Sticky encolheu → conteúdo sobe; reduz scrollTop para manter o ponto sob o dedo.
-          root.scrollTop = Math.max(0, root.scrollTop - delta);
-        });
-      });
+    let settling = false;
+    let settleTimer = 0;
+    const SETTLE_MS = 340;
+
+    const clearSettle = () => {
+      if (!settleTimer) return;
+      window.clearTimeout(settleTimer);
+      settleTimer = 0;
     };
 
-    // Histerese: entra em compact um pouco antes; só volta ao expandido após margem.
-    const ioHide = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) applyCompact(true);
-      },
-      { root, threshold: 0, rootMargin: '-8px 0px 0px 0px' }
-    );
-    const ioShow = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) applyCompact(false);
-      },
-      { root, threshold: 0, rootMargin: '48px 0px 0px 0px' }
-    );
-    ioHide.observe(target);
-    ioShow.observe(target);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      ioHide.disconnect();
-      ioShow.disconnect();
+    const syncFromScroll = () => {
+      if (settling) return;
+      const detailsH = Math.max(1, target.offsetHeight);
+      const ENTER_AT = Math.max(40, Math.round(detailsH * 0.4));
+      const EXIT_AT = Math.max(4, Math.round(detailsH * 0.1));
+      const y = root.scrollTop;
+      const next = compact ? y > EXIT_AT : y >= ENTER_AT;
+      if (next === compact) return;
+      compact = next;
+      settling = true;
+      setPatioOsStageCompact(next);
+      clearSettle();
+      settleTimer = window.setTimeout(() => {
+        settling = false;
+        settleTimer = 0;
+        syncFromScroll();
+      }, SETTLE_MS);
     };
-  }, [isPatioTabletLikeModal, isModuleMode, selectedCard?.id, isSmartphone]);
+
+    syncFromScroll();
+    root.addEventListener('scroll', syncFromScroll, { passive: true });
+    return () => {
+      clearSettle();
+      root.removeEventListener('scroll', syncFromScroll);
+    };
+  }, [isPatioTabletLikeModal, isModuleMode, selectedCard?.id]);
 
   useEffect(() => {
     if (!isLabOsToolsOpen) return;
@@ -10194,15 +10179,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       </div>
                       <div
                         ref={patioOsStageStickyRef}
-                        className={
-                          isSmartphone
-                            ? `sticky top-0 z-20 border-b border-slate-200/60 bg-[#F2F2F7] dark:border-white/[0.08] dark:bg-zinc-950 sm:px-5 ${
-                                patioOsStageCompact ? 'px-3.5 py-1.5' : 'px-3.5 py-2'
-                              }`
-                            : `sticky top-0 z-20 border-b border-slate-200/60 bg-[#F2F2F7]/95 backdrop-blur-md transition-[padding] duration-200 dark:border-white/[0.08] dark:bg-zinc-950/95 sm:px-5 ${
-                                patioOsStageCompact ? 'px-3.5 py-1.5' : 'px-3.5 py-2.5'
-                              }`
-                        }
+                        className={`patio-os-touch-stage-sticky sticky top-0 z-20 border-b border-slate-200/60 bg-[#F2F2F7] dark:border-white/[0.08] dark:bg-zinc-950 sm:px-5 ${
+                          patioOsStageCompact
+                            ? 'patio-os-touch-stage-sticky--compact px-3.5 py-1.5'
+                            : 'px-3.5 py-2.5'
+                        }`}
                       >
                         <button
                           type="button"
@@ -10213,16 +10194,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           }}
                           title="Alterar etapa"
                           aria-label={`Alterar etapa: ${modalListName}`}
-                          className={`flex w-full items-center justify-between gap-2 border-2 text-left shadow-sm hover:brightness-110 active:scale-[0.99] ${
-                            isSmartphone
-                              ? 'transition-transform duration-100 ease-out motion-reduce:transition-none'
-                              : 'transition-[padding,border-radius,filter,transform] duration-200'
-                          } ${
+                          className={`patio-os-touch-stage-btn flex w-full items-center justify-between gap-2 border-2 text-left shadow-sm hover:brightness-110 active:scale-[0.99] ${
                             patioOsStageCompact
-                              ? 'rounded-xl px-2.5 py-[0.4rem]'
-                              : isSmartphone
-                                ? 'rounded-2xl px-3.5 py-2.5'
-                                : 'rounded-2xl px-3.5 py-3'
+                              ? 'patio-os-touch-stage-btn--compact rounded-xl px-2.5 py-[0.4rem]'
+                              : 'rounded-2xl px-3.5 py-3'
                           } ${
                             isExternalRepairStatus(modalStageStatus)
                               ? '!text-white'
@@ -10230,19 +10205,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           } ${modalStatusConfig.style}`}
                         >
                           <span className="min-w-0 flex-1">
-                            {!patioOsStageCompact ? (
-                              <span
-                                className={`block text-[10px] font-semibold uppercase tracking-[0.12em] opacity-80 ${
-                                  isExternalRepairStatus(modalStageStatus)
-                                    ? 'text-white'
-                                    : 'text-black'
-                                }`}
-                              >
-                                Etapa atual
-                              </span>
-                            ) : null}
                             <span
-                              className={`block truncate font-bold leading-tight tracking-tight ${
+                              className={`patio-os-touch-stage-eyebrow block text-[10px] font-semibold uppercase tracking-[0.12em] ${
+                                isExternalRepairStatus(modalStageStatus)
+                                  ? 'text-white'
+                                  : 'text-black'
+                              } ${patioOsStageCompact ? 'patio-os-touch-stage-eyebrow--hidden' : ''}`}
+                            >
+                              Etapa atual
+                            </span>
+                            <span
+                              className={`block truncate font-bold leading-tight tracking-tight transition-[font-size,margin] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
                                 patioOsStageCompact
                                   ? 'text-[13px] sm:text-[14px]'
                                   : 'mt-0.5 text-[15px] sm:text-[16px]'

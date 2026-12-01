@@ -15,6 +15,48 @@
   }
 }
 
+/*
+ * Etapa sticky (tablet/mobile): colapso estável — opaco, curva do motion pilot,
+ * eyebrow some com max-height (sem unmount) para não tremer no meio da rolagem.
+ */
+.patio-os-touch-stage-sticky {
+  isolation: isolate;
+  transition: padding 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.patio-os-touch-stage-btn {
+  transition:
+    padding 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    filter 0.2s ease,
+    transform 0.1s ease-out;
+}
+
+.patio-os-touch-stage-eyebrow {
+  max-height: 1.25rem;
+  opacity: 0.8;
+  overflow: hidden;
+  transition:
+    max-height 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+    margin 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.patio-os-touch-stage-eyebrow--hidden {
+  max-height: 0;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .patio-os-touch-stage-sticky,
+  .patio-os-touch-stage-btn,
+  .patio-os-touch-stage-eyebrow {
+    transition: none !important;
+  }
+}
+
 .patio-os-touch-meta-card {
   border-radius: 14px;
 }
