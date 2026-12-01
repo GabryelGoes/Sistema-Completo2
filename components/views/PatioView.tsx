@@ -2736,6 +2736,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
   useBrowserBackLayer(isPatioHeaderToolsOpen && patioPortalsVisible, () => setIsPatioHeaderToolsOpen(false));
   useBrowserBackLayer(isLabOsToolsOpen && patioPortalsVisible, () => setIsLabOsToolsOpen(false));
   useBrowserBackLayer(isRemindersOpen && patioPortalsVisible, () => setIsRemindersOpen(false));
+  /** PC: Esc/voltar fecha só a ficha do cliente (acima da OS na pilha). */
+  useBrowserBackLayer(patioPcFichaOpen && patioPortalsVisible, () => setIsDadosFichaExpanded(false));
 
   useEffect(() => {
     if (!selectedCard) setIsLabOsToolsOpen(false);
@@ -3958,19 +3960,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
     root.addEventListener('input', onInput);
     return () => root.removeEventListener('input', onInput);
   }, [isDadosFichaExpanded, isPatioPcModal]);
-
-  // PC: Esc fecha a janela dos dados do cliente.
-  useEffect(() => {
-    if (!isPatioPcModal || !isDadosFichaExpanded) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      setIsDadosFichaExpanded(false);
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [isPatioPcModal, isDadosFichaExpanded]);
 
   /** Pré-aquece cache de comentários ao passar o mouse no card (abertura mais rápida). */
   const prefetchVehicleComments = useCallback((orderId: string) => {
