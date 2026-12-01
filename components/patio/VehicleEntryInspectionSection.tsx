@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronRight, ClipboardCheck, Loader2 } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import {
   getVehicleEntryInspection,
   type VehicleEntryInspectionDto,
@@ -100,7 +100,7 @@ export const VehicleEntryInspectionSection: React.FC<VehicleEntryInspectionSecti
                     status === 'completed'
                       ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
                       : status === 'in_progress'
-                        ? 'bg-amber-500/12 text-amber-800 dark:text-amber-200'
+                        ? 'bg-[#007AFF]/12 text-[#007AFF] dark:text-[#7ab8ff]'
                         : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
                   }`}
                 >
@@ -123,13 +123,10 @@ export const VehicleEntryInspectionSection: React.FC<VehicleEntryInspectionSecti
                   </p>
                   <div className="h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                     <div
-                      className="h-full rounded-full bg-zinc-900 transition-[width] duration-300 dark:bg-white"
+                      className="h-full rounded-full bg-[#007AFF] transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] dark:bg-[#7ab8ff]"
                       style={{ width: `${Math.min(100, Math.max(0, progress.percent))}%` }}
                     />
                   </div>
-                  <p className="text-[11px] text-zinc-500">
-                    Registro das condições de chegada — antes do diagnóstico.
-                  </p>
                 </>
               )}
             </div>
@@ -137,11 +134,10 @@ export const VehicleEntryInspectionSection: React.FC<VehicleEntryInspectionSecti
               type="button"
               onClick={onOpen}
               disabled={!canEdit && !inspection}
-              className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-zinc-900 px-3 py-2 text-[12px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:bg-white dark:text-zinc-900"
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-zinc-900 px-3.5 py-2 text-[12px] font-semibold text-white transition duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] disabled:opacity-40 dark:bg-white dark:text-zinc-900"
             >
-              <ClipboardCheck className="h-3.5 w-3.5" />
               {cta}
-              <ChevronRight className="h-3.5 w-3.5 opacity-70" />
+              <ChevronRight className="h-3.5 w-3.5 opacity-70" aria-hidden />
             </button>
           </div>
         ) : null}
