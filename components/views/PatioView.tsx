@@ -2366,7 +2366,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
   /** Piloto Apple Design: motion só no modal da OS em PC (não tablet/mobile/peek). */
   const patioVmMotionPilotClass =
     isPatioPcModal && !(isBudgetOpen && budgetOsPeekOpen) ? 'patio-vm-motion-pilot' : '';
+  const patioPcFichaOpen = isPatioPcModal && isDadosFichaExpanded;
   const patioVehicleModalOverlayClass = useMemo(() => {
+    const fichaOpenClass = patioPcFichaOpen ? ' patio-vm-ficha-open' : '';
     if (isBudgetOpen && budgetOsPeekOpen) {
       return 'fixed inset-0 z-[250] flex items-center justify-center bg-black/40 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:p-5 animate-in fade-in duration-200';
     }
@@ -2374,9 +2376,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
       return patioVehicleVm.overlay.replace('z-[100]', 'z-[320]');
     }
     if (desktopShell) {
-      return `${desktopShellViewportOverlayClass(true)} patio-vehicle-modal patio-vehicle-modal--desktop patio-vm-shell-v1 ${patioVmMotionPilotClass} flex min-h-0 flex-col overflow-hidden bg-[#F2F2F7] dark:bg-[#0a0a0a] animate-in fade-in duration-200`;
+      return `${desktopShellViewportOverlayClass(true)} patio-vehicle-modal patio-vehicle-modal--desktop patio-vm-shell-v1${fichaOpenClass} ${patioVmMotionPilotClass} flex min-h-0 flex-col overflow-hidden bg-[#F2F2F7] dark:bg-[#0a0a0a] animate-in fade-in duration-200`;
     }
-    return `${patioVehicleVm.overlay} ${patioVmMotionPilotClass}`.trim();
+    return `${patioVehicleVm.overlay}${fichaOpenClass} ${patioVmMotionPilotClass}`.trim();
   }, [
     isBudgetOpen,
     budgetOsPeekOpen,
@@ -2384,6 +2386,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     desktopShell,
     patioVehicleVm.overlay,
     patioVmMotionPilotClass,
+    patioPcFichaOpen,
   ]);
   const patioVehicleModalShellClass = useMemo(() => {
     if (isBudgetOpen && budgetOsPeekOpen) {
@@ -3922,7 +3925,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     return () => el.removeEventListener('wheel', onWheel);
   }, [selectedCard?.id, openModalCommentsReady]);
 
-  // PC: wheel nos Dados da ficha (sticky chrome engolia o gesto / overflow-hidden).
+  // PC: wheel só na ficha (fundo travado — não encaminha para o scroll da página).
   useEffect(() => {
     if (!isPatioPcModal || !isDadosFichaExpanded) return;
     const el = customerFichaScrollRef.current;
@@ -3930,24 +3933,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
     const onWheel = (e: WheelEvent) => {
       if (e.defaultPrevented) return;
       const maxScroll = el.scrollHeight - el.clientHeight;
-      if (maxScroll > 1) {
-        const next = Math.min(maxScroll, Math.max(0, el.scrollTop + e.deltaY));
-        const canMove =
-          next !== el.scrollTop ||
-          (e.deltaY < 0 && el.scrollTop > 0) ||
-          (e.deltaY > 0 && el.scrollTop < maxScroll - 0.5);
-        if (canMove) {
-          e.preventDefault();
-          e.stopPropagation();
-          el.scrollTop = next;
-          return;
-        }
+      if (maxScroll <= 1) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
       }
-      const parent = el.closest('.patio-vm-desktop-scroll') as HTMLElement | null;
-      if (!parent) return;
+      const next = Math.min(maxScroll, Math.max(0, el.scrollTop + e.deltaY));
       e.preventDefault();
       e.stopPropagation();
-      parent.scrollTop += e.deltaY;
+      el.scrollTop = next;
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -3964,6 +3958,19 @@ export const PatioView: React.FC<PatioViewProps> = ({
     root.addEventListener('input', onInput);
     return () => root.removeEventListener('input', onInput);
   }, [isDadosFichaExpanded, isPatioPcModal]);
+
+  // PC: Esc fecha a janela dos dados do cliente.
+  useEffect(() => {
+    if (!isPatioPcModal || !isDadosFichaExpanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setIsDadosFichaExpanded(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [isPatioPcModal, isDadosFichaExpanded]);
 
   /** Pré-aquece cache de comentários ao passar o mouse no card (abertura mais rápida). */
   const prefetchVehicleComments = useCallback((orderId: string) => {
@@ -10539,7 +10546,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                 : 'active:scale-[0.99]'
                             } hover:border-[#007AFF]/28 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-zinc-300/70 dark:shadow-[0_10px_32px_-14px_rgba(0,0,0,0.45)] dark:hover:border-white/[0.12] dark:disabled:hover:border-white/[0.07] ${
                               isPatioPcModal && isDadosFichaExpanded
-                                ? 'border-[#007AFF]/40 ring-1 ring-[#007AFF]/15'
+                                ? 'border-[#007AFF]/70 bg-[rgba(0,122,255,0.14)] ring-2 ring-[#007AFF]/35 shadow-[0_8px_24px_-10px_rgba(0,122,255,0.45)] dark:border-[#7ab8ff]/60 dark:bg-[rgba(0,122,255,0.25)] dark:ring-[#7ab8ff]/30'
                                 : ''
                             } ${
                               isPatioTabletLikeModal
@@ -10880,7 +10887,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         <div
                           className={
                             isPatioPcModal
-                              ? 'mt-2 w-full'
+                              ? 'patio-vm-ficha-panel mt-2 w-full min-h-0'
                               : `fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[16px] sm:p-5 ${modalBackdropAnimClass(dadosFichaPresence.exiting)}`
                           }
                           onClick={
@@ -10896,7 +10903,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         aria-label={isPatioPcModal ? undefined : 'Dados da ficha'}
                         className={
                           isPatioPcModal
-                            ? undefined
+                            ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
                             : `relative flex max-h-[min(88dvh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem))] w-full max-w-[min(36rem,100%)] min-h-0 flex-col overflow-hidden ${iosVehicleModalShell} ${modalSheetAnimClass(dadosFichaPresence.exiting)}`
                         }
                         onClick={
@@ -10962,7 +10969,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         ref={customerFichaScrollRef}
                         className={
                           isPatioPcModal
-                            ? `${vi} max-h-[min(52vh,32rem)] overflow-y-auto overscroll-contain custom-scrollbar shadow-none`
+                            ? `${vi} patio-vm-ficha-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain shadow-none`
                             : 'patio-vm-scroll--minimal min-h-0 flex-1 overflow-y-auto overscroll-none'
                         }
                       >
