@@ -178,6 +178,8 @@ export interface BoardCard {
   moduleIdentification?: string | null;
   /** Quando moduleKind=outro: descrição livre. */
   moduleProductOther?: string | null;
+  /** Modo módulo: módulo de carro ou moto. */
+  moduleVehicleKind?: 'carro' | 'moto' | null;
   /** Dados do conserto em terceiros (laboratório). */
   externalRepair?: ExternalRepair | null;
 }
