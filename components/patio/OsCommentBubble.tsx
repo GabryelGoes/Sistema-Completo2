@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, CheckCheck, Eye, Loader2, Pencil, SmilePlus, X } from 'lucide-react';
+import { Check, CheckCheck, Eye, FolderOpen, Loader2, Pencil, SmilePlus, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import type { BoardAction } from '../../types';
@@ -36,6 +36,8 @@ export type OsCommentBubbleProps = {
   onCancelEdit: () => void;
   /** Abre a foto do chat no lightbox do modal. */
   onOpenChatPhoto?: (url: string, allUrls: string[]) => void;
+  /** Foto referenciada dos Arquivos: abre a aba Arquivos e destaca o path. */
+  onOpenArquivosPhoto?: (path: string) => void;
 };
 
 function formatViewTime(iso: string): string {
@@ -67,6 +69,7 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
   onSaveEdit,
   onCancelEdit,
   onOpenChatPhoto,
+  onOpenArquivosPhoto,
 }) => {
   const patioOsPcLayout = usePatioOsPcLayout();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -277,6 +280,7 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
                   {chatPhotos.slice(0, 4).map((p, idx) => {
                     const extra = chatPhotos.length - 4;
                     const showMore = idx === 3 && extra > 0;
+                    const fromArquivos = p.source === 'arquivos';
                     return (
                       <button
                         key={p.path}
@@ -286,11 +290,26 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
                         } ${chatPhotos.length === 3 && idx === 0 ? 'col-span-2 aspect-[2/1]' : ''}`}
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (fromArquivos && onOpenArquivosPhoto) {
+                            onOpenArquivosPhoto(p.path);
+                            return;
+                          }
                           onOpenChatPhoto?.(p.url, chatPhotoUrls);
                         }}
-                        aria-label={`Abrir foto ${idx + 1}`}
+                        aria-label={
+                          fromArquivos
+                            ? `Abrir foto ${idx + 1} nos Arquivos`
+                            : `Abrir foto ${idx + 1}`
+                        }
+                        title={fromArquivos ? 'Abrir nos Arquivos' : undefined}
                       >
                         <img src={p.url} alt="" className="h-full w-full object-cover" />
+                        {fromArquivos ? (
+                          <span className="pointer-events-none absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.04em] text-white shadow-sm backdrop-blur-sm">
+                            <FolderOpen className="h-3 w-3" strokeWidth={2.4} aria-hidden />
+                            Arquivos
+                          </span>
+                        ) : null}
                         {showMore ? (
                           <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-[22px] font-semibold text-white">
                             +{extra}

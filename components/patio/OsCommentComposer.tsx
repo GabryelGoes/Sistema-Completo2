@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, RefreshCw, Send, X } from 'lucide-react';
+import { Camera, FolderOpen, ImagePlus, RefreshCw, Send, X } from 'lucide-react';
+import {
+  OS_PHOTO_REF_DRAG_MIME,
+  parseOsPhotoDragPayload,
+  type OsChatPhotoRef,
+} from '../../utils/osCommentChatPhotos';
 
 const MAX_CHAT_PHOTOS = 10;
 const ACCEPT_IMAGES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,image/*';
@@ -7,6 +12,8 @@ const ACCEPT_IMAGES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,ima
 export type OsCommentComposerSendPayload = {
   text: string;
   files: File[];
+  /** Referências a fotos já existentes em Arquivos (sem reupload). */
+  photoRefs: OsChatPhotoRef[];
 };
 
 type OsCommentComposerProps = {
@@ -17,19 +24,22 @@ type OsCommentComposerProps = {
   onSend: (payload: OsCommentComposerSendPayload) => void | Promise<void>;
 };
 
-type PreviewItem = {
-  id: string;
-  file: File;
-  url: string;
-};
+type PreviewItem =
+  | { kind: 'file'; id: string; file: File; url: string }
+  | { kind: 'ref'; id: string; ref: OsChatPhotoRef; url: string };
 
 function isImageFile(file: File): boolean {
   if (file.type.startsWith('image/')) return true;
   return /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(file.name);
 }
 
+function hasPhotoRefDrag(types: DOMStringList | readonly string[]): boolean {
+  return Array.from(types as ArrayLike<string>).includes(OS_PHOTO_REF_DRAG_MIME);
+}
+
 /**
  * Composer de comentário estilo WhatsApp: texto + fotos (galeria, câmera, colar, arrastar).
+ * Aceita também referências de fotos já em Arquivos (drag PC).
  * Estado local — evita re-render do PatioView a cada tecla.
  */
 export function OsCommentComposer({
@@ -41,6 +51,7 @@ export function OsCommentComposer({
   const [text, setText] = useState('');
   const [previews, setPreviews] = useState<PreviewItem[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  const [dragFromArquivos, setDragFromArquivos] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -53,7 +64,9 @@ export function OsCommentComposer({
 
   useEffect(() => {
     return () => {
-      for (const p of previewsRef.current) URL.revokeObjectURL(p.url);
+      for (const p of previewsRef.current) {
+        if (p.kind === 'file') URL.revokeObjectURL(p.url);
+      }
     };
   }, []);
 
@@ -70,7 +83,8 @@ export function OsCommentComposer({
     setPreviews((prev) => {
       const room = MAX_CHAT_PHOTOS - prev.length;
       if (room <= 0) return prev;
-      const nextItems = incoming.slice(0, room).map((file) => ({
+      const nextItems: PreviewItem[] = incoming.slice(0, room).map((file) => ({
+        kind: 'file',
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
         file,
         url: URL.createObjectURL(file),
@@ -79,27 +93,63 @@ export function OsCommentComposer({
     });
   };
 
+  const addPhotoRefs = (refs: Array<OsChatPhotoRef & { url?: string }>) => {
+    if (!refs.length) return;
+    setPreviews((prev) => {
+      const room = MAX_CHAT_PHOTOS - prev.length;
+      if (room <= 0) return prev;
+      const existingPaths = new Set(
+        prev.filter((p): p is Extract<PreviewItem, { kind: 'ref' }> => p.kind === 'ref').map((p) => p.ref.path)
+      );
+      const nextItems: PreviewItem[] = [];
+      for (const ref of refs) {
+        if (nextItems.length >= room) break;
+        const path = String(ref.path || '').trim();
+        if (!path || existingPaths.has(path)) continue;
+        existingPaths.add(path);
+        nextItems.push({
+          kind: 'ref',
+          id: `ref-${path}`,
+          ref: {
+            path,
+            name: String(ref.name || '').trim() || 'foto.jpg',
+            source: 'arquivos',
+          },
+          url: String(ref.url || '').trim(),
+        });
+      }
+      return nextItems.length ? [...prev, ...nextItems] : prev;
+    });
+  };
+
   const removePreview = (id: string) => {
     setPreviews((prev) => {
       const target = prev.find((p) => p.id === id);
-      if (target) URL.revokeObjectURL(target.url);
+      if (target?.kind === 'file') URL.revokeObjectURL(target.url);
       return prev.filter((p) => p.id !== id);
     });
   };
 
   const clearPreviews = () => {
     setPreviews((prev) => {
-      for (const p of prev) URL.revokeObjectURL(p.url);
+      for (const p of prev) {
+        if (p.kind === 'file') URL.revokeObjectURL(p.url);
+      }
       return [];
     });
   };
 
   const canSend = (text.trim().length > 0 || previews.length > 0) && !sending;
+  const fileCount = previews.filter((p) => p.kind === 'file').length;
+  const refCount = previews.filter((p) => p.kind === 'ref').length;
 
   const submit = async () => {
     const trimmed = text.trim();
-    const files = previews.map((p) => p.file);
-    if ((!trimmed && files.length === 0) || sending) return;
+    const files = previews.filter((p): p is Extract<PreviewItem, { kind: 'file' }> => p.kind === 'file').map((p) => p.file);
+    const photoRefs = previews
+      .filter((p): p is Extract<PreviewItem, { kind: 'ref' }> => p.kind === 'ref')
+      .map((p) => p.ref);
+    if ((!trimmed && files.length === 0 && photoRefs.length === 0) || sending) return;
     const snapshotText = trimmed;
     const snapshotPreviews = previews;
     setText('');
@@ -107,12 +157,23 @@ export function OsCommentComposer({
     setPreviews([]);
     resetHeight();
     try {
-      await onSend({ text: snapshotText, files });
-      for (const p of snapshotPreviews) URL.revokeObjectURL(p.url);
+      await onSend({ text: snapshotText, files, photoRefs });
+      for (const p of snapshotPreviews) {
+        if (p.kind === 'file') URL.revokeObjectURL(p.url);
+      }
     } catch {
       setText(snapshotText);
       if (draftRef) draftRef.current = snapshotText;
       setPreviews(snapshotPreviews);
+    }
+  };
+
+  const updateDragState = (types: DOMStringList | readonly string[]) => {
+    const fromArquivos = hasPhotoRefDrag(types);
+    const fromFiles = Array.from(types as ArrayLike<string>).includes('Files');
+    if (fromArquivos || fromFiles) {
+      setDragOver(true);
+      setDragFromArquivos(fromArquivos);
     }
   };
 
@@ -124,22 +185,34 @@ export function OsCommentComposer({
       onDragEnter={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (e.dataTransfer.types.includes('Files')) setDragOver(true);
+        updateDragState(e.dataTransfer.types);
       }}
       onDragOver={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (e.dataTransfer.types.includes('Files')) setDragOver(true);
+        updateDragState(e.dataTransfer.types);
+        if (hasPhotoRefDrag(e.dataTransfer.types)) {
+          e.dataTransfer.dropEffect = 'copy';
+        }
       }}
       onDragLeave={(e) => {
         e.preventDefault();
         if (e.currentTarget.contains(e.relatedTarget as Node)) return;
         setDragOver(false);
+        setDragFromArquivos(false);
       }}
       onDrop={(e) => {
         e.preventDefault();
         e.stopPropagation();
         setDragOver(false);
+        setDragFromArquivos(false);
+        const refPayload = parseOsPhotoDragPayload(
+          e.dataTransfer.getData(OS_PHOTO_REF_DRAG_MIME)
+        );
+        if (refPayload) {
+          addPhotoRefs([refPayload]);
+          return;
+        }
         addFiles(e.dataTransfer.files);
       }}
     >
@@ -150,7 +223,18 @@ export function OsCommentComposer({
               key={p.id}
               className="relative h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-100 shadow-sm dark:border-white/[0.1] dark:bg-zinc-900"
             >
-              <img src={p.url} alt="" className="h-full w-full object-cover" />
+              {p.url ? (
+                <img src={p.url} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-zinc-200 text-zinc-500 dark:bg-zinc-800">
+                  <FolderOpen className="h-5 w-5" strokeWidth={2} aria-hidden />
+                </div>
+              )}
+              {p.kind === 'ref' ? (
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/65 px-1 py-0.5 text-center text-[9px] font-bold uppercase tracking-[0.04em] text-white">
+                  Arquivos
+                </span>
+              ) : null}
               <button
                 type="button"
                 onClick={() => removePreview(p.id)}
@@ -179,7 +263,9 @@ export function OsCommentComposer({
 
       {dragOver ? (
         <p className="px-3 pt-2 text-center text-[12px] font-semibold text-[#007AFF] dark:text-[#7ab8ff]">
-          Solte as fotos aqui
+          {dragFromArquivos
+            ? 'Solte para responder sobre esta foto dos Arquivos'
+            : 'Solte as fotos aqui'}
         </p>
       ) : null}
 
@@ -278,8 +364,11 @@ export function OsCommentComposer({
       {previews.length > 0 ? (
         <div className="flex items-center justify-between gap-2 px-3 pb-2 text-[11px] text-zinc-500 dark:text-zinc-400">
           <span>
-            {previews.length} foto{previews.length === 1 ? '' : 's'} · salva
-            {previews.length === 1 ? '' : 's'} em Arquivos ao enviar
+            {refCount > 0 && fileCount === 0
+              ? `${refCount} foto${refCount === 1 ? '' : 's'} dos Arquivos · referência no chat (sem reenviar)`
+              : fileCount > 0 && refCount === 0
+                ? `${fileCount} foto${fileCount === 1 ? '' : 's'} · salva${fileCount === 1 ? '' : 's'} em Arquivos ao enviar`
+                : `${previews.length} foto${previews.length === 1 ? '' : 's'} · ${refCount} dos Arquivos · ${fileCount} nova${fileCount === 1 ? '' : 's'}`}
           </span>
           <button
             type="button"

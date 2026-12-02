@@ -2,7 +2,15 @@
 export type OsChatPhotoRef = {
   path: string;
   name: string;
+  /**
+   * `arquivos` = referência a foto já existente em Arquivos (sem reupload).
+   * `upload` / omitido = foto enviada pelo chat (salva em Arquivos).
+   */
+  source?: 'arquivos' | 'upload';
 };
+
+/** MIME interno para arrastar foto de Arquivos → chat (PC). */
+export const OS_PHOTO_REF_DRAG_MIME = 'application/x-rei-os-photo-ref';
 
 const MARKER_RE = /<!--os-chat-photos:([\s\S]*?)-->/g;
 
@@ -11,10 +19,14 @@ export function appendOsChatPhotosMarker(text: string, photos: OsChatPhotoRef[])
   const cleaned = stripOsChatPhotosMarker(text).trim();
   if (!photos.length) return cleaned;
   const payload = JSON.stringify(
-    photos.map((p) => ({
-      path: String(p.path || '').trim(),
-      name: String(p.name || '').trim() || 'foto.jpg',
-    })).filter((p) => p.path)
+    photos
+      .map((p) => {
+        const path = String(p.path || '').trim();
+        const name = String(p.name || '').trim() || 'foto.jpg';
+        const source = p.source === 'arquivos' ? 'arquivos' : p.source === 'upload' ? 'upload' : undefined;
+        return source ? { path, name, source } : { path, name };
+      })
+      .filter((p) => p.path)
   );
   if (payload === '[]') return cleaned;
   return cleaned ? `${cleaned}\n\n<!--os-chat-photos:${payload}-->` : `<!--os-chat-photos:${payload}-->`;
@@ -45,11 +57,34 @@ export function parseOsChatPhotosFromText(text: string): OsChatPhotoRef[] {
         if (!path || seen.has(path)) continue;
         seen.add(path);
         const name = String((item as { name?: unknown }).name ?? '').trim() || 'foto.jpg';
-        out.push({ path, name });
+        const sourceRaw = String((item as { source?: unknown }).source ?? '').trim();
+        const source =
+          sourceRaw === 'arquivos' ? 'arquivos' : sourceRaw === 'upload' ? 'upload' : undefined;
+        out.push(source ? { path, name, source } : { path, name });
       }
     } catch {
       /* ignore malformed */
     }
   }
   return out;
+}
+
+export type OsPhotoDragPayload = OsChatPhotoRef & {
+  url?: string;
+};
+
+/** Lê payload de drag de foto dos Arquivos. */
+export function parseOsPhotoDragPayload(raw: string | null | undefined): OsPhotoDragPayload | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const path = String((parsed as { path?: unknown }).path ?? '').trim();
+    if (!path) return null;
+    const name = String((parsed as { name?: unknown }).name ?? '').trim() || 'foto.jpg';
+    const url = String((parsed as { url?: unknown }).url ?? '').trim() || undefined;
+    return { path, name, source: 'arquivos', url };
+  } catch {
+    return null;
+  }
 }
