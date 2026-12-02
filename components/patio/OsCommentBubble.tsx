@@ -211,7 +211,11 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
         {isEditing ? (
           <div className="w-full animate-in fade-in duration-200">
             {chatPhotos.length > 0 ? (
-              <div className="mb-2 grid grid-cols-2 gap-1 overflow-hidden rounded-xl">
+              <div
+                className={`mb-2 grid gap-1 overflow-hidden rounded-xl ${
+                  chatPhotos.length === 1 ? 'max-w-[9.5rem] grid-cols-1' : 'max-w-[12.5rem] grid-cols-2'
+                }`}
+              >
                 {chatPhotos.slice(0, 4).map((p) => (
                   <img
                     key={p.path}
@@ -268,10 +272,8 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
                     displayText ? 'mb-2 rounded-xl' : 'rounded-[0.9rem]'
                   } ${
                     chatPhotos.length === 1
-                      ? 'grid-cols-1'
-                      : chatPhotos.length === 2
-                        ? 'grid-cols-2'
-                        : 'grid-cols-2'
+                      ? 'max-w-[9.5rem] grid-cols-1'
+                      : 'max-w-[12.5rem] grid-cols-2'
                   }`}
                   onClick={(e) => e.stopPropagation()}
                   onKeyDown={(e) => e.stopPropagation()}
@@ -285,9 +287,9 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
                       <button
                         key={p.path}
                         type="button"
-                        className={`relative overflow-hidden bg-black/10 ${
-                          chatPhotos.length === 1 ? 'max-h-64 min-h-[9rem]' : 'aspect-square'
-                        } ${chatPhotos.length === 3 && idx === 0 ? 'col-span-2 aspect-[2/1]' : ''}`}
+                        className={`relative aspect-square overflow-hidden bg-black/10 ${
+                          chatPhotos.length === 3 && idx === 0 ? 'col-span-2 aspect-[2/1]' : ''
+                        }`}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (fromArquivos && onOpenArquivosPhoto) {
