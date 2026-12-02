@@ -37,6 +37,14 @@ export function technicianAccentTextClass(accent: string | null | undefined): st
   return map[c] ?? 'text-zinc-600 dark:text-zinc-400';
 }
 
+function GarantiaBadge() {
+  return (
+    <span className="inline-flex shrink-0 rounded-md border border-red-600 bg-red-600 px-1.5 py-[0.15rem] text-[9px] font-bold uppercase tracking-wide text-white">
+      Garantia
+    </span>
+  );
+}
+
 export type ArchivedHistoryListaBoardProps = {
   cards: BoardCard[];
   isModuleMode: boolean;
@@ -51,8 +59,8 @@ export type ArchivedHistoryListaBoardProps = {
 /**
  * Lista tabular de veículos/módulos arquivados — largura total, sem scroll horizontal.
  * Ordem: mais recentemente arquivado no topo.
- * Colunas (veículo): OS · Veículo · Cliente · Técnico · Arquivado · Placa · (garantia)
- * Linha inteira clicável (sem botão de olho).
+ * Colunas (veículo): OS · Veículo · Cliente · Técnico · Arquivado · Placa (+garantia ao lado)
+ * Linha inteira clicável.
  */
 export function ArchivedHistoryListaBoard({
   cards,
@@ -78,21 +86,19 @@ export function ArchivedHistoryListaBoard({
   const columns = isModuleMode
     ? [
         { key: 'os', label: 'OS', className: 'w-[5%]' },
-        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[22%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[18%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[15%]' },
+        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[24%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[20%]' },
+        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[16%]' },
         { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
-        { key: 'id', label: 'Identificação', className: 'min-w-0 w-[18%]' },
-        { key: 'tag', label: '', className: 'w-[12%] text-right' },
+        { key: 'id', label: 'Identificação', className: 'min-w-0 w-[25%]' },
       ]
     : [
         { key: 'os', label: 'OS', className: 'w-[5%]' },
-        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[22%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[18%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[14%]' },
+        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[24%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[20%]' },
+        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[15%]' },
         { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
-        { key: 'placa', label: 'Placa', className: 'w-[16%]' },
-        { key: 'tag', label: '', className: 'w-[15%] text-right' },
+        { key: 'placa', label: 'Placa', className: 'w-[26%]' },
       ];
 
   const cellPad = 'px-2 py-3 sm:px-2.5';
@@ -204,33 +210,29 @@ export function ArchivedHistoryListaBoard({
 
                   {isModuleMode ? (
                     <td className={`min-w-0 ${cellPad}`}>
-                      <span className="block truncate font-mono text-[12px] font-semibold tracking-wide text-zinc-900 dark:text-white">
-                        {plateOrModule || '—'}
-                      </span>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="min-w-0 truncate font-mono text-[12px] font-semibold tracking-wide text-zinc-900 dark:text-white">
+                          {plateOrModule || '—'}
+                        </span>
+                        {garantia ? <GarantiaBadge /> : null}
+                      </div>
                     </td>
                   ) : (
                     <td className={cellPad}>
-                      {plateOrModule ? (
-                        <div className="flex items-center">
+                      <div className="flex items-center gap-2">
+                        {plateOrModule ? (
                           <MercosulPlateMockup
                             plate={plateOrModule}
                             blurPlates={blurPlates}
                             size="list"
                           />
-                        </div>
-                      ) : (
-                        <span className="text-[12px] text-zinc-400">—</span>
-                      )}
+                        ) : (
+                          <span className="text-[12px] text-zinc-400">—</span>
+                        )}
+                        {garantia ? <GarantiaBadge /> : null}
+                      </div>
                     </td>
                   )}
-
-                  <td className={`${cellPad} text-right`}>
-                    {garantia ? (
-                      <span className="inline-flex rounded-md border border-red-600 bg-red-600 px-1.5 py-[0.15rem] text-[9px] font-bold uppercase tracking-wide text-white">
-                        Garantia
-                      </span>
-                    ) : null}
-                  </td>
                 </tr>
               );
             })}
