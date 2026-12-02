@@ -622,7 +622,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                     optionRoundedClass="rounded-xl"
                     menuMinWidth={200}
                     options={locationOptions}
-                    triggerClassName="inline-flex min-h-[2.75rem] w-full items-center gap-2 rounded-[0.9rem] border border-black/[0.06] bg-white/92 px-2.5 py-1.5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-white active:scale-[0.97] disabled:opacity-55 dark:border-0 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
+                    triggerClassName="inline-flex min-h-[2.75rem] w-full items-center gap-2 rounded-[0.9rem] border-0 bg-zinc-100/90 px-2.5 py-1.5 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
                     triggerLabel={locationTriggerNode(uiLoc)}
                     onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
                   />
