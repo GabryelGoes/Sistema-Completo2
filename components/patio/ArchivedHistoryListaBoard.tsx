@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
-import { Eye, Wrench } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import type { BoardCard } from '../../types';
 import { parsePatioCardTitle } from '../../utils/patioCardTitle';
 import { labProductDisplayLabel, moduleVehicleKindLabel } from '../../utils/moduleMetadata';
 import { capitalizeFirst } from '../../utils/personNameFormat';
+import { MercosulPlateMockup } from '../ui/MercosulPlateMockup';
 
 /** Data no formato xx/xx/xxxx. */
 function formatArchivedDate(iso: string | null | undefined): string {
@@ -21,11 +22,29 @@ function formatArchivedDate(iso: string | null | undefined): string {
   }
 }
 
+/** Cor do nome do técnico (accent do perfil), sem fundo/ícone. */
+export function technicianAccentTextClass(accent: string | null | undefined): string {
+  const c = (accent || '').toLowerCase().trim();
+  const map: Record<string, string> = {
+    blue: 'text-blue-600 dark:text-blue-400',
+    emerald: 'text-emerald-600 dark:text-emerald-400',
+    violet: 'text-violet-600 dark:text-violet-400',
+    amber: 'text-amber-600 dark:text-amber-400',
+    rose: 'text-rose-600 dark:text-rose-400',
+    cyan: 'text-cyan-600 dark:text-cyan-400',
+    orange: 'text-orange-600 dark:text-orange-400',
+    zinc: 'text-zinc-600 dark:text-zinc-400',
+  };
+  return map[c] ?? 'text-zinc-600 dark:text-zinc-400';
+}
+
 export type ArchivedHistoryListaBoardProps = {
   cards: BoardCard[];
   isModuleMode: boolean;
   blurPlates?: boolean;
   onOpenCard: (card: BoardCard) => void;
+  /** Accent color do técnico (ex.: blue, emerald) a partir do member id / nome. */
+  resolveTechnicianAccent?: (memberId: string | null | undefined, fullName: string) => string | null;
   /** Banner opcional (ex.: fallback de busca). */
   banner?: React.ReactNode;
 };
@@ -33,13 +52,14 @@ export type ArchivedHistoryListaBoardProps = {
 /**
  * Lista tabular de veículos/módulos arquivados — largura total, sem scroll horizontal.
  * Ordem: mais recentemente arquivado no topo.
- * Colunas (veículo): OS · Veículo · Cliente · Técnico · Arquivado · Placa
+ * Colunas (veículo): OS · Veículo · Cliente · Técnico · Arquivado · Placa · (garantia) · ação
  */
 export function ArchivedHistoryListaBoard({
   cards,
   isModuleMode,
   blurPlates = false,
   onOpenCard,
+  resolveTechnicianAccent,
   banner,
 }: ArchivedHistoryListaBoardProps) {
   const sorted = useMemo(
@@ -58,22 +78,26 @@ export function ArchivedHistoryListaBoard({
   const columns = isModuleMode
     ? [
         { key: 'os', label: 'OS', className: 'w-[4.25rem]' },
-        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[22%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[18%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[14%]' },
+        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[20%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[16%]' },
+        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[13%]' },
         { key: 'arch', label: 'Arquivado', className: 'w-[6.5rem]' },
         { key: 'id', label: 'Identificação', className: 'min-w-0 w-[12%]' },
+        { key: 'tag', label: '', className: 'w-[4.25rem]' },
         { key: 'act', label: '', className: 'w-[2.75rem] text-right' },
       ]
     : [
         { key: 'os', label: 'OS', className: 'w-[4.25rem]' },
-        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[24%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[18%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[14%]' },
+        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[20%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[16%]' },
+        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[13%]' },
         { key: 'arch', label: 'Arquivado', className: 'w-[6.5rem]' },
-        { key: 'placa', label: 'Placa', className: 'w-[7.25rem]' },
+        { key: 'placa', label: 'Placa', className: 'w-[6.5rem]' },
+        { key: 'tag', label: '', className: 'w-[4.25rem]' },
         { key: 'act', label: '', className: 'w-[2.75rem] text-right' },
       ];
+
+  const cellPad = 'px-2 py-3 sm:px-2.5';
 
   return (
     <div className="min-w-0 w-full">
@@ -85,7 +109,7 @@ export function ArchivedHistoryListaBoard({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`bg-white/95 px-2 py-2 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400 backdrop-blur-md dark:bg-zinc-950/90 dark:text-zinc-500 sm:px-2.5 ${col.className}`}
+                  className={`bg-white/95 px-2 py-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400 backdrop-blur-md dark:bg-zinc-950/90 dark:text-zinc-500 sm:px-2.5 ${col.className}`}
                 >
                   {col.label}
                 </th>
@@ -102,6 +126,11 @@ export function ArchivedHistoryListaBoard({
               const customer = title.customer || '—';
               const plateOrModule = (title.plateOrModule || card.moduleIdentification || '').trim();
               const tech = card.members?.[0]?.fullName?.trim() || '';
+              const techId = card.members?.[0]?.id ?? null;
+              const techAccent = tech
+                ? resolveTechnicianAccent?.(techId, tech) ?? null
+                : null;
+              const techClass = technicianAccentTextClass(techAccent);
               const garantia = card.garantiaTag === true;
               const isStripe = rowIndex % 2 === 1;
               const partLabel = isModuleMode
@@ -130,14 +159,14 @@ export function ArchivedHistoryListaBoard({
                         : 'bg-white dark:bg-white/[0.035]'
                   }`}
                 >
-                  <td className="px-2 py-2.5 sm:px-2.5">
+                  <td className={cellPad}>
                     <span className="inline-flex items-center rounded-md bg-zinc-950 px-1.5 py-0.5 text-[11px] font-black tabular-nums text-white dark:bg-white dark:text-zinc-950">
                       {card.osNumber != null ? `#${card.osNumber}` : '—'}
                     </span>
                   </td>
 
                   {isModuleMode ? (
-                    <td className="min-w-0 px-2 py-2.5 sm:px-2.5">
+                    <td className={`min-w-0 ${cellPad}`}>
                       <span className="block truncate text-[13px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white">
                         {partLabel && partLabel !== '—' ? partLabel : vehicle}
                       </span>
@@ -148,58 +177,64 @@ export function ArchivedHistoryListaBoard({
                       ) : null}
                     </td>
                   ) : (
-                    <td className="min-w-0 px-2 py-2.5 sm:px-2.5">
+                    <td className={`min-w-0 ${cellPad}`}>
                       <span className="block truncate text-[13px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white">
                         {vehicle}
                       </span>
                     </td>
                   )}
 
-                  <td className="min-w-0 px-2 py-2.5 sm:px-2.5">
+                  <td className={`min-w-0 ${cellPad}`}>
                     <span className="block truncate text-[12.5px] font-medium text-zinc-800 dark:text-zinc-200">
                       {customer}
                     </span>
                   </td>
-                  <td className="min-w-0 px-2 py-2.5 sm:px-2.5">
-                    <span className="inline-flex max-w-full items-center gap-1 truncate text-[12px] text-zinc-600 dark:text-zinc-400">
-                      <Wrench className="h-3 w-3 shrink-0 opacity-70" strokeWidth={2} aria-hidden />
-                      <span className="truncate">{tech ? capitalizeFirst(tech) : 'Sem técnico'}</span>
+                  <td className={`min-w-0 ${cellPad}`}>
+                    <span
+                      className={`block truncate text-[12.5px] font-semibold ${
+                        tech ? techClass : 'text-zinc-400 dark:text-zinc-500'
+                      }`}
+                    >
+                      {tech ? capitalizeFirst(tech) : 'Sem técnico'}
                     </span>
                   </td>
-                  <td className="px-2 py-2.5 sm:px-2.5">
+                  <td className={cellPad}>
                     <span className="block whitespace-nowrap text-[12px] font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
                       {formatArchivedDate(card.dateLastActivity)}
                     </span>
-                    {garantia ? (
-                      <span className="mt-0.5 inline-flex rounded bg-red-600 px-1 py-px text-[8px] font-bold uppercase tracking-wide text-white">
-                        Garantia
-                      </span>
-                    ) : null}
                   </td>
 
                   {isModuleMode ? (
-                    <td className="min-w-0 px-2 py-2.5 sm:px-2.5">
+                    <td className={`min-w-0 ${cellPad}`}>
                       <span className="block truncate font-mono text-[12px] font-semibold tracking-wide text-zinc-900 dark:text-white">
                         {plateOrModule || '—'}
                       </span>
                     </td>
                   ) : (
-                    <td className="px-2 py-2.5 sm:px-2.5">
+                    <td className={cellPad}>
                       {plateOrModule ? (
-                        <span
-                          className={`block whitespace-nowrap font-mono text-[12px] font-bold tracking-wide text-zinc-900 dark:text-white ${
-                            blurPlates ? 'blur-plate' : ''
-                          }`}
-                        >
-                          {plateOrModule.toUpperCase()}
-                        </span>
+                        <div className="flex items-center">
+                          <MercosulPlateMockup
+                            plate={plateOrModule}
+                            blurPlates={blurPlates}
+                            size="list"
+                          />
+                        </div>
                       ) : (
                         <span className="text-[12px] text-zinc-400">—</span>
                       )}
                     </td>
                   )}
 
-                  <td className="px-2 py-2.5 text-right sm:px-2.5">
+                  <td className={cellPad}>
+                    {garantia ? (
+                      <span className="inline-flex rounded-md border border-red-600 bg-red-600 px-1.5 py-[0.15rem] text-[9px] font-bold uppercase tracking-wide text-white">
+                        Garantia
+                      </span>
+                    ) : null}
+                  </td>
+
+                  <td className={`${cellPad} text-right`}>
                     <span
                       className="inline-flex h-8 w-8 items-center justify-center rounded-[0.75rem] border-0 bg-zinc-100/90 text-[#007AFF] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_6px_14px_-12px_rgba(0,0,0,0.28)] dark:bg-white/[0.09] dark:text-[#64B5FF]"
                       title={isModuleMode ? 'Visualizar OS do módulo' : 'Visualizar OS completa'}

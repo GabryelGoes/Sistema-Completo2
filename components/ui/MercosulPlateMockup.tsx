@@ -2,6 +2,7 @@ import React from 'react';
 import { BrazilFlagIcon } from './BrazilFlagIcon';
 
 export type MercosulPlateMockupSize =
+  | 'list'
   | 'card'
   | 'cardCompact'
   | 'cardGrid'
@@ -23,6 +24,7 @@ export function MercosulPlateMockup(props: {
   const { plate, blurPlates = false, size, selectable = false } = props;
   const display = (plate || '—').trim() || '—';
 
+  const isList = size === 'list';
   const isCompact = size === 'cardCompact';
   const isCardGrid = size === 'cardGrid';
   const isModal = size === 'modal';
@@ -30,48 +32,54 @@ export function MercosulPlateMockup(props: {
   const isModalTablet = size === 'modalTablet';
   const isModalMobile = size === 'modalMobile';
 
-  const w = isCompact
-    ? 'w-[118px]'
-    : isCardGrid
-      ? 'w-[132px] sm:w-[140px]'
-      : isModalMobile
-        ? 'w-[112px]'
-        : isModalTablet
-          ? 'w-[148px]'
-          : isModalPc
-            ? 'w-[144px] xl:w-[156px]'
-            : isModal
-              ? 'w-[176px] sm:w-[196px]'
-              : 'w-[148px] sm:w-[160px]';
+  const w = isList
+    ? 'w-[88px]'
+    : isCompact
+      ? 'w-[118px]'
+      : isCardGrid
+        ? 'w-[132px] sm:w-[140px]'
+        : isModalMobile
+          ? 'w-[112px]'
+          : isModalTablet
+            ? 'w-[148px]'
+            : isModalPc
+              ? 'w-[144px] xl:w-[156px]'
+              : isModal
+                ? 'w-[176px] sm:w-[196px]'
+                : 'w-[148px] sm:w-[160px]';
 
-  const bandText = isCompact
-    ? 'text-[5px] tracking-[0.2em]'
-    : isCardGrid
-      ? 'text-[6.5px] tracking-[0.22em] sm:text-[7px]'
-      : isModalMobile
-        ? 'text-[6.5px] tracking-[0.2em]'
-        : isModalTablet
-          ? 'text-[8px] tracking-[0.22em]'
-          : isModalPc
-            ? 'text-[7px] tracking-[0.22em] xl:text-[7.5px]'
-            : 'text-[7.5px] tracking-[0.24em] sm:text-[8.5px]';
+  const bandText = isList
+    ? 'text-[4.5px] tracking-[0.18em]'
+    : isCompact
+      ? 'text-[5px] tracking-[0.2em]'
+      : isCardGrid
+        ? 'text-[6.5px] tracking-[0.22em] sm:text-[7px]'
+        : isModalMobile
+          ? 'text-[6.5px] tracking-[0.2em]'
+          : isModalTablet
+            ? 'text-[8px] tracking-[0.22em]'
+            : isModalPc
+              ? 'text-[7px] tracking-[0.22em] xl:text-[7.5px]'
+              : 'text-[7.5px] tracking-[0.24em] sm:text-[8.5px]';
 
-  const flagW = isCompact ? 12 : isCardGrid ? 14 : isModalMobile ? 12 : isModalTablet ? 15 : isModalPc ? 13 : 16;
-  const flagH = isCompact ? 8 : isCardGrid ? 10 : isModalMobile ? 8 : isModalTablet ? 10 : isModalPc ? 9 : 11;
+  const flagW = isList ? 10 : isCompact ? 12 : isCardGrid ? 14 : isModalMobile ? 12 : isModalTablet ? 15 : isModalPc ? 13 : 16;
+  const flagH = isList ? 7 : isCompact ? 8 : isCardGrid ? 10 : isModalMobile ? 8 : isModalTablet ? 10 : isModalPc ? 9 : 11;
 
-  const plateText = isCompact
-    ? 'text-[22px] tracking-[0.08em]'
-    : isCardGrid
-      ? 'text-[26px] tracking-[0.1em] sm:text-[28px]'
-      : isModalMobile
-        ? 'text-[20px] tracking-[0.1em]'
-        : isModalTablet
-          ? 'text-[26px] tracking-[0.12em]'
-          : isModalPc
-            ? 'text-[26px] tracking-[0.12em] xl:text-[28px]'
-            : isModal
-              ? 'text-[30px] tracking-[0.12em] sm:text-[34px]'
-              : 'text-[30px] tracking-[0.12em] sm:text-[34px]';
+  const plateText = isList
+    ? 'text-[16px] tracking-[0.06em]'
+    : isCompact
+      ? 'text-[22px] tracking-[0.08em]'
+      : isCardGrid
+        ? 'text-[26px] tracking-[0.1em] sm:text-[28px]'
+        : isModalMobile
+          ? 'text-[20px] tracking-[0.1em]'
+          : isModalTablet
+            ? 'text-[26px] tracking-[0.12em]'
+            : isModalPc
+              ? 'text-[26px] tracking-[0.12em] xl:text-[28px]'
+              : isModal
+                ? 'text-[30px] tracking-[0.12em] sm:text-[34px]'
+                : 'text-[30px] tracking-[0.12em] sm:text-[34px]';
 
   const mockup = (
     <div
@@ -82,7 +90,7 @@ export function MercosulPlateMockup(props: {
 
       <div
         className={`relative z-[1] flex min-h-0 items-center justify-between bg-[#003399] ${
-          isCompact || isModalMobile ? 'px-1.5' : 'px-2 sm:px-2.5'
+          isList || isCompact || isModalMobile ? 'px-1.5' : 'px-2 sm:px-2.5'
         }`}
       >
         <span className={`font-semibold uppercase leading-none text-white ${bandText}`}>BRASIL</span>
