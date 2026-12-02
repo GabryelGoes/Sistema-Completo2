@@ -255,6 +255,7 @@ import { BoardCardZoomMenuSection } from '../ui/BoardCardZoomMenuSection';
 import { LAB_BENCH_SLOT_COUNT, statusUsesBench } from '../../constants/labBench';
 import LabBenchPanel from '../lab/LabBenchPanel';
 import { LabListaBoard, type LabListaUiLocation } from '../lab/LabListaBoard';
+import { ArchivedHistoryListaBoard } from '../patio/ArchivedHistoryListaBoard';
 import { LabBenchQueueModal } from '../lab/LabBenchQueueModal';
 import { LabExternalRepairModal } from '../lab/LabExternalRepairModal';
 import { PatioOsModalPcTabBar, type PatioOsModalPcTab } from '../patio/PatioOsModalPcTabBar';
@@ -310,7 +311,6 @@ import type { ExternalRepair } from '../../constants/labBench';
 import { MercosulPlateMockup } from '../ui/MercosulPlateMockup';
 import { PatioPhotoAlbums } from '../patio/PatioPhotoAlbums';
 import { VehicleBrandLogo } from '../ui/VehicleBrandLogo';
-import { ReceptionArchivedHistoryHubCard, boardCardToArchivedHistoryHubOrder } from '../reception/ReceptionArchivedHistoryHubCard';
 import { archivedHistoryModalShell } from '../reception/archivedHistoryModalShell';
 import { DiagnosticAuthorizationSheetModal } from '../diagnostic/DiagnosticAuthorizationSheetModal';
 import { DiagnosticAuthorizationSignModal } from '../diagnostic/DiagnosticAuthorizationSignModal';
@@ -659,6 +659,7 @@ function orderToCard(o: ServiceOrderListItem, technicianNameMap?: Record<string,
     moduleKind: o.module_kind ?? null,
     moduleIdentification: o.module_identification ?? null,
     moduleProductOther: o.module_product_other ?? null,
+    moduleVehicleKind: parseModuleVehicleKind(o.module_vehicle_kind) ?? undefined,
     externalRepair: o.external_repair ?? null,
   };
 }
@@ -2752,7 +2753,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
     requestClose: requestCloseViewingBudget,
   } = useAnimatedModalClose(!!viewingBudget && patioPortalsVisible, () => setViewingBudget(null));
 
-  const historyHubPresence = useModalExitPresence(isHistoryOpen && patioPortalsVisible);
+  const historyHubActive = isHistoryOpen && patioPortalsVisible;
+  const {
+    exiting: historyHubExiting,
+    requestClose: requestCloseHistoryHub,
+  } = useAnimatedModalClose(historyHubActive, () => {
+    markProgrammaticHistoryBack();
+    setIsHistoryOpen(false);
+  });
   const remindersPresence = useModalExitPresence(isRemindersOpen && patioPortalsVisible);
   const {
     displayed: moveCardDisplayed,
@@ -2808,10 +2816,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     };
   }, [patioPrimaryOverlayShown, isModuleMode]);
   useBrowserBackLayer(patioPrimaryOverlayShown, closePatioPrimaryOverlays);
-  useBrowserBackLayer(isHistoryOpen && patioPortalsVisible, () => {
-    markProgrammaticHistoryBack();
-    setIsHistoryOpen(false);
-  });
+  useBrowserBackLayer(historyHubActive, requestCloseHistoryHub);
   /** Pilha acima do modal do veículo: gesto voltar fecha só o orçamento e mantém a ficha aberta. */
   useBrowserBackLayer(isBudgetOpen && budgetOsPeekOpen && patioPortalsVisible, () => {
     setBudgetOsPeekOpen(false);
@@ -8932,11 +8937,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
       </div>
 
       {/* --- MODAL DE HISTÓRICO (BUSCA) — portal em body para ficar acima da TabBar --- */}
-      {historyHubPresence.mounted && (
+      {historyHubActive ? (
         <ModalPortal manageBackLayer={false}>
-          <div className={withModalExitOverlayClass(patioHistoryModalOverlayClass, historyHubPresence.exiting)}>
+          <div className={withModalExitOverlayClass(patioHistoryModalOverlayClass, historyHubExiting)}>
             <div
-              className={`${patioHistoryVm.shell} ${archivedHistoryModalShell} ${modalWpAppAnimClass(historyHubPresence.exiting)}${
+              className={`${patioHistoryVm.shell} ${archivedHistoryModalShell} ${modalWpAppAnimClass(historyHubExiting)}${
                 isSmartphone
                   ? ' !h-auto max-h-[min(78vh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2.5rem))] max-w-[24rem] origin-center scale-[0.92]'
                   : ''
@@ -8944,10 +8949,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
             >
               <button
                 type="button"
-                onClick={() => {
-                  markProgrammaticHistoryBack();
-                  setIsHistoryOpen(false);
-                }}
+                onClick={requestCloseHistoryHub}
                 className={patioHistoryVm.closeBtn}
                 aria-label="Fechar"
               >
@@ -8966,16 +8968,16 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     <p className="mt-1 flex items-center gap-1.5 text-[13px] text-zinc-500 dark:text-zinc-400">
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-yellow" />
                       {isModuleMode
-                        ? 'Módulos arquivados — mesmo padrão visual da página Orçamentos'
-                        : 'Veículos arquivados — mesmo padrão visual da página Orçamentos'}
+                        ? 'Módulos arquivados — mais recentes no topo'
+                        : 'Veículos arquivados — mais recentes no topo'}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-4 py-4 dark:border-white/[0.06] dark:bg-zinc-950/30 sm:px-8">
+              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-4 py-4 dark:border-white/[0.06] dark:bg-zinc-950/30 sm:px-6 lg:px-8">
                 <p className={`${iosLabel} mb-2`}>Busca no arquivo</p>
-                <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-stretch">
+                <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-stretch">
                   <div className="relative min-w-0 flex-1">
                     <input
                       type="text"
@@ -8998,33 +9000,28 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 </div>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-4 py-5 custom-scrollbar dark:bg-zinc-950/25 sm:px-8">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-3 py-4 custom-scrollbar dark:bg-zinc-950/25 sm:px-5 sm:py-5 lg:px-6">
                 {isLoadingHistory ? (
                   <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-3 text-zinc-500 dark:text-zinc-400">
                     <RefreshCw className="h-8 w-8 animate-spin text-[#007AFF] dark:text-[#7ab8ff]" />
                     <p className="text-[15px]">Buscando no arquivo…</p>
                   </div>
                 ) : archivedCards.length > 0 ? (
-                  <div className="mx-auto max-w-3xl space-y-4">
-                    {historyShowingFallback && (
-                      <div
-                        className={`rounded-[1.25rem] border border-zinc-200/80 bg-zinc-50/95 p-4 text-[13px] text-zinc-600 shadow-[0_5px_14px_-6px_rgba(0,0,0,0.08)] dark:border-white/[0.08] dark:bg-zinc-900/40 dark:text-zinc-300 dark:shadow-none`}
-                      >
-                        {isModuleMode
-                          ? 'Nenhum resultado para a busca. Exibindo os últimos módulos arquivados.'
-                          : 'Nenhum resultado para a busca. Exibindo os últimos veículos arquivados.'}
-                      </div>
-                    )}
-                    {archivedCards.map((card) => (
-                      <ReceptionArchivedHistoryHubCard
-                        key={card.id}
-                        order={boardCardToArchivedHistoryHubOrder(card, isModuleMode)}
-                        isModuleMode={isModuleMode}
-                        blurPlates={blurPlates}
-                        onOpenDetail={() => handleOpenHistoryCardDetails(card)}
-                      />
-                    ))}
-                  </div>
+                  <ArchivedHistoryListaBoard
+                    cards={archivedCards}
+                    isModuleMode={isModuleMode}
+                    blurPlates={blurPlates}
+                    onOpenCard={handleOpenHistoryCardDetails}
+                    banner={
+                      historyShowingFallback ? (
+                        <div className="rounded-[1.25rem] border border-zinc-200/80 bg-zinc-50/95 p-4 text-[13px] text-zinc-600 shadow-[0_5px_14px_-6px_rgba(0,0,0,0.08)] dark:border-white/[0.08] dark:bg-zinc-900/40 dark:text-zinc-300 dark:shadow-none">
+                          {isModuleMode
+                            ? 'Nenhum resultado para a busca. Exibindo os últimos módulos arquivados.'
+                            : 'Nenhum resultado para a busca. Exibindo os últimos veículos arquivados.'}
+                        </div>
+                      ) : null
+                    }
+                  />
                 ) : (
                   <div
                     className={`mx-auto flex min-h-[240px] max-w-lg flex-col items-center justify-center rounded-[2rem] border border-zinc-200/80 bg-white p-10 text-center shadow-[0_6px_20px_-8px_rgba(0,0,0,0.1)] dark:border-white/[0.08] dark:bg-zinc-900/40 dark:shadow-none`}
@@ -9038,11 +9035,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
             </div>
           </div>
         </ModalPortal>
-      )}
+      ) : null}
 
       {/* --- DETALHES DO CARD ARQUIVADO — portal em body para ficar acima da TabBar --- */}
       {selectedHistoryCard && patioPortalsVisible && (
-         <ModalPortal>
+         <ModalPortal manageBackLayer={false}>
          <div className={withModalExitOverlayClass(patioHistoryModalOverlayClass, primaryModalExiting)}>
             <div
               className={`${patioHistoryVm.shell} ${archivedHistoryModalShell} ${
