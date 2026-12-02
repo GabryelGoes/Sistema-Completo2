@@ -267,7 +267,10 @@ import { VehicleEntryInspectionSection } from '../patio/VehicleEntryInspectionSe
 import { VehicleOsStockCheckoutSection } from '../patio/VehicleOsStockCheckoutSection';
 import { OsCommentBubble } from '../patio/OsCommentBubble';
 import { OsCommentComposer } from '../patio/OsCommentComposer';
-import { appendOsChatPhotosMarker } from '../../utils/osCommentChatPhotos';
+import {
+  appendOsChatPhotosMarker,
+  type OsChatPhotoRef,
+} from '../../utils/osCommentChatPhotos';
 import { OsQueixaEditor } from '../patio/OsQueixaEditor';
 import {
   PatioOsModalTouchVehicleScrollDetails,
@@ -1599,6 +1602,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const [isExternalRepairEditing, setIsExternalRepairEditing] = useState(false);
   /** Aba ativa no modal da OS (somente layout PC). */
   const [pcOsModalTab, setPcOsModalTab] = useState<PatioOsModalPcTab>('dados');
+  /** Foto dos Arquivos a destacar (clique no chat em referência). */
+  const [arquivosFocusPhotoPath, setArquivosFocusPhotoPath] = useState<string | null>(null);
   const [vehicleMaintenanceHistory, setVehicleMaintenanceHistory] =
     useState<VehicleMaintenanceHistory | null>(null);
   const [vehicleMaintenanceLoading, setVehicleMaintenanceLoading] = useState(false);
@@ -1645,6 +1650,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setIsDadosFichaExpanded(false);
       setIsExternalRepairEditing(false);
       setPcOsModalTab('dados');
+      setArquivosFocusPhotoPath(null);
       setIsAnexosAddMenuOpen(false);
       setSelectedPatioOriginAttachmentPaths([]);
       setLabSourcePatioPickerOpen(false);
@@ -4867,11 +4873,18 @@ export const PatioView: React.FC<PatioViewProps> = ({
     }
   };
 
-  const handleSendComment = async (payload: { text: string; files: File[] }) => {
+  const handleSendComment = async (payload: {
+    text: string;
+    files: File[];
+    photoRefs?: OsChatPhotoRef[];
+  }) => {
     if (!selectedCard) return;
     const files = Array.isArray(payload.files) ? payload.files.filter(Boolean) : [];
+    const photoRefs = Array.isArray(payload.photoRefs)
+      ? payload.photoRefs.filter((p) => p && String(p.path || '').trim())
+      : [];
     const rawText = typeof payload.text === 'string' ? payload.text.trim() : '';
-    if (!rawText && files.length === 0) return;
+    if (!rawText && files.length === 0 && photoRefs.length === 0) return;
     const orderId = selectedCard.id;
     setSendingComment(true);
     try {
@@ -4898,10 +4911,20 @@ export const PatioView: React.FC<PatioViewProps> = ({
         });
       }
 
-      const text = appendOsChatPhotosMarker(
-        rawText,
-        uploadedPhotos.map((p) => ({ path: p.path, name: p.name }))
-      );
+      const photoMarkerList: OsChatPhotoRef[] = [
+        ...photoRefs.map((p) => ({
+          path: String(p.path).trim(),
+          name: String(p.name || '').trim() || 'foto.jpg',
+          source: 'arquivos' as const,
+        })),
+        ...uploadedPhotos.map((p) => ({
+          path: p.path,
+          name: p.name,
+          source: 'upload' as const,
+        })),
+      ];
+
+      const text = appendOsChatPhotosMarker(rawText, photoMarkerList);
       if (!text.trim()) {
         throw new Error('Nada para enviar.');
       }
@@ -12412,6 +12435,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                    onActiveFolderChange={setActivePhotoFolderTarget}
                                    fallbackPhotos={albumFallbackPhotos}
                                    dense={isPatioPcModal}
+                                   enableDragToChat={isPatioPcModal}
+                                   focusPhotoPath={arquivosFocusPhotoPath}
+                                   onFocusPhotoHandled={() => setArquivosFocusPhotoPath(null)}
                                    onPhotosChanged={async () => {
                                      if (!selectedCard) return;
                                      const photos = await getServiceOrderPhotos(selectedCard.id);
@@ -12991,6 +13017,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                             allUrls.findIndex((u) => u === url)
                                           );
                                           setPreviewImages({ items, currentIndex });
+                                        }}
+                                        onOpenArquivosPhoto={(path) => {
+                                          setArquivosFocusPhotoPath(path);
+                                          if (isPatioPcModal) setPcOsModalTab('arquivos');
                                         }}
                                       />
                                    ); })

@@ -29,6 +29,7 @@ import {
   type ServiceOrderPhoto,
   type ServiceOrderPhotoFolder,
 } from '../../services/apiService';
+import { OS_PHOTO_REF_DRAG_MIME } from '../../utils/osCommentChatPhotos';
 
 function attachmentDisplayName(fileName: string): string {
   const base = String(fileName || '').split('/').pop() || fileName;
@@ -173,6 +174,11 @@ export type PatioPhotoAlbumsProps = {
   fallbackPhotos?: ServiceOrderPhoto[];
   /** Layout mais compacto (modal PC). */
   dense?: boolean;
+  /** PC: permite arrastar a foto para o chat como referência. */
+  enableDragToChat?: boolean;
+  /** Destaca/abre a pasta da foto (ex.: clique no chat). */
+  focusPhotoPath?: string | null;
+  onFocusPhotoHandled?: () => void;
 };
 
 /** Pastas de fotos nos Anexos do Pátio — NÃO REMOVER esta integração nem o menu de pastas. */
@@ -187,6 +193,9 @@ export function PatioPhotoAlbums({
   refreshKey = 0,
   fallbackPhotos = [],
   dense = false,
+  enableDragToChat = false,
+  focusPhotoPath = null,
+  onFocusPhotoHandled,
 }: PatioPhotoAlbumsProps) {
   const patioOsPcLayout = usePatioOsPcLayout();
   const [folders, setFolders] = useState<ServiceOrderPhotoFolder[]>([]);
@@ -197,6 +206,7 @@ export function PatioPhotoAlbums({
     Record<string, ServiceOrderPhoto[]>
   >({});
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
+  const [highlightedPhotoPath, setHighlightedPhotoPath] = useState<string | null>(null);
   const [openFolder, setOpenFolder] = useState<ServiceOrderPhotoFolder | null>(null);
   const [photos, setPhotos] = useState<ServiceOrderPhoto[]>([]);
   const [loadingFolder, setLoadingFolder] = useState(false);
@@ -460,6 +470,73 @@ export function PatioPhotoAlbums({
     setDenseVisibleCount(DENSE_PHOTO_BATCH);
     void loadFolderDetailRef.current(openFolderId);
   }, [openFolderId, refreshKey, serviceOrderId]);
+
+  /** Chat → Arquivos: abre a pasta e destaca a foto. */
+  useEffect(() => {
+    const path = String(focusPhotoPath || '').trim();
+    if (!path) return;
+
+    const findFolderId = (): string | null => {
+      for (const [folderId, list] of Object.entries(virtualPhotosRef.current)) {
+        if (list.some((p) => p.path === path)) return folderId;
+      }
+      for (const folder of foldersRef.current) {
+        const list = Array.isArray(folder.photos) ? folder.photos : [];
+        if (list.some((p) => p.path === path)) return folder.id;
+      }
+      return null;
+    };
+
+    if (!openFolderId) {
+      const folderId = findFolderId();
+      if (folderId) {
+        setOpenFolderId(folderId);
+        return;
+      }
+      // Sem pasta conhecida: destaca quando a foto aparecer após abrir qualquer álbum.
+      setHighlightedPhotoPath(path);
+      onFocusPhotoHandled?.();
+      return;
+    }
+
+    if (loadingFolder) return;
+
+    const idx = photos.findIndex((p) => p.path === path);
+    if (idx < 0) {
+      const folderId = findFolderId();
+      if (folderId && folderId !== openFolderId) {
+        setOpenFolderId(folderId);
+        return;
+      }
+      setHighlightedPhotoPath(path);
+      onFocusPhotoHandled?.();
+      return;
+    }
+
+    if (dense && idx >= denseVisibleCount) {
+      setDenseVisibleCount(Math.max(idx + 1, denseVisibleCount));
+    }
+    setHighlightedPhotoPath(path);
+    window.requestAnimationFrame(() => {
+      const el = document.querySelector(
+        `[data-os-photo-path="${CSS.escape(path)}"]`
+      ) as HTMLElement | null;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    });
+    const clearTimer = window.setTimeout(() => {
+      setHighlightedPhotoPath((prev) => (prev === path ? null : prev));
+    }, 3200);
+    onFocusPhotoHandled?.();
+    return () => window.clearTimeout(clearTimer);
+  }, [
+    focusPhotoPath,
+    openFolderId,
+    loadingFolder,
+    photos,
+    dense,
+    denseVisibleCount,
+    onFocusPhotoHandled,
+  ]);
 
   const totalPhotos = useMemo(
     () => folders.reduce((sum, f) => sum + (f.photoCount || 0), 0),
@@ -1046,14 +1123,36 @@ export function PatioPhotoAlbums({
               const isDeleting = deletingPath === photo.path;
               const isEditingName = renamingPhotoPath === photo.path;
               const isRenamingThis = isEditingName && renamingPhotoBusy;
+              const isHighlighted = highlightedPhotoPath === photo.path;
               return (
                 <div
                   key={photo.path}
-                  className={`group flex min-w-0 flex-col gap-1.5${dense ? ' patio-vm-arq-photo-cell' : ''}`}
+                  data-os-photo-path={photo.path}
+                  draggable={enableDragToChat}
+                  onDragStart={(e) => {
+                    if (!enableDragToChat) return;
+                    const payload = JSON.stringify({
+                      path: photo.path,
+                      name: photo.name,
+                      source: 'arquivos',
+                      url: photo.url,
+                    });
+                    e.dataTransfer.setData(OS_PHOTO_REF_DRAG_MIME, payload);
+                    e.dataTransfer.setData('text/plain', photo.name || 'foto');
+                    e.dataTransfer.effectAllowed = 'copy';
+                  }}
+                  title={enableDragToChat ? 'Arraste para o chat para responder sobre esta foto' : undefined}
+                  className={`group flex min-w-0 flex-col gap-1.5${dense ? ' patio-vm-arq-photo-cell' : ''}${
+                    enableDragToChat ? ' cursor-grab active:cursor-grabbing' : ''
+                  }`}
                 >
                   <div
                     className={`relative aspect-square overflow-hidden bg-zinc-100 dark:bg-zinc-900 ${
                       dense ? 'rounded-xl' : 'rounded-2xl'
+                    } ${
+                      isHighlighted
+                        ? 'ring-2 ring-[#007AFF] ring-offset-2 ring-offset-white dark:ring-[#64B5FF] dark:ring-offset-zinc-950'
+                        : ''
                     }`}
                   >
                     <button
