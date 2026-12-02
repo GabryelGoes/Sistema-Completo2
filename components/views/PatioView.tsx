@@ -798,7 +798,10 @@ function archivedCardSearchFields(card: TrelloCard): {
   };
 }
 
-/** Busca inteligente: OS, placa, cliente ou veículo/módulo. */
+/**
+ * Busca do histórico: OS, placa, cliente ou veículo/módulo.
+ * Não considera nome do técnico (`members`) — de propósito.
+ */
 function archivedCardMatchesSearchTerm(card: TrelloCard, termRaw: string): boolean {
   const raw = termRaw.trim();
   if (!raw) return true;
@@ -4443,14 +4446,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
         setHistoryShowingFallback(false);
         return;
       }
+      // Só OS / placa / cliente / veículo — nunca técnico.
       const matched = sourceCards.filter((card) => archivedCardMatchesSearchTerm(card, term));
-      if (matched.length === 0) {
-        setArchivedCards(sourceCards);
-        setHistoryShowingFallback(sourceCards.length > 0);
-      } else {
-        setArchivedCards(matched);
-        setHistoryShowingFallback(false);
-      }
+      setArchivedCards(matched);
+      setHistoryShowingFallback(false);
     },
     [recentArchivedCards]
   );
@@ -4475,6 +4474,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       }
       const termFold = foldHistorySearchText(term);
       const termOs = term.replace(/^#/, '').trim();
+      // Não filtra por assigned_technician / assigned_technician_name.
       const cancelled = orders.filter((o) => {
         const os = o.os_number != null ? String(o.os_number) : '';
         if (os && (os.includes(termOs) || foldHistorySearchText(`#${os}`).includes(termFold))) return true;
@@ -4488,13 +4488,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
         }
         return false;
       });
-      const cards = mapArchivedOrdersToCards(cancelled, nameMap, orderType);
-      if (cards.length === 0) {
-        setArchivedCards(list);
-        setHistoryShowingFallback(list.length > 0);
-      } else {
-        setArchivedCards(cards);
-      }
+      setArchivedCards(mapArchivedOrdersToCards(cancelled, nameMap, orderType));
+      setHistoryShowingFallback(false);
     } catch (err) {
       console.error('handleSearchHistory', err);
       setArchivedCards(recentArchivedCards);
