@@ -276,10 +276,27 @@ export default function App() {
     setSettingsHubOpen(true);
   }, []);
 
+  const [patioModuleHomeNonce, setPatioModuleHomeNonce] = useState(0);
+  const [laboratorioModuleHomeNonce, setLaboratorioModuleHomeNonce] = useState(0);
+
   const handleDesktopSidebarAction = useCallback(
     (action: DesktopSidebarActionId) => {
       const role = authSession?.role === 'admin' ? 'admin' : authSession?.role === 'user' ? 'user' : undefined;
       const perms = authSession?.role === 'user' ? uiUserPermissions : undefined;
+      /** Clique de novo no ícone ativo fecha o overlay e volta ao módulo de baixo. */
+      if (action === 'estoque_pecas' && isPartsModalOpen) {
+        requestClosePartsModal();
+        return;
+      }
+      if (action === 'tvs_oficina' && isTvPatioModalOpen) {
+        setIsTvPatioModalOpen(false);
+        return;
+      }
+      if (action === 'configuracoes' && (settingsHubOpen || isSettingsOpen)) {
+        setSettingsHubOpen(false);
+        setIsSettingsOpen(false);
+        return;
+      }
       if (action === 'estoque_pecas') {
         if (!homeModuleAllowed('parts_stock', role, perms)) return;
         setIsTvPatioModalOpen(false);
@@ -305,12 +322,34 @@ export default function App() {
         return;
       }
     },
-    [authSession?.role, uiUserPermissions, openSettingsHubOverlay, requestClosePartsModal]
+    [
+      authSession?.role,
+      uiUserPermissions,
+      openSettingsHubOverlay,
+      requestClosePartsModal,
+      isPartsModalOpen,
+      isTvPatioModalOpen,
+      settingsHubOpen,
+      isSettingsOpen,
+    ]
   );
 
   const handleDesktopTabChange = useCallback(
-    (tab: TabId, setTab: React.Dispatch<React.SetStateAction<TabId>>) => {
+    (
+      tab: TabId,
+      setTab: React.Dispatch<React.SetStateAction<TabId>>,
+      current: TabId
+    ) => {
+      const hadOverlay =
+        isPartsModalOpen || isTvPatioModalOpen || isSettingsOpen || settingsHubOpen || isSupportChatOpen;
       dismissDesktopShellOverlays();
+      if (tab === current) {
+        // Overlay aberto: só fecha e mantém a OS/tela onde estava.
+        if (hadOverlay) return;
+        if (tab === 'patio') setPatioModuleHomeNonce((n) => n + 1);
+        else if (tab === 'laboratorio') setLaboratorioModuleHomeNonce((n) => n + 1);
+        return;
+      }
       if (tab === 'patio') {
         void import('./services/boardWarmup').then((m) => m.warmPatioOrLaboratoryBoard('vehicle'));
       } else if (tab === 'laboratorio') {
@@ -318,7 +357,14 @@ export default function App() {
       }
       setTab(tab);
     },
-    [dismissDesktopShellOverlays]
+    [
+      dismissDesktopShellOverlays,
+      isPartsModalOpen,
+      isTvPatioModalOpen,
+      isSettingsOpen,
+      settingsHubOpen,
+      isSupportChatOpen,
+    ]
   );
 
   // Theme State
@@ -2280,7 +2326,7 @@ export default function App() {
       <AuthenticatedAppFrame
         isDesktopShell={isDesktopShell}
         currentTab={userTab}
-        onTabChange={(tab) => handleDesktopTabChange(tab, setUserTab)}
+        onTabChange={(tab) => handleDesktopTabChange(tab, setUserTab, userTab)}
         onBackFromOverlay={handleOverlayCloseOrBack}
         overlayBackLabel={userTab === 'reception' ? receptionCloseLabel : 'Fechar'}
         allowedTabs={userAllowedTabs}
@@ -2532,6 +2578,7 @@ export default function App() {
               onOpenLaboratoryOrder={handleOpenLaboratoryOrderFromPatio}
               onActiveCardsCountChange={setPatioActiveCount}
               onVehicleModalOsLabelChange={setVehicleModalOsLabel}
+              moduleHomeNonce={patioModuleHomeNonce}
               onClosePage={isDesktopShell ? undefined : navigateToHomeApp}
               actorOptions={{ actor: 'technician', actorTechnicianSlug: authSession.userId, actorTechnicianName: authSession.displayName ?? authSession.username }}
               patioPermissions={patioPerms}
@@ -2565,6 +2612,7 @@ export default function App() {
               onOpenServiceOrderHandled={handleLaboratoryOrderHandled}
               onActiveCardsCountChange={setLaboratorioActiveCount}
               onVehicleModalOsLabelChange={setVehicleModalOsLabel}
+              moduleHomeNonce={laboratorioModuleHomeNonce}
               onClosePage={isDesktopShell ? undefined : navigateToHomeApp}
               actorOptions={{ actor: 'technician', actorTechnicianSlug: authSession.userId, actorTechnicianName: authSession.displayName ?? authSession.username }}
               patioPermissions={patioPerms}
@@ -2743,7 +2791,7 @@ export default function App() {
     <AuthenticatedAppFrame
       isDesktopShell={isDesktopShell}
       currentTab={currentTab}
-      onTabChange={(tab) => handleDesktopTabChange(tab, setCurrentTab)}
+      onTabChange={(tab) => handleDesktopTabChange(tab, setCurrentTab, currentTab)}
       onBackFromOverlay={handleOverlayCloseOrBack}
       overlayBackLabel={currentTab === 'reception' ? receptionCloseLabel : 'Fechar'}
       allowedTabs={adminAllowedTabs}
@@ -2973,6 +3021,7 @@ export default function App() {
             onOpenLaboratoryOrder={handleOpenLaboratoryOrderFromPatio}
             onActiveCardsCountChange={setPatioActiveCount}
               onVehicleModalOsLabelChange={setVehicleModalOsLabel}
+            moduleHomeNonce={patioModuleHomeNonce}
             onClosePage={isDesktopShell ? undefined : navigateToHomeApp}
             canVerifyBudgets={canVerifyBudgetsApp}
             requiresExplicitCommentRead={canVerifyBudgetsApp}
@@ -3004,6 +3053,7 @@ export default function App() {
             suppressVehiclePortals={isDesktopShell && shellOverlayTopbar !== null}
             onActiveCardsCountChange={setLaboratorioActiveCount}
               onVehicleModalOsLabelChange={setVehicleModalOsLabel}
+            moduleHomeNonce={laboratorioModuleHomeNonce}
             onClosePage={isDesktopShell ? undefined : navigateToHomeApp}
             openServiceOrderId={laboratorioPendingOrderId}
             openServiceOrderScanToken={laboratorioPendingScanToken}
