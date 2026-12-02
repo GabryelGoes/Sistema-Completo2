@@ -114,6 +114,49 @@ export type PatioBudgetRequestTouchFormProps = {
 
 /** Altura mínima justa para 1 linha — evita “vão” grande acima do tempo de serviço. */
 const BUDGET_SERVICE_TEXTAREA_MIN_PX = 28;
+/** Altura mínima do diagnóstico (~4–5 linhas). */
+const BUDGET_DIAGNOSIS_TEXTAREA_MIN_PX = 108;
+
+function BudgetDiagnosisTextarea({
+  value,
+  onChange,
+  placeholder,
+  className,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  className: string;
+  disabled?: boolean;
+}) {
+  const taRef = useRef<HTMLTextAreaElement | null>(null);
+  const syncHeight = useCallback(() => {
+    const el = taRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(BUDGET_DIAGNOSIS_TEXTAREA_MIN_PX, el.scrollHeight)}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    syncHeight();
+  }, [value, syncHeight]);
+
+  return (
+    <textarea
+      ref={taRef}
+      rows={1}
+      disabled={disabled}
+      className={`${className} min-h-[108px] resize-none overflow-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:w-0`}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => {
+        onChange(e.target.value);
+        requestAnimationFrame(syncHeight);
+      }}
+    />
+  );
+}
 const ADD_ROW_BTN =
   'inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#007AFF]/18 bg-[#E8F2FF] px-3 py-2.5 text-[13px] font-semibold text-[#007AFF] transition-colors hover:bg-[#DCEBFF] active:bg-[#D0E4FF]';
 
@@ -1249,12 +1292,12 @@ export function PatioBudgetRequestTouchForm({
                   />
                 }
               >
-                <textarea
-                  rows={isPc ? 5 : 4}
-                  className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13.5px] leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-[#007AFF]/50 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/20"
+                <BudgetDiagnosisTextarea
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13.5px] leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-[#007AFF]/50 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/20 disabled:opacity-60"
                   placeholder="Descreva o diagnóstico do orçamento…"
                   value={budgetDiagnosis}
-                  onChange={(e) => setBudgetDiagnosis(e.target.value)}
+                  onChange={setBudgetDiagnosis}
+                  disabled={sending}
                 />
               </SectionCard>
 
