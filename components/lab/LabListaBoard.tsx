@@ -416,14 +416,14 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
           <span className={locationIconClass}>
             <img src={src} alt="" className="h-full w-full object-cover" />
           </span>
-          <span className="truncate text-[13px] font-semibold tracking-wide text-zinc-900 dark:text-white">
+          <span className="whitespace-nowrap text-[13px] font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white">
             {locationLabel(id)}
           </span>
         </span>
       );
     }
     return (
-      <span className="min-w-0 flex-1 truncate text-[12px] font-semibold uppercase tracking-wide text-zinc-400">
+      <span className="min-w-0 flex-1 whitespace-nowrap text-[12px] font-semibold tracking-wide text-zinc-400">
         Definir
       </span>
     );
@@ -438,7 +438,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
           <span className={locationIconClass}>
             <img src="/icons/patio-ios.png" alt="" className="h-full w-full object-cover" />
           </span>
-          <span className="truncate">Pátio</span>
+          <span className="whitespace-nowrap">Pátio</span>
         </span>
       ),
     },
@@ -451,7 +451,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
           <span className={locationIconClass}>
             <img src="/icons/laboratorio-ios.png" alt="" className="h-full w-full object-cover" />
           </span>
-          <span className="truncate">Laboratório</span>
+          <span className="whitespace-nowrap">Laboratório</span>
         </span>
       ),
     },
@@ -466,16 +466,16 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
           : 'min-w-0 overflow-x-auto overscroll-x-contain pb-8 [-webkit-overflow-scrolling:touch]'
       }`}
     >
-      <table className="w-full min-w-[64rem] border-collapse text-left">
+      <table className="w-full min-w-[72rem] border-collapse text-left">
         <thead className="sticky top-0 z-20">
           <tr className="border-b border-zinc-200/80 dark:border-white/[0.08]">
             {[
               { key: 'comp', label: 'Comp.', className: 'w-[4.5rem]' },
-              { key: 'peca', label: 'Peça', className: 'min-w-[14rem]' },
+              { key: 'peca', label: 'Peça', className: 'min-w-[15rem]' },
               { key: 'origem', label: 'Origem', className: 'w-[8.5rem]' },
               { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[13rem]' },
-              { key: 'local', label: 'Localização', className: 'w-[11.5rem]' },
-              { key: 'etapa', label: 'Etapa', className: 'min-w-[13rem] pl-2 pr-3 text-right sm:pr-4' },
+              { key: 'local', label: 'Localização', className: 'min-w-[13.75rem] w-[13.75rem]' },
+              { key: 'etapa', label: 'Etapa', className: 'min-w-[18.5rem] pl-2 pr-3 text-right sm:pr-4' },
             ].map((col) => (
               <th
                 key={col.key}
@@ -584,7 +584,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       ) : null}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-[14px] font-semibold leading-snug text-zinc-900 dark:text-white">
+                      <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
                         {partLabel}
                       </span>
                       <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
@@ -620,9 +620,9 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                     currentId={uiLoc}
                     ariaLabel={`Localização: ${locationLabel(uiLoc)}`}
                     optionRoundedClass="rounded-xl"
-                    menuMinWidth={180}
+                    menuMinWidth={200}
                     options={locationOptions}
-                    triggerClassName="inline-flex min-h-[2.65rem] w-full max-w-[11rem] items-center gap-2 rounded-xl border border-zinc-200/90 bg-white px-2.5 py-1.5 text-left shadow-sm transition hover:bg-zinc-50 active:scale-[0.98] disabled:opacity-55 dark:border-white/[0.12] dark:bg-zinc-900 dark:hover:bg-zinc-800"
+                    triggerClassName="inline-flex min-h-[2.75rem] w-full items-center gap-2 rounded-[0.9rem] border border-black/[0.06] bg-white/92 px-2.5 py-1.5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-white active:scale-[0.97] disabled:opacity-55 dark:border-0 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
                     triggerLabel={locationTriggerNode(uiLoc)}
                     onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
                   />
@@ -633,14 +633,15 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                     currentId={card.idList}
                     ariaLabel={`Etapa: ${statusConfig.label}`}
                     optionRoundedClass="rounded-2xl"
+                    menuMinWidth={220}
                     options={stageOptions.map((s) => ({
                       id: s.id,
                       label: s.name,
                       style: s.style,
                     }))}
-                    triggerClassName={`ml-auto inline-flex min-h-[2.65rem] w-full max-w-[16.5rem] items-center gap-2 rounded-2xl border-0 px-3.5 py-2 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${statusConfig.style}`}
+                    triggerClassName={`ml-auto inline-flex min-h-[2.65rem] w-full min-w-[17.5rem] items-center gap-2 rounded-2xl border-0 px-3.5 py-2 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${statusConfig.style}`}
                     triggerLabel={
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold uppercase tracking-wide !text-inherit">
+                      <span className="min-w-0 flex-1 whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.04em] !text-inherit">
                         {statusConfig.label}
                       </span>
                     }
