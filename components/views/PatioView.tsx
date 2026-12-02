@@ -495,6 +495,11 @@ interface PatioViewProps {
   onActiveCardsCountChange?: (count: number) => void;
   /** PC: exibe o nº da OS na barra amarela superior enquanto o modal do veículo estiver aberto. */
   onVehicleModalOsLabelChange?: (label: string | null) => void;
+  /**
+   * PC: ao clicar de novo no ícone do módulo na sidebar, o App incrementa este nonce
+   * para fechar a OS e voltar ao quadro (sem desmontar o KeepAlive dos outros módulos).
+   */
+  moduleHomeNonce?: number;
   /** Fecha a página e volta ao Início (botão X no cabeçalho mobile/tablet). */
   onClosePage?: () => void;
   /** Modo da pistola no Laboratório (Consultar / Saída / Retorno). */
@@ -1530,6 +1535,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
   onOpenLaboratoryOrder,
   onActiveCardsCountChange,
   onVehicleModalOsLabelChange,
+  moduleHomeNonce = 0,
   onClosePage,
   labScanMode = 'consultar',
   onLabScanModeChange,
@@ -2667,6 +2673,74 @@ export const PatioView: React.FC<PatioViewProps> = ({
     requestClose: closePatioPrimaryOverlays,
     closeImmediate: closePatioPrimaryOverlaysImmediate,
   } = useAnimatedModalClose(patioPrimaryOverlayOpen, flushPatioPrimaryOverlays);
+
+  /** Sidebar: clique no ícone do módulo atual → volta ao quadro (fecha OS). */
+  const moduleHomeNonceSeenRef = useRef(moduleHomeNonce);
+  useEffect(() => {
+    if (moduleHomeNonce === moduleHomeNonceSeenRef.current) return;
+    moduleHomeNonceSeenRef.current = moduleHomeNonce;
+    if (!isAppTabActive || moduleHomeNonce <= 0) return;
+    if (!selectedCardRef.current && !selectedHistoryCard) return;
+    closePatioPrimaryOverlays();
+  }, [moduleHomeNonce, isAppTabActive, selectedHistoryCard, closePatioPrimaryOverlays]);
+
+  /** PC: atalhos de teclado das abas da OS (D/O/A/M/S). */
+  useEffect(() => {
+    if (!isPatioPcModal || !selectedCard || !patioPortalsVisible) return;
+
+    const isEditableTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (tag === 'INPUT') {
+        const type = (target as HTMLInputElement).type || 'text';
+        if (
+          ['button', 'checkbox', 'radio', 'file', 'submit', 'reset', 'range', 'color', 'hidden'].includes(
+            type
+          )
+        ) {
+          return false;
+        }
+        return true;
+      }
+      return target.isContentEditable;
+    };
+
+    const hidden = new Set<PatioOsModalPcTab>([
+      ...(isModuleMode
+        ? (['laboratorio', 'conserto_externo', 'historico'] as PatioOsModalPcTab[])
+        : (['conserto_externo'] as PatioOsModalPcTab[])),
+      ...(budgetOsPeekOpen ? (['orcamentos'] as PatioOsModalPcTab[]) : []),
+    ]);
+
+    const keyToTab: Record<string, PatioOsModalPcTab> = {
+      d: 'dados',
+      o: 'orcamentos',
+      a: 'arquivos',
+      m: 'historico',
+      s: 'laboratorio',
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.repeat) return;
+      if (isEditableTarget(e.target)) return;
+      const tab = keyToTab[e.key.toLowerCase()];
+      if (!tab || hidden.has(tab)) return;
+      e.preventDefault();
+      setPcOsModalTab(tab);
+    };
+
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [
+    isPatioPcModal,
+    selectedCard,
+    patioPortalsVisible,
+    isModuleMode,
+    budgetOsPeekOpen,
+  ]);
 
   const {
     exiting: budgetModalExiting,
