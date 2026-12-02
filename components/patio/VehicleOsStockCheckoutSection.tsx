@@ -337,32 +337,31 @@ export const VehicleOsStockCheckoutSection: React.FC<VehicleOsStockCheckoutSecti
             type="button"
             onClick={() => setManualAddOpen(true)}
             disabled={!!busyCode}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/[0.09] px-2.5 py-1.5 text-[11px] font-semibold text-[#007AFF] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-colors hover:border-[#007AFF]/40 hover:bg-[#007AFF]/15 disabled:opacity-50 dark:border-[#007AFF]/35 dark:bg-[#007AFF]/15 dark:text-[#b8d9ff]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.9rem] border-0 bg-zinc-100/90 text-[#007AFF] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:text-[#64B5FF] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
             title="Adicionar peça digitando código ou nome"
             aria-label="Adicionar peça do estoque"
           >
-            <PackagePlus className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
-            Adicionar
+            <PackagePlus className="h-4 w-4" strokeWidth={2.4} aria-hidden />
           </button>
           <button
             type="button"
             onClick={() => setBudgetScanOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.12] px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-colors hover:border-emerald-500/45 hover:bg-emerald-500/20 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.9rem] border-0 bg-zinc-100/90 text-emerald-700 shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 dark:bg-white/[0.09] dark:text-emerald-300 dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
             title="Peças do orçamento"
             aria-label="Peças do orçamento"
           >
-            <ClipboardList className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
-            Orçamento
+            <ClipboardList className="h-4 w-4" strokeWidth={2.4} aria-hidden />
           </button>
           {showCameraButton ? (
             <button
               type="button"
               onClick={() => setScannerOpen(true)}
               disabled={!!busyCode}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/[0.09] px-2.5 py-1.5 text-[11px] font-semibold text-[#007AFF] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-colors hover:border-[#007AFF]/40 hover:bg-[#007AFF]/15 disabled:opacity-50 dark:border-[#007AFF]/35 dark:bg-[#007AFF]/15 dark:text-[#b8d9ff]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.9rem] border-0 bg-zinc-100/90 text-[#007AFF] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:text-[#64B5FF] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
+              title="Câmera para bipar peça"
+              aria-label="Câmera para bipar peça"
             >
-              <Camera className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
-              Câmera
+              <Camera className="h-4 w-4" strokeWidth={2.4} aria-hidden />
             </button>
           ) : null}
         </div>
