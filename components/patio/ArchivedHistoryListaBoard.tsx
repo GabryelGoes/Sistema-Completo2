@@ -54,13 +54,15 @@ export type ArchivedHistoryListaBoardProps = {
   resolveTechnicianAccent?: (memberId: string | null | undefined, fullName: string) => string | null;
   /** Banner opcional (ex.: fallback de busca). */
   banner?: React.ReactNode;
+  /** Classe extra no root (ex.: flex-1 min-h-0 para sticky no scroll interno). */
+  className?: string;
 };
 
 /**
  * Lista tabular de veículos/módulos arquivados — largura total, sem scroll horizontal.
  * Ordem: mais recentemente arquivado no topo.
- * Colunas (veículo): OS · Veículo · Cliente · Técnico · Arquivado · Placa (+garantia ao lado)
- * Linha inteira clicável.
+ * Colunas (veículo): OS · Veículo · Cliente · Técnico · Arquivado · (garantia) · Placa
+ * Cabeçalho sticky; linha inteira clicável.
  */
 export function ArchivedHistoryListaBoard({
   cards,
@@ -69,6 +71,7 @@ export function ArchivedHistoryListaBoard({
   onOpenCard,
   resolveTechnicianAccent,
   banner,
+  className = '',
 }: ArchivedHistoryListaBoardProps) {
   const sorted = useMemo(
     () =>
@@ -86,45 +89,40 @@ export function ArchivedHistoryListaBoard({
   const columns = isModuleMode
     ? [
         { key: 'os', label: 'OS', className: 'w-[5%]' },
-        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[26%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[22%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[16%]' },
+        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[24%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[20%]' },
+        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[15%]' },
         { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
-        { key: 'id', label: 'Identificação', className: 'min-w-0 w-[21%] text-right' },
+        { key: 'tag', label: '', className: 'w-[6.5rem] text-center' },
+        { key: 'id', label: 'Identificação', className: 'min-w-0 w-[20%]' },
       ]
     : [
         { key: 'os', label: 'OS', className: 'w-[5%]' },
-        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[26%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[22%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[15%]' },
+        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[24%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[20%]' },
+        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[14%]' },
         { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
-        { key: 'placa', label: 'Placa', className: 'w-[22%] text-right' },
+        { key: 'tag', label: '', className: 'w-[6.5rem] text-center' },
+        { key: 'placa', label: 'Placa', className: 'w-[7.5rem]' },
       ];
 
   const cellPad = 'px-2 py-3 sm:px-2.5';
-  /** Última coluna: conteúdo encostado à direita, sem sobra após a etiqueta. */
-  const lastCellPad = 'py-3 pl-2 pr-1.5 sm:pl-2.5 sm:pr-1.5';
 
   return (
-    <div className="min-w-0 w-full">
-      {banner ? <div className="mb-2.5">{banner}</div> : null}
-      <div className="w-full min-w-0 overflow-hidden rounded-[1.15rem] border border-zinc-200/70 bg-white/70 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.18)] dark:border-white/[0.08] dark:bg-zinc-950/45 dark:shadow-none">
+    <div className={`flex min-h-0 min-w-0 w-full flex-col ${className}`.trim()}>
+      {banner ? <div className="mb-2.5 shrink-0">{banner}</div> : null}
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-[1.15rem] border border-zinc-200/70 bg-white/70 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.18)] custom-scrollbar dark:border-white/[0.08] dark:bg-zinc-950/45 dark:shadow-none">
         <table className="w-full table-fixed border-collapse text-left">
           <thead className="sticky top-0 z-20">
             <tr className="border-b border-zinc-200/80 dark:border-white/[0.08]">
-              {columns.map((col, colIndex) => {
-                const isLast = colIndex === columns.length - 1;
-                return (
-                  <th
-                    key={col.key}
-                    className={`bg-white/95 py-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400 backdrop-blur-md dark:bg-zinc-950/90 dark:text-zinc-500 ${
-                      isLast ? 'pl-2 pr-1.5 sm:pl-2.5 sm:pr-1.5' : 'px-2 sm:px-2.5'
-                    } ${col.className}`}
-                  >
-                    {col.label}
-                  </th>
-                );
-              })}
+              {columns.map((col) => (
+                <th
+                  key={col.key}
+                  className={`bg-white/95 px-2 py-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400 backdrop-blur-md dark:bg-zinc-950/95 dark:text-zinc-500 sm:px-2.5 ${col.className}`}
+                >
+                  {col.label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -215,29 +213,33 @@ export function ArchivedHistoryListaBoard({
                     </span>
                   </td>
 
+                  <td className={`${cellPad} text-center`}>
+                    {garantia ? (
+                      <span className="inline-flex justify-center">
+                        <GarantiaBadge />
+                      </span>
+                    ) : null}
+                  </td>
+
                   {isModuleMode ? (
-                    <td className={`min-w-0 ${lastCellPad}`}>
-                      <div className="flex w-full min-w-0 items-center justify-end gap-1.5">
-                        <span className="min-w-0 truncate font-mono text-[12px] font-semibold tracking-wide text-zinc-900 dark:text-white">
-                          {plateOrModule || '—'}
-                        </span>
-                        {garantia ? <GarantiaBadge /> : null}
-                      </div>
+                    <td className={`min-w-0 ${cellPad}`}>
+                      <span className="block truncate font-mono text-[12px] font-semibold tracking-wide text-zinc-900 dark:text-white">
+                        {plateOrModule || '—'}
+                      </span>
                     </td>
                   ) : (
-                    <td className={lastCellPad}>
-                      <div className="flex w-full items-center justify-end gap-1.5">
-                        {plateOrModule ? (
+                    <td className={cellPad}>
+                      {plateOrModule ? (
+                        <div className="flex items-center">
                           <MercosulPlateMockup
                             plate={plateOrModule}
                             blurPlates={blurPlates}
                             size="list"
                           />
-                        ) : (
-                          <span className="text-[12px] text-zinc-400">—</span>
-                        )}
-                        {garantia ? <GarantiaBadge /> : null}
-                      </div>
+                        </div>
+                      ) : (
+                        <span className="text-[12px] text-zinc-400">—</span>
+                      )}
                     </td>
                   )}
                 </tr>
