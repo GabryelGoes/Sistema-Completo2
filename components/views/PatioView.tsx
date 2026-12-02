@@ -8950,52 +8950,43 @@ export const PatioView: React.FC<PatioViewProps> = ({
               <button
                 type="button"
                 onClick={requestCloseHistoryHub}
-                className={patioHistoryVm.closeBtn}
+                className={`${patioHistoryVm.closeBtn} !h-9 !w-9 !top-4 !right-4 sm:!top-5 sm:!right-5`}
                 aria-label="Fechar"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
 
-              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-6 pb-5 pt-7 dark:border-white/[0.07] dark:bg-zinc-950/20 sm:px-8 sm:pt-8">
-                <div className="flex items-start gap-3 pr-10">
+              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-5 pb-3.5 pt-5 dark:border-white/[0.07] dark:bg-zinc-950/20 sm:px-6 sm:pt-6">
+                <div className="flex items-center gap-2.5 pr-10">
                   <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
                     {patioOrLabModuleIcon}
                   </IosAccentIconSquircle>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-[22px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[26px]">
-                      {isModuleMode ? 'Histórico de módulos' : 'Histórico de veículos'}
-                    </h2>
-                    <p className="mt-1 flex items-center gap-1.5 text-[13px] text-zinc-500 dark:text-zinc-400">
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-yellow" />
-                      {isModuleMode
-                        ? 'Módulos arquivados — mais recentes no topo'
-                        : 'Veículos arquivados — mais recentes no topo'}
-                    </p>
-                  </div>
+                  <h2 className="min-w-0 flex-1 text-[20px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[22px]">
+                    {isModuleMode ? 'Histórico de módulos' : 'Histórico de veículos'}
+                  </h2>
                 </div>
               </div>
 
-              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-4 py-4 dark:border-white/[0.06] dark:bg-zinc-950/30 sm:px-6 lg:px-8">
-                <p className={`${iosLabel} mb-2`}>Busca no arquivo</p>
-                <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-stretch">
+              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-4 py-2.5 dark:border-white/[0.06] dark:bg-zinc-950/30 sm:px-6">
+                <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
                   <div className="relative min-w-0 flex-1">
                     <input
                       type="text"
-                      placeholder="Buscar"
+                      placeholder="Buscar placa, cliente ou veículo"
                       value={historySearchPlate}
                       onChange={(e) => setHistorySearchPlate(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSearchHistory()}
-                      className={`${iosInput} w-full rounded-2xl border border-zinc-200/90 bg-white py-3 pl-10 pr-4 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.11),0_2px_8px_-4px_rgba(0,0,0,0.07)] dark:border-white/[0.1] dark:bg-zinc-950/50 dark:shadow-none`}
+                      className={`${iosInput} w-full rounded-xl border border-zinc-200/90 bg-white py-2 pl-9 pr-3 text-[13px] shadow-sm dark:border-white/[0.1] dark:bg-zinc-950/50 dark:shadow-none`}
                     />
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#007AFF]/90 dark:text-[#7ab8ff]" strokeWidth={2} />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#007AFF]/90 dark:text-[#7ab8ff]" strokeWidth={2} />
                   </div>
                   <button
                     type="button"
                     onClick={() => handleSearchHistory()}
                     disabled={isLoadingHistory}
-                    className="shrink-0 rounded-2xl border border-[#007AFF]/60 bg-[#007AFF] px-8 py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_26px_-8px_rgba(37,99,235,0.3),0_4px_14px_-6px_rgba(37,99,235,0.2)] transition-transform active:scale-[0.98] disabled:opacity-45 dark:shadow-lg dark:shadow-blue-500/25 sm:self-stretch"
+                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[#007AFF]/60 bg-[#007AFF] px-5 text-[13px] font-semibold text-white shadow-sm transition-transform active:scale-[0.98] disabled:opacity-45 sm:self-auto"
                   >
-                    {isLoadingHistory ? <RefreshCw className="mx-auto h-5 w-5 animate-spin" /> : 'Buscar'}
+                    {isLoadingHistory ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Buscar'}
                   </button>
                 </div>
               </div>
