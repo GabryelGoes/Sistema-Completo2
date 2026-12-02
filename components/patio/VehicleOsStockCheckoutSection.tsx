@@ -36,6 +36,47 @@ export type VehicleOsStockCheckoutSectionProps = {
   showCameraButton: boolean;
 };
 
+const stockIconBtnClass =
+  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.9rem] border-0 bg-zinc-100/90 shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]';
+
+function StockIconActionButton({
+  label,
+  onClick,
+  disabled,
+  className,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span className="group relative inline-flex">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={label}
+        className={`${stockIconBtnClass} ${className ?? ''}`}
+      >
+        {children}
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute left-1/2 top-[calc(100%+6px)] z-40 -translate-x-1/2 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-semibold tracking-[-0.01em] text-white opacity-0 shadow-[0_8px_20px_-10px_rgba(0,0,0,0.55)] transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:bg-zinc-100 dark:text-zinc-950"
+      >
+        {label}
+        <span
+          aria-hidden
+          className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-zinc-900 dark:bg-zinc-100"
+        />
+      </span>
+    </span>
+  );
+}
+
 function playCheckoutBeep(ok: boolean) {
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -316,9 +357,9 @@ export const VehicleOsStockCheckoutSection: React.FC<VehicleOsStockCheckoutSecti
   return (
     <div
       ref={sectionRef}
-      className={`${insetCardClass} min-w-0 overflow-hidden shadow-none`}
+      className={`${insetCardClass} min-w-0 overflow-visible shadow-none`}
     >
-      <div className="relative flex items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 py-2 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4">
+      <div className="relative z-20 flex items-center justify-between gap-2 overflow-visible border-b border-black/[0.06] bg-white/85 px-2.5 py-2 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
           <div className={uiOsModalSectionAppIcon}>
             <img src="/icons/estoque-ios.png" alt="" className="h-full w-full object-cover" />
@@ -333,36 +374,30 @@ export const VehicleOsStockCheckoutSection: React.FC<VehicleOsStockCheckoutSecti
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
+          <StockIconActionButton
+            label="Adicionar"
             onClick={() => setManualAddOpen(true)}
             disabled={!!busyCode}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.9rem] border-0 bg-zinc-100/90 text-[#007AFF] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:text-[#64B5FF] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
-            title="Adicionar peça digitando código ou nome"
-            aria-label="Adicionar peça do estoque"
+            className="text-[#007AFF] dark:text-[#64B5FF]"
           >
             <PackagePlus className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-          </button>
-          <button
-            type="button"
+          </StockIconActionButton>
+          <StockIconActionButton
+            label="Orçamento"
             onClick={() => setBudgetScanOpen(true)}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.9rem] border-0 bg-zinc-100/90 text-emerald-700 shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 dark:bg-white/[0.09] dark:text-emerald-300 dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
-            title="Peças do orçamento"
-            aria-label="Peças do orçamento"
+            className="text-emerald-700 dark:text-emerald-300"
           >
             <ClipboardList className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-          </button>
+          </StockIconActionButton>
           {showCameraButton ? (
-            <button
-              type="button"
+            <StockIconActionButton
+              label="Câmera"
               onClick={() => setScannerOpen(true)}
               disabled={!!busyCode}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.9rem] border-0 bg-zinc-100/90 text-[#007AFF] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:text-[#64B5FF] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
-              title="Câmera para bipar peça"
-              aria-label="Câmera para bipar peça"
+              className="text-[#007AFF] dark:text-[#64B5FF]"
             >
               <Camera className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-            </button>
+            </StockIconActionButton>
           ) : null}
         </div>
       </div>
