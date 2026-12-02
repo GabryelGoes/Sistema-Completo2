@@ -93,6 +93,48 @@ const budgetModalCreateBudgetButton =
   'rounded-xl border border-sky-600/35 bg-sky-600 text-[15px] font-semibold text-white shadow-md transition-[transform,background-color,border-color,opacity] hover:bg-sky-700 hover:border-sky-700/50 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50';
 
 const BUDGET_SERVICE_TEXTAREA_MIN_PX = 36;
+const BUDGET_DIAGNOSIS_TEXTAREA_MIN_PX = 120;
+
+function BudgetDiagnosisTextarea({
+  value,
+  onChange,
+  placeholder,
+  className,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  className: string;
+  disabled?: boolean;
+}) {
+  const taRef = useRef<HTMLTextAreaElement | null>(null);
+  const syncHeight = useCallback(() => {
+    const el = taRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(BUDGET_DIAGNOSIS_TEXTAREA_MIN_PX, el.scrollHeight)}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    syncHeight();
+  }, [value, syncHeight]);
+
+  return (
+    <textarea
+      ref={taRef}
+      rows={1}
+      disabled={disabled}
+      className={`${className} min-h-[120px] resize-none overflow-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:w-0`}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => {
+        onChange(e.target.value);
+        requestAnimationFrame(syncHeight);
+      }}
+    />
+  );
+}
 
 function normalizeText(text: string): string {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -725,11 +767,12 @@ export function PatioBudgetEditForm({
                   />
                 </div>
                 <div className={`${budgetModalPaperInset} overflow-hidden p-0`}>
-                  <textarea
-                    className={`${budgetModalInput} min-h-[120px] resize-y border-0 py-3.5 text-[15px] leading-relaxed shadow-none focus:ring-2`}
+                  <BudgetDiagnosisTextarea
+                    className={`${budgetModalInput} border-0 py-3.5 text-[15px] leading-relaxed shadow-none focus:ring-2`}
                     placeholder="Diagnóstico"
                     value={budgetDiagnosis}
-                    onChange={(e) => setBudgetDiagnosis(e.target.value)}
+                    onChange={setBudgetDiagnosis}
+                    disabled={sending}
                   />
                 </div>
               </div>
