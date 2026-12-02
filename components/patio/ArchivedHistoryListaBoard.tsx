@@ -86,22 +86,24 @@ export function ArchivedHistoryListaBoard({
   const columns = isModuleMode
     ? [
         { key: 'os', label: 'OS', className: 'w-[5%]' },
-        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[24%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[20%]' },
+        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[26%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[22%]' },
         { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[16%]' },
         { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
-        { key: 'id', label: 'Identificação', className: 'min-w-0 w-[25%]' },
+        { key: 'id', label: 'Identificação', className: 'min-w-0 w-[21%] text-right' },
       ]
     : [
         { key: 'os', label: 'OS', className: 'w-[5%]' },
-        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[24%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[20%]' },
+        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[26%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[22%]' },
         { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[15%]' },
         { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
-        { key: 'placa', label: 'Placa', className: 'w-[26%]' },
+        { key: 'placa', label: 'Placa', className: 'w-[22%] text-right' },
       ];
 
   const cellPad = 'px-2 py-3 sm:px-2.5';
+  /** Última coluna: conteúdo encostado à direita, sem sobra após a etiqueta. */
+  const lastCellPad = 'py-3 pl-2 pr-1.5 sm:pl-2.5 sm:pr-1.5';
 
   return (
     <div className="min-w-0 w-full">
@@ -110,14 +112,19 @@ export function ArchivedHistoryListaBoard({
         <table className="w-full table-fixed border-collapse text-left">
           <thead className="sticky top-0 z-20">
             <tr className="border-b border-zinc-200/80 dark:border-white/[0.08]">
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className={`bg-white/95 px-2 py-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400 backdrop-blur-md dark:bg-zinc-950/90 dark:text-zinc-500 sm:px-2.5 ${col.className}`}
-                >
-                  {col.label}
-                </th>
-              ))}
+              {columns.map((col, colIndex) => {
+                const isLast = colIndex === columns.length - 1;
+                return (
+                  <th
+                    key={col.key}
+                    className={`bg-white/95 py-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400 backdrop-blur-md dark:bg-zinc-950/90 dark:text-zinc-500 ${
+                      isLast ? 'pl-2 pr-1.5 sm:pl-2.5 sm:pr-1.5' : 'px-2 sm:px-2.5'
+                    } ${col.className}`}
+                  >
+                    {col.label}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -209,8 +216,8 @@ export function ArchivedHistoryListaBoard({
                   </td>
 
                   {isModuleMode ? (
-                    <td className={`min-w-0 ${cellPad}`}>
-                      <div className="flex min-w-0 items-center gap-2">
+                    <td className={`min-w-0 ${lastCellPad}`}>
+                      <div className="flex w-full min-w-0 items-center justify-end gap-1.5">
                         <span className="min-w-0 truncate font-mono text-[12px] font-semibold tracking-wide text-zinc-900 dark:text-white">
                           {plateOrModule || '—'}
                         </span>
@@ -218,8 +225,8 @@ export function ArchivedHistoryListaBoard({
                       </div>
                     </td>
                   ) : (
-                    <td className={cellPad}>
-                      <div className="flex items-center gap-2">
+                    <td className={lastCellPad}>
+                      <div className="flex w-full items-center justify-end gap-1.5">
                         {plateOrModule ? (
                           <MercosulPlateMockup
                             plate={plateOrModule}
