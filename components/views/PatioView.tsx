@@ -814,74 +814,6 @@ function archivedCardMatchesSearchTerm(card: TrelloCard, termRaw: string): boole
   return false;
 }
 
-function scoreArchivedCardSuggestion(card: TrelloCard, termRaw: string): number {
-  const raw = termRaw.trim();
-  if (!raw) return 0;
-  const term = foldHistorySearchText(raw);
-  const termOs = raw.replace(/^#/, '').trim();
-  const fields = archivedCardSearchFields(card);
-  let score = 0;
-  if (fields.os) {
-    if (fields.os === termOs) score = Math.max(score, 100);
-    else if (fields.os.startsWith(termOs)) score = Math.max(score, 92);
-    else if (fields.os.includes(termOs)) score = Math.max(score, 78);
-  }
-  const plateFold = foldHistorySearchText(fields.plate);
-  if (plateFold) {
-    if (plateFold === term) score = Math.max(score, 96);
-    else if (plateFold.startsWith(term)) score = Math.max(score, 88);
-    else if (plateFold.includes(term)) score = Math.max(score, 72);
-  }
-  const customerFold = foldHistorySearchText(fields.customer);
-  if (customerFold) {
-    if (customerFold.startsWith(term)) score = Math.max(score, 70);
-    else if (customerFold.includes(term)) score = Math.max(score, 55);
-  }
-  const vehicleFold = foldHistorySearchText(fields.vehicle);
-  if (vehicleFold) {
-    if (vehicleFold.startsWith(term)) score = Math.max(score, 62);
-    else if (vehicleFold.includes(term)) score = Math.max(score, 48);
-  }
-  return score;
-}
-
-type HistorySearchSuggestion = {
-  card: TrelloCard;
-  primary: string;
-  secondary: string;
-};
-
-function buildHistorySearchSuggestions(
-  cards: TrelloCard[],
-  termRaw: string,
-  limit = 8
-): HistorySearchSuggestion[] {
-  const raw = termRaw.trim();
-  if (!raw) return [];
-  const ranked = cards
-    .map((card) => ({ card, score: scoreArchivedCardSuggestion(card, raw) }))
-    .filter((row) => row.score > 0)
-    .sort((a, b) => {
-      if (b.score !== a.score) return b.score - a.score;
-      const ta = a.card.dateLastActivity ? new Date(a.card.dateLastActivity).getTime() : 0;
-      const tb = b.card.dateLastActivity ? new Date(b.card.dateLastActivity).getTime() : 0;
-      return (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta);
-    })
-    .slice(0, limit);
-
-  return ranked.map(({ card }) => {
-    const fields = archivedCardSearchFields(card);
-    const osLabel = fields.os ? `#${fields.os}` : 'OS —';
-    const plateLabel = fields.plate ? fields.plate.toUpperCase() : '—';
-    return {
-      card,
-      primary: `${osLabel} · ${plateLabel}`,
-      secondary: [fields.customer || null, fields.vehicle || null].filter(Boolean).join(' · '),
-    };
-  });
-}
-
-
 function formatServiceOrderPresence(iso: string | null | undefined): string {
   if (!iso?.trim()) return 'Tempo no pátio indisponível';
   const start = new Date(iso).getTime();
@@ -2147,10 +2079,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
   /** Últimos veículos arquivados (carregados ao abrir o modal); usados quando a busca não retorna resultados. */
   const [recentArchivedCards, setRecentArchivedCards] = useState<TrelloCard[]>([]);
   const [historyShowingFallback, setHistoryShowingFallback] = useState(false);
-  const [historySearchSuggestions, setHistorySearchSuggestions] = useState<HistorySearchSuggestion[]>([]);
-  const [historySuggestOpen, setHistorySuggestOpen] = useState(false);
-  const [historySuggestHighlight, setHistorySuggestHighlight] = useState(0);
-  const historySearchWrapRef = useRef<HTMLDivElement | null>(null);
   /** Abre a OS arquivada no modal completo (como ativa), só leitura + tema de inativa. */
   const [viewingArchivedOs, setViewingArchivedOs] = useState(false);
   viewingArchivedOsRef.current = viewingArchivedOs;
@@ -4513,16 +4441,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
       if (!term) {
         setArchivedCards(sourceCards);
         setHistoryShowingFallback(false);
-        setHistorySearchSuggestions([]);
-        setHistorySuggestOpen(false);
-        setHistorySuggestHighlight(0);
         return;
       }
       const matched = sourceCards.filter((card) => archivedCardMatchesSearchTerm(card, term));
-      const suggestions = buildHistorySearchSuggestions(sourceCards, term);
-      setHistorySearchSuggestions(suggestions);
-      setHistorySuggestOpen(suggestions.length > 0);
-      setHistorySuggestHighlight(0);
       if (matched.length === 0) {
         setArchivedCards(sourceCards);
         setHistoryShowingFallback(sourceCards.length > 0);
@@ -4539,27 +4460,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
     applyHistorySearchLocally(value);
   };
 
-  const handlePickHistorySuggestion = (suggestion: HistorySearchSuggestion) => {
-    const fields = archivedCardSearchFields(suggestion.card);
-    const fill =
-      fields.plate ||
-      (fields.os ? String(fields.os) : '') ||
-      fields.customer ||
-      fields.vehicle ||
-      historySearchPlate;
-    setHistorySearchPlate(fill);
-    setArchivedCards([suggestion.card]);
-    setHistoryShowingFallback(false);
-    setHistorySearchSuggestions([]);
-    setHistorySuggestOpen(false);
-    setHistorySuggestHighlight(0);
-  };
-
   const handleSearchHistory = async (termToSearch: string = historySearchPlate) => {
     const term = (termToSearch ?? historySearchPlate).trim();
     setIsLoadingHistory(true);
     setHistoryShowingFallback(false);
-    setHistorySuggestOpen(false);
     try {
       const orders = await getServiceOrders('CANCELLED', orderType);
       const nameMap = buildTechnicianNameMap(systemTechnicians);
@@ -4567,7 +4471,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setRecentArchivedCards(list);
       if (!term) {
         setArchivedCards(list);
-        setHistorySearchSuggestions([]);
         return;
       }
       const termFold = foldHistorySearchText(term);
@@ -4589,10 +4492,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
       if (cards.length === 0) {
         setArchivedCards(list);
         setHistoryShowingFallback(list.length > 0);
-        setHistorySearchSuggestions(buildHistorySearchSuggestions(list, term));
       } else {
         setArchivedCards(cards);
-        setHistorySearchSuggestions(buildHistorySearchSuggestions(list, term));
       }
     } catch (err) {
       console.error('handleSearchHistory', err);
@@ -4607,25 +4508,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   handleSearchHistoryRef.current = handleSearchHistory;
 
-  useEffect(() => {
-    if (!isHistoryOpen || !historySuggestOpen) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node | null;
-      if (!t) return;
-      if (historySearchWrapRef.current?.contains(t)) return;
-      setHistorySuggestOpen(false);
-    };
-    window.addEventListener('mousedown', onDown);
-    return () => window.removeEventListener('mousedown', onDown);
-  }, [isHistoryOpen, historySuggestOpen]);
-
   // Ao abrir o modal de histórico, carregar os últimos veículos arquivados
   useEffect(() => {
     if (!isHistoryOpen) return;
     setHistoryShowingFallback(false);
-    setHistorySearchSuggestions([]);
-    setHistorySuggestOpen(false);
-    setHistorySuggestHighlight(0);
     void loadRecentArchivedRef.current();
   }, [isHistoryOpen]);
 
@@ -9123,116 +9009,43 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 <X className="h-4 w-4" />
               </button>
 
-              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-5 pb-3.5 pt-5 dark:border-white/[0.07] dark:bg-zinc-950/20 sm:px-6 sm:pt-6">
-                <div className="flex items-center gap-2.5 pr-10">
-                  <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
-                    {patioOrLabModuleIcon}
-                  </IosAccentIconSquircle>
-                  <h2 className="min-w-0 flex-1 text-[20px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[22px]">
-                    {isModuleMode ? 'Histórico de módulos' : 'Histórico de veículos'}
-                  </h2>
-                </div>
-              </div>
-
-              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-4 py-2.5 dark:border-white/[0.06] dark:bg-zinc-950/30 sm:px-6">
-                <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-                  <div ref={historySearchWrapRef} className="relative min-w-0 flex-1">
-                    <input
-                      type="text"
-                      placeholder="OS, placa, cliente ou veículo"
-                      value={historySearchPlate}
-                      onChange={(e) => handleHistorySearchInputChange(e.target.value)}
-                      onFocus={() => {
-                        if (historySearchSuggestions.length > 0) setHistorySuggestOpen(true);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'ArrowDown') {
-                          if (!historySearchSuggestions.length) return;
-                          e.preventDefault();
-                          setHistorySuggestOpen(true);
-                          setHistorySuggestHighlight((i) =>
-                            Math.min(i + 1, historySearchSuggestions.length - 1)
-                          );
-                          return;
-                        }
-                        if (e.key === 'ArrowUp') {
-                          if (!historySearchSuggestions.length) return;
-                          e.preventDefault();
-                          setHistorySuggestHighlight((i) => Math.max(i - 1, 0));
-                          return;
-                        }
-                        if (e.key === 'Escape') {
-                          if (historySuggestOpen) {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setHistorySuggestOpen(false);
-                          }
-                          return;
-                        }
-                        if (e.key === 'Enter') {
-                          if (historySuggestOpen && historySearchSuggestions[historySuggestHighlight]) {
-                            e.preventDefault();
-                            handlePickHistorySuggestion(historySearchSuggestions[historySuggestHighlight]);
-                            return;
-                          }
-                          void handleSearchHistory();
-                        }
-                      }}
-                      role="combobox"
-                      aria-expanded={historySuggestOpen}
-                      aria-autocomplete="list"
-                      aria-controls="history-search-suggestions"
-                      className={`${iosInput} w-full rounded-xl border border-zinc-200/90 bg-white py-2 pl-9 pr-3 text-[13px] shadow-sm dark:border-white/[0.1] dark:bg-zinc-950/50 dark:shadow-none`}
-                    />
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#007AFF]/90 dark:text-[#7ab8ff]" strokeWidth={2} />
-                    {historySuggestOpen && historySearchSuggestions.length > 0 ? (
-                      <ul
-                        id="history-search-suggestions"
-                        role="listbox"
-                        className="absolute left-0 right-0 top-[calc(100%+0.35rem)] z-40 max-h-64 overflow-y-auto rounded-xl border border-zinc-200/90 bg-white/95 py-1 shadow-[0_16px_40px_-18px_rgba(0,0,0,0.35)] backdrop-blur-md dark:border-white/[0.1] dark:bg-zinc-950/95"
-                      >
-                        {historySearchSuggestions.map((suggestion, index) => {
-                          const active = index === historySuggestHighlight;
-                          return (
-                            <li key={suggestion.card.id} role="option" aria-selected={active}>
-                              <button
-                                type="button"
-                                className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left transition-colors ${
-                                  active
-                                    ? 'bg-[#007AFF]/12 dark:bg-[#007AFF]/20'
-                                    : 'hover:bg-zinc-100/90 dark:hover:bg-white/[0.06]'
-                                }`}
-                                onMouseEnter={() => setHistorySuggestHighlight(index)}
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={() => handlePickHistorySuggestion(suggestion)}
-                              >
-                                <span className="truncate text-[13px] font-semibold text-zinc-900 dark:text-white">
-                                  {suggestion.primary}
-                                </span>
-                                {suggestion.secondary ? (
-                                  <span className="truncate text-[11.5px] text-zinc-500 dark:text-zinc-400">
-                                    {suggestion.secondary}
-                                  </span>
-                                ) : null}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : null}
+              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-4 pb-3.5 pt-5 dark:border-white/[0.07] dark:bg-zinc-950/20 sm:px-6 sm:pt-6">
+                <div className="flex min-w-0 flex-col gap-3 pr-10 sm:flex-row sm:items-center sm:gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:shrink-0">
+                    <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
+                      {patioOrLabModuleIcon}
+                    </IosAccentIconSquircle>
+                    <h2 className="min-w-0 text-[18px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[20px]">
+                      {isModuleMode ? 'Histórico de módulos' : 'Histórico de veículos'}
+                    </h2>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleSearchHistory()}
-                    disabled={isLoadingHistory}
-                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[#007AFF]/60 bg-[#007AFF] px-5 text-[13px] font-semibold text-white shadow-sm transition-transform active:scale-[0.98] disabled:opacity-45 sm:self-auto"
-                  >
-                    {isLoadingHistory ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Buscar'}
-                  </button>
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <div className="relative min-w-0 flex-1">
+                      <input
+                        type="text"
+                        placeholder="OS, placa, cliente ou veículo"
+                        value={historySearchPlate}
+                        onChange={(e) => handleHistorySearchInputChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void handleSearchHistory();
+                        }}
+                        className={`${iosInput} w-full rounded-xl border border-zinc-200/90 bg-white py-2 pl-9 pr-3 text-[13px] shadow-sm dark:border-white/[0.1] dark:bg-zinc-950/50 dark:shadow-none`}
+                      />
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#007AFF]/90 dark:text-[#7ab8ff]" strokeWidth={2} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSearchHistory()}
+                      disabled={isLoadingHistory}
+                      className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[#007AFF]/60 bg-[#007AFF] px-4 text-[13px] font-semibold text-white shadow-sm transition-transform active:scale-[0.98] disabled:opacity-45 sm:px-5"
+                    >
+                      {isLoadingHistory ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Buscar'}
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-3 py-4 custom-scrollbar dark:bg-zinc-950/25 sm:px-5 sm:py-5 lg:px-6">
+              <div className="flex min-h-0 flex-1 flex-col bg-white px-3 py-4 dark:bg-zinc-950/25 sm:px-5 sm:py-5 lg:px-6">
                 {isLoadingHistory ? (
                   <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-3 text-zinc-500 dark:text-zinc-400">
                     <RefreshCw className="h-8 w-8 animate-spin text-[#007AFF] dark:text-[#7ab8ff]" />
@@ -9240,6 +9053,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   </div>
                 ) : archivedCards.length > 0 ? (
                   <ArchivedHistoryListaBoard
+                    className="min-h-0 flex-1"
                     cards={archivedCards}
                     isModuleMode={isModuleMode}
                     blurPlates={blurPlates}
