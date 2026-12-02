@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react';
-import { Eye } from 'lucide-react';
 import type { BoardCard } from '../../types';
 import { parsePatioCardTitle } from '../../utils/patioCardTitle';
 import { labProductDisplayLabel, moduleVehicleKindLabel } from '../../utils/moduleMetadata';
@@ -52,7 +51,8 @@ export type ArchivedHistoryListaBoardProps = {
 /**
  * Lista tabular de veículos/módulos arquivados — largura total, sem scroll horizontal.
  * Ordem: mais recentemente arquivado no topo.
- * Colunas (veículo): OS · Veículo · Cliente · Técnico · Arquivado · Placa · (garantia) · ação
+ * Colunas (veículo): OS · Veículo · Cliente · Técnico · Arquivado · Placa · (garantia)
+ * Linha inteira clicável (sem botão de olho).
  */
 export function ArchivedHistoryListaBoard({
   cards,
@@ -77,24 +77,22 @@ export function ArchivedHistoryListaBoard({
 
   const columns = isModuleMode
     ? [
-        { key: 'os', label: 'OS', className: 'w-[4.25rem]' },
-        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[20%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[16%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[13%]' },
-        { key: 'arch', label: 'Arquivado', className: 'w-[6.5rem]' },
-        { key: 'id', label: 'Identificação', className: 'min-w-0 w-[12%]' },
-        { key: 'tag', label: '', className: 'w-[4.25rem]' },
-        { key: 'act', label: '', className: 'w-[2.75rem] text-right' },
+        { key: 'os', label: 'OS', className: 'w-[5%]' },
+        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[22%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[18%]' },
+        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[15%]' },
+        { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
+        { key: 'id', label: 'Identificação', className: 'min-w-0 w-[18%]' },
+        { key: 'tag', label: '', className: 'w-[12%] text-right' },
       ]
     : [
-        { key: 'os', label: 'OS', className: 'w-[4.25rem]' },
-        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[20%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[16%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[13%]' },
-        { key: 'arch', label: 'Arquivado', className: 'w-[6.5rem]' },
-        { key: 'placa', label: 'Placa', className: 'w-[6.5rem]' },
-        { key: 'tag', label: '', className: 'w-[4.25rem]' },
-        { key: 'act', label: '', className: 'w-[2.75rem] text-right' },
+        { key: 'os', label: 'OS', className: 'w-[5%]' },
+        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[22%]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[18%]' },
+        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[14%]' },
+        { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
+        { key: 'placa', label: 'Placa', className: 'w-[16%]' },
+        { key: 'tag', label: '', className: 'w-[15%] text-right' },
       ];
 
   const cellPad = 'px-2 py-3 sm:px-2.5';
@@ -226,22 +224,12 @@ export function ArchivedHistoryListaBoard({
                     </td>
                   )}
 
-                  <td className={cellPad}>
+                  <td className={`${cellPad} text-right`}>
                     {garantia ? (
                       <span className="inline-flex rounded-md border border-red-600 bg-red-600 px-1.5 py-[0.15rem] text-[9px] font-bold uppercase tracking-wide text-white">
                         Garantia
                       </span>
                     ) : null}
-                  </td>
-
-                  <td className={`${cellPad} text-right`}>
-                    <span
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-[0.75rem] border-0 bg-zinc-100/90 text-[#007AFF] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_6px_14px_-12px_rgba(0,0,0,0.28)] dark:bg-white/[0.09] dark:text-[#64B5FF]"
-                      title={isModuleMode ? 'Visualizar OS do módulo' : 'Visualizar OS completa'}
-                      aria-hidden
-                    >
-                      <Eye className="h-3.5 w-3.5" strokeWidth={2.4} />
-                    </span>
                   </td>
                 </tr>
               );

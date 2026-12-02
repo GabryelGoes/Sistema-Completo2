@@ -1649,13 +1649,27 @@ export const PatioView: React.FC<PatioViewProps> = ({
   labScanMode = 'consultar',
   onLabScanModeChange,
 }) => {
+  /** OS arquivada aberta no modal completo (leitura) — bloqueia mutações via `can`. */
+  const viewingArchivedOsRef = useRef(false);
   /** Admin: sem patioPermissions = tudo permitido. Usuário do sistema: só o que for explicitamente true. */
-  const can = (key: keyof NonNullable<PatioViewProps['patioPermissions']>) =>
-    patioPermissions === undefined ? true : patioPermissions[key] === true;
+  const can = (key: keyof NonNullable<PatioViewProps['patioPermissions']>) => {
+    const allowed = patioPermissions === undefined ? true : patioPermissions[key] === true;
+    if (!viewingArchivedOsRef.current) return allowed;
+    // Arquivado: esconde ações de edição/escrita; seções de conteúdo usam `viewingArchivedOs` para permanecer visíveis.
+    return false;
+  };
   const canVerifyBudgetsEffective =
-    patioPermissions === undefined ? true : canVerifyBudgets === true;
+    viewingArchivedOsRef.current
+      ? false
+      : patioPermissions === undefined
+        ? true
+        : canVerifyBudgets === true;
   const canApproveBudgetItemsEffective =
-    patioPermissions === undefined ? true : canApproveBudgetItems === true;
+    viewingArchivedOsRef.current
+      ? false
+      : patioPermissions === undefined
+        ? true
+        : canApproveBudgetItems === true;
   const requiresExplicitCommentReadEffective = requiresExplicitCommentRead === true;
   const [lists, setLists] = useState<TrelloList[]>([]);
   const [cards, setCards] = useState<TrelloCard[]>([]);
@@ -2137,6 +2151,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const [historySuggestOpen, setHistorySuggestOpen] = useState(false);
   const [historySuggestHighlight, setHistorySuggestHighlight] = useState(0);
   const historySearchWrapRef = useRef<HTMLDivElement | null>(null);
+  /** Abre a OS arquivada no modal completo (como ativa), só leitura + tema de inativa. */
+  const [viewingArchivedOs, setViewingArchivedOs] = useState(false);
+  viewingArchivedOsRef.current = viewingArchivedOs;
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [selectedHistoryCard, setSelectedHistoryCard] = useState<BoardCard | null>(null);
   const [loadingHistoryDetails, setLoadingHistoryDetails] = useState(false);
@@ -2770,6 +2787,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
     setSelectedHistoryCard(null);
     setHistoryServiceOrderDetail(null);
     setHistorySavedBudgets([]);
+    setViewingArchivedOs(false);
+    viewingArchivedOsRef.current = false;
     setViewingBudget(null);
     setIsBudgetOpen(false);
     setBudgetOsPeekOpen(false);
@@ -4015,6 +4034,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
     if (card) {
       setSelectedHistoryCard(null);
+      setViewingArchivedOs(false);
+      viewingArchivedOsRef.current = false;
       setSelectedCard(card);
       // Sem seção para rolar: libera o pedido já (senão o id fica preso no pai e cada refresh da lista reabre o modal).
       if (!openServiceOrderSection) {
@@ -4045,15 +4066,16 @@ export const PatioView: React.FC<PatioViewProps> = ({
           nameMap,
           orderType
         );
-        // OS arquivada: abre a ficha de histórico (leitura) sem desarquivar.
+        // OS arquivada: abre o modal completo em leitura (tema de inativa), sem desarquivar.
         if (detail.status === CANCELLED_STATUS || listItem.status === CANCELLED_STATUS) {
-          setSelectedCard(null);
           handleOpenHistoryCardDetails(nextCard);
           openServiceOrderHandledRef.current = true;
           onOpenServiceOrderHandled?.();
           return;
         }
         setSelectedHistoryCard(null);
+        setViewingArchivedOs(false);
+        viewingArchivedOsRef.current = false;
         setSelectedCard(nextCard);
         if (!openServiceOrderSection) {
           openServiceOrderHandledRef.current = true;
@@ -4228,6 +4250,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const openVehicleCard = useCallback(
     (card: TrelloCard) => {
       prefetchVehicleComments(card.id);
+      setViewingArchivedOs(false);
+      viewingArchivedOsRef.current = false;
       // Smartphone: abertura em transição para não bloquear o toque / scroll do quadro.
       if (isSmartphone) {
         startTransition(() => setSelectedCard(card));
@@ -4622,65 +4646,21 @@ export const PatioView: React.FC<PatioViewProps> = ({
     });
   }, [selectedHistoryCard?.id, loadingHistoryDetails, historyCardDetails]);
 
+  /** Abre OS arquivada no mesmo modal completo das ativas (leitura + tema inativa). */
   const handleOpenHistoryCardDetails = (card: TrelloCard) => {
-    setSelectedHistoryCard(card);
     setUnarchiveError(null);
-    const cached = vehicleCardDetailsCacheRef.current.get(card.id);
-    const hasCachedComments = (cached?.actions?.length ?? 0) > 0;
-    setHistoryCardDetails(
-      cached
-        ? {
-            actions: cloneCachedActions(cached.actions),
-            attachments: cloneCachedAttachments(cached.attachments),
-          }
-        : null
-    );
-    setHistoryServiceOrderDetail(serviceOrderDetailPlaceholderFromCard(card, orderType));
-    setLoadingHistoryDetails(true);
-    setLoadingHistoryComments(!hasCachedComments);
+    setSelectedHistoryCard(null);
+    setHistoryServiceOrderDetail(null);
     setHistorySavedBudgets([]);
-
-    const commentsPromise = getServiceOrderComments(card.id)
-      .then((comments) => {
-        if (selectedHistoryCardRef.current?.id !== card.id) return;
-        setHistoryCardDetails((prev) => ({
-          actions: (comments ?? []).map(commentToAction),
-          attachments: prev?.attachments ?? [],
-        }));
-      })
-      .catch((err) => console.error(err))
-      .finally(() => {
-        if (selectedHistoryCardRef.current?.id === card.id) setLoadingHistoryComments(false);
-      });
-
-    const detailsPromise = Promise.all([
-      getServiceOrderById(card.id),
-      getServiceOrderPhotos(card.id),
-      getServiceOrderBudgets(card.id),
-    ])
-      .then(([order, photos, budgets]) => {
-        if (selectedHistoryCardRef.current?.id !== order.id) return;
-        setHistoryServiceOrderDetail(order);
-        setHistorySavedBudgets(budgets);
-        setHistoryCardDetails((prev) => ({
-          actions: prev?.actions ?? [],
-          attachments: photos.map((p, i) => {
-            const mime = attachmentMimeType(p.name);
-            const isPdf = mime === 'application/pdf' || p.url.toLowerCase().endsWith('.pdf');
-            return {
-              id: p.path || String(i),
-              name: p.name,
-              url: p.url,
-              mimeType: mime,
-              previews: isPdf ? [] : [{ url: p.url, width: 200, height: 200 }],
-            };
-          }),
-        }));
-      })
-      .catch((err) => console.error(err))
-      .finally(() => setLoadingHistoryDetails(false));
-
-    void Promise.all([commentsPromise, detailsPromise]);
+    setHistoryCardDetails(null);
+    setViewingArchivedOs(true);
+    viewingArchivedOsRef.current = true;
+    const archivedCard: TrelloCard = {
+      ...card,
+      idList: CANCELLED_STATUS,
+    };
+    if (isSmartphone) startTransition(() => setSelectedCard(archivedCard));
+    else setSelectedCard(archivedCard);
   };
 
   const handleUseRegistration = async (card: BoardCard) => {
@@ -4718,6 +4698,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setSelectedHistoryCard(null);
       setHistoryServiceOrderDetail(null);
       setHistorySavedBudgets([]);
+      setViewingArchivedOs(false);
+      viewingArchivedOsRef.current = false;
+      setSelectedCard(null);
       markProgrammaticHistoryBack();
       setIsHistoryOpen(false);
       if (onUseCustomerData) onUseCustomerData(customerData);
@@ -6898,6 +6881,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setSelectedHistoryCard(null);
       setHistoryServiceOrderDetail(null);
       setHistorySavedBudgets([]);
+      setViewingArchivedOs(false);
+      viewingArchivedOsRef.current = false;
+      setSelectedCard(null);
       setArchivedCards((prev) => prev.filter((c) => c.id !== card.id));
       setRecentArchivedCards((prev) => prev.filter((c) => c.id !== card.id));
       await fetchData(true);
@@ -9827,6 +9813,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
           <PatioBoardOriginIcon kind={modalOriginKind} ready={modalOriginReady} size="modal" />
         ) : null;
         const modalRingClass = (() => {
+          if (viewingArchivedOs) {
+            return 'ring-2 ring-zinc-400/70 ring-offset-2 ring-offset-[#E8E8ED] dark:ring-zinc-500/50 dark:ring-offset-[#0a0a0a] border border-zinc-400/40 dark:border-white/[0.12]';
+          }
           if (!patioVehicleVm.showStageRing) {
             return '';
           }
@@ -9835,12 +9824,57 @@ export const PatioView: React.FC<PatioViewProps> = ({
           }
           return `${modalStatusConfig.ringClass} border border-zinc-300/70 dark:border-white/[0.08]`;
         })();
+        const archivedOsBanner = viewingArchivedOs ? (
+          <div className="shrink-0 border-b border-zinc-300/70 bg-zinc-200/80 px-3 py-2.5 dark:border-white/[0.08] dark:bg-zinc-900/90 sm:px-5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-400/50 bg-zinc-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-100 dark:border-white/15 dark:bg-zinc-700">
+                <ArchiveRestore className="h-3 w-3" aria-hidden />
+                Arquivado
+              </span>
+              <p className="min-w-0 flex-1 text-[12px] font-medium leading-snug text-zinc-600 dark:text-zinc-300">
+                Visualização completa · alterações desativadas até desarquivar
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleUnarchive(selectedCard)}
+                  disabled={unarchivingId === selectedCard.id}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-transform hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 dark:bg-white/15"
+                >
+                  {unarchivingId === selectedCard.id ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                  ) : (
+                    <ArchiveRestore className="h-3.5 w-3.5" aria-hidden />
+                  )}
+                  {unarchivingId === selectedCard.id ? 'Desarquivando…' : 'Desarquivar'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleUseRegistration(selectedCard)}
+                  disabled={unarchivingId === selectedCard.id}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-transform hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden />
+                  Usar cadastro
+                </button>
+              </div>
+            </div>
+            {unarchiveError ? (
+              <div
+                role="alert"
+                className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-800 dark:border-rose-500/35 dark:bg-rose-950/40 dark:text-rose-100"
+              >
+                {unarchiveError}
+              </div>
+            ) : null}
+          </div>
+        ) : null;
         const vi = patioVehicleVm.insetCard;
         const vin = patioVehicleVm.input;
         const c = patioVehicleVm.compact;
         const showPcOsTab = (tab: PatioOsModalPcTab) => !isPatioPcModal || pcOsModalTab === tab;
         const renderLabServicesSection = (wrapClassName?: string) =>
-          !isModuleMode && can('canEditBudgets') ? (
+          !isModuleMode && (can('canEditBudgets') || viewingArchivedOs) ? (
             <PatioOsModalLabServicesSection
               insetCardClass={vi}
               inputClass={vin}
@@ -9849,25 +9883,33 @@ export const PatioView: React.FC<PatioViewProps> = ({
               pcLayout={isPatioPcModal}
               defaultExpanded={false}
               newLabServiceMode={newLabServiceMode}
-              onLabServiceModeChange={setNewLabServiceMode}
+              onLabServiceModeChange={viewingArchivedOs ? () => undefined : setNewLabServiceMode}
               newLabBudgetRef={newLabBudgetRef}
-              onLabBudgetRefChange={setNewLabBudgetRef}
+              onLabBudgetRefChange={viewingArchivedOs ? () => undefined : setNewLabBudgetRef}
               newLabManualLabel={newLabManualLabel}
-              onLabManualLabelChange={setNewLabManualLabel}
+              onLabManualLabelChange={viewingArchivedOs ? () => undefined : setNewLabManualLabel}
               newLabServiceDetails={newLabServiceDetails}
-              onLabServiceDetailsChange={setNewLabServiceDetails}
+              onLabServiceDetailsChange={viewingArchivedOs ? () => undefined : setNewLabServiceDetails}
               productKindOptions={getModuleKindOptions()}
               newLabProductKind={newLabProductKind}
-              onLabProductKindChange={(value) => {
-                setNewLabProductKind((value || "") as ModuleKind | "");
-                if (value !== OTHER_MODULE_KIND_ID) setNewLabProductOther("");
-              }}
+              onLabProductKindChange={
+                viewingArchivedOs
+                  ? () => undefined
+                  : (value) => {
+                      setNewLabProductKind((value || "") as ModuleKind | "");
+                      if (value !== OTHER_MODULE_KIND_ID) setNewLabProductOther("");
+                    }
+              }
               newLabProductOther={newLabProductOther}
-              onLabProductOtherChange={setNewLabProductOther}
+              onLabProductOtherChange={viewingArchivedOs ? () => undefined : setNewLabProductOther}
               otherProductKindId={OTHER_MODULE_KIND_ID}
               budgetServiceOptions={budgetServiceOptions}
-              onCreateLabService={() => void handleCreateLabServiceFromVehicle()}
-              onQuickSendService={(preset) => void handleQuickSendFromPatio(preset)}
+              onCreateLabService={
+                viewingArchivedOs ? () => undefined : () => void handleCreateLabServiceFromVehicle()
+              }
+              onQuickSendService={
+                viewingArchivedOs ? () => undefined : (preset) => void handleQuickSendFromPatio(preset)
+              }
               quickSendingServiceId={quickSendingServiceId}
               creatingLabService={creatingLabService}
               labServiceLinksSaving={labServiceLinksSaving}
@@ -9880,22 +9922,29 @@ export const PatioView: React.FC<PatioViewProps> = ({
               onPrintLabOsLabel={(laboratoryOrderId) => {
                 void handlePrintLabServiceLinkLabel(laboratoryOrderId);
               }}
-              onRemoveLabServiceLink={(linkId) => void handleRemoveLabServiceLink(linkId)}
+              onRemoveLabServiceLink={
+                viewingArchivedOs ? () => undefined : (linkId) => void handleRemoveLabServiceLink(linkId)
+              }
               onReceiveLabOrder={
-                can('canArchiveCard')
+                !viewingArchivedOs && can('canArchiveCard')
                   ? (laboratoryOrderId) => void handleReceiveLabOrder(laboratoryOrderId)
                   : undefined
               }
               receivingLabOrderId={archivingId}
               patioAttachments={patioOriginAttachments}
               selectedPatioAttachmentPaths={selectedPatioOriginAttachmentPaths}
-              onSelectedPatioAttachmentPathsChange={setSelectedPatioOriginAttachmentPaths}
-              onCopyPatioAttachmentsToLab={(laboratoryOrderId, paths) =>
-                copyPatioAttachmentsToLabOrder(laboratoryOrderId, paths, selectedCard?.id)
+              onSelectedPatioAttachmentPathsChange={
+                viewingArchivedOs ? () => undefined : setSelectedPatioOriginAttachmentPaths
+              }
+              onCopyPatioAttachmentsToLab={
+                viewingArchivedOs
+                  ? async () => undefined
+                  : (laboratoryOrderId, paths) =>
+                      copyPatioAttachmentsToLabOrder(laboratoryOrderId, paths, selectedCard?.id)
               }
               copyingPatioAttachments={copyingPatioOriginAttachments}
               newLabServiceGarantia={newLabServiceGarantia}
-              onLabServiceGarantiaChange={setNewLabServiceGarantia}
+              onLabServiceGarantiaChange={viewingArchivedOs ? () => undefined : setNewLabServiceGarantia}
             />
           ) : null;
         const renderExternalRepairSection = () => {
@@ -10149,9 +10198,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
         >
            <div
              ref={isBudgetOpen && budgetOsPeekOpen ? setBudgetOsPeekShellNode : undefined}
-             className={`${patioVehicleModalShellClass} ${modalWpAppAnimClass(primaryModalExiting)} ${modalRingClass}`}
+             className={`${patioVehicleModalShellClass} ${modalWpAppAnimClass(primaryModalExiting)} ${modalRingClass}${
+               viewingArchivedOs ? ' bg-[#E8E8ED] dark:bg-[#0c0c0e]' : ''
+             }`}
            >
-              
+              {archivedOsBanner}
 {isPatioTabletLikeModal && !isModuleMode ? (
               <PatioOsModalTouchVehicleStickyHeader
                 vehicleTitle={selectedCardTitleParts?.vehicle || 'Veículo'}
@@ -12168,7 +12219,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
                          {/* Orçamentos: cabeçalho iOS; lista com aro em gradiente nos itens.
                              Oculto no Ver OS (peek) para não redundar com Solicitar Orçamento. */}
-                         {can('canEditBudgets') && (
+                         {(can('canEditBudgets') || viewingArchivedOs) && (
                          <div
                            ref={budgetsSectionRef}
                            className={isPatioPcModal ? 'patio-vm-orc-v4' : undefined}
@@ -12214,6 +12265,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                     Orçamentos
                                   </p>
                                 </div>
+                                {!viewingArchivedOs && can('canEditBudgets') ? (
                                 <button
                                     type="button"
                                     onClick={() => openBudgetModal()}
@@ -12221,6 +12273,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   >
                                     + Criar orçamento
                                   </button>
+                                ) : null}
                               </div>
 
                               <div
