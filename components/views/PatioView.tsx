@@ -8462,11 +8462,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
             : originTint === 'green' || originTint === 'amber'
               ? originTint
               : null;
-          /** Com topete: sem borda (o topete é a aresta superior do card). */
+          /** Com topete: aro violeta no restante do card (verde se pronto). */
           const cardRingClass = showLabTopete
             ? originReady
               ? 'border-2 border-green-500/75 dark:border-green-400/70'
-              : 'border-0'
+              : 'border-2 border-violet-500/75 dark:border-violet-400/70'
             : originTint === 'green'
               ? 'border-2 border-green-500/75 dark:border-green-400/70'
               : originTint === 'violet'
@@ -8480,37 +8480,22 @@ export const PatioView: React.FC<PatioViewProps> = ({
             : boardPanoramic
               ? `gap-[calc(0.625rem*1.6146)] ${cardRadiusClass} px-3 py-[calc(0.75rem*1.6146)] sm:px-3.5 sm:py-[calc(0.875rem*1.6146)]`
               : `gap-3 ${cardRadiusClass} p-4 sm:p-5`;
-          /** Corpo abaixo do topete — herda o padding/gaps do card. */
+          /** Corpo abaixo do topete — padding do card (sem apertar o conteúdo). */
           const contentBodyClass = showLabTopete
             ? boardPanoramic
-              ? 'gap-[calc(0.32rem*1.6146)] px-3 pb-[calc(0.55rem*1.6146)] pt-[calc(0.5rem*1.6146)] sm:px-3.5 sm:pb-[calc(0.6rem*1.6146)]'
-              : 'gap-1.5 px-4 pb-3 pt-2.5 sm:px-5 sm:pb-3.5 sm:pt-3'
+              ? 'gap-[calc(0.5rem*1.6146)] px-3 pb-[calc(0.75rem*1.6146)] pt-[calc(0.55rem*1.6146)] sm:px-3.5 sm:pb-[calc(0.875rem*1.6146)]'
+              : 'gap-2.5 px-4 pb-4 pt-3 sm:px-5 sm:pb-5 sm:pt-3.5'
             : boardPanoramic
               ? 'gap-[calc(0.5rem*1.6146)]'
               : 'gap-2.5';
-          const titleBlockMbClass = showLabTopete
-            ? boardPanoramic
-              ? 'mb-[calc(0.12rem*1.6146)] portrait:mb-0.5'
-              : 'mb-1 portrait:mb-0.5'
-            : boardPanoramic
-              ? 'mb-[calc(0.25rem*1.6146)] portrait:mb-1'
-              : 'mb-1.5 portrait:mb-1';
-          const customerPadClass = showLabTopete
-            ? boardPanoramic
-              ? 'min-h-[2.05rem] px-2.5 py-1.5 portrait:min-h-[1.9rem] portrait:px-2 portrait:py-1'
-              : 'min-h-[2.25rem] px-3 py-1.5 portrait:min-h-[2.1rem] portrait:px-2.5 portrait:py-1.5'
-            : boardPanoramic
-              ? 'min-h-[2.35rem] px-2.5 py-2 portrait:min-h-[2.1rem] portrait:px-2 portrait:py-1.5'
-              : 'min-h-[2.6rem] px-3 py-2.5 portrait:min-h-[2.35rem] portrait:px-2.5 portrait:py-2';
-          const techRowMtClass = showLabTopete
-            ? customerName || card.createdAt
-              ? boardPanoramic
-                ? 'mt-1'
-                : 'mt-1.5'
-              : boardPanoramic
-                ? 'mt-0.5'
-                : 'mt-0.5'
-            : customerName || card.createdAt
+          const titleBlockMbClass = boardPanoramic
+            ? 'mb-[calc(0.25rem*1.6146)] portrait:mb-1'
+            : 'mb-1.5 portrait:mb-1';
+          const customerPadClass = boardPanoramic
+            ? 'min-h-[2.35rem] px-2.5 py-2 portrait:min-h-[2.1rem] portrait:px-2 portrait:py-1.5'
+            : 'min-h-[2.6rem] px-3 py-2.5 portrait:min-h-[2.35rem] portrait:px-2.5 portrait:py-2';
+          const techRowMtClass =
+            customerName || card.createdAt
               ? boardPanoramic
                 ? 'mt-1.5'
                 : 'mt-2'
@@ -8591,8 +8576,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     className={`absolute right-2.5 z-20 inline-flex min-h-[1.35rem] min-w-[1.35rem] items-center justify-center rounded-full bg-[#FF3B30] px-1.5 text-[10px] font-bold tabular-nums leading-none text-white shadow-[0_4px_12px_rgba(255,59,48,0.45)] ring-2 ring-white dark:ring-zinc-900 ${
                       showLabTopete
                         ? boardPanoramic
-                          ? 'top-10'
-                          : 'top-12 sm:top-[3.25rem]'
+                          ? 'top-8'
+                          : 'top-9 sm:top-10'
                         : 'top-2.5'
                     }`}
                     title={
@@ -8857,13 +8842,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
               ) : (
               <div
                 className={`relative w-full shrink-0 ${
-                  showLabTopete
-                    ? boardPanoramic
-                      ? 'space-y-[calc(0.28rem*1.6146)]'
-                      : 'space-y-1.5'
-                    : boardPanoramic
-                      ? 'space-y-[calc(0.375rem*1.6146)]'
-                      : 'space-y-2'
+                  boardPanoramic
+                    ? 'space-y-[calc(0.375rem*1.6146)]'
+                    : 'space-y-2'
                 }`}
               >
                 <button
@@ -8873,13 +8854,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   className={`
                     flex w-full cursor-pointer items-center gap-2 rounded-2xl border-0 shadow-none transition-[filter,transform] duration-200 ease-out
                     ${
-                      showLabTopete
-                        ? boardPanoramic
-                          ? 'min-h-[calc(44px*1.6146)] py-[calc(0.4rem*1.6146)] pl-3.5 pr-2.5 text-[13px]'
-                          : 'min-h-[50px] py-2 pl-5 pr-3'
-                        : boardPanoramic
-                          ? 'min-h-[calc(50px*1.6146)] py-[calc(0.5rem*1.6146)] pl-3.5 pr-2.5 text-[13px]'
-                          : 'min-h-[57px] py-2.5 pl-5 pr-3'
+                      boardPanoramic
+                        ? 'min-h-[calc(50px*1.6146)] py-[calc(0.5rem*1.6146)] pl-3.5 pr-2.5 text-[13px]'
+                        : 'min-h-[57px] py-2.5 pl-5 pr-3'
                     }
                     ${statusConfig.style}
                     hover:brightness-110 active:scale-[0.98]
