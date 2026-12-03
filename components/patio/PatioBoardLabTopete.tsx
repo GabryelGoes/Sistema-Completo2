@@ -1,10 +1,10 @@
 import React from 'react';
 
 type PatioBoardLabTopeteProps = {
-  /** Quadro panorâmico / compacto — faixa um pouco mais baixa. */
+  /** Quadro panorâmico / compacto. */
   compact?: boolean;
   /**
-   * Cantos superiores espelhando o `border-radius` do card
+   * Cantos superiores espelhando o radius do card
    * (ex.: `rounded-t-[2rem] sm:rounded-t-[2.25rem]`).
    */
   topRadiusClass?: string;
@@ -12,8 +12,8 @@ type PatioBoardLabTopeteProps = {
 };
 
 /**
- * Faixa superior (“topete”) nos cards do Pátio com peças no laboratório.
- * Chapado (sem gradiente/sombra/brilho), tipografia igual ao botão de etapa.
+ * Topete full-bleed do card (mesma largura / cantos superiores).
+ * Chapado, sem gradiente/sombra — tipografia do botão de etapa.
  */
 export const PatioBoardLabTopete: React.FC<PatioBoardLabTopeteProps> = ({
   compact = false,
@@ -25,12 +25,12 @@ export const PatioBoardLabTopete: React.FC<PatioBoardLabTopeteProps> = ({
       role="status"
       aria-label="Há peças deste veículo no laboratório"
       title="Há peças deste veículo no laboratório"
-      className={`relative z-[2] flex w-full shrink-0 items-center justify-center bg-violet-600 ${
-        compact ? 'min-h-[2.35rem] px-2.5 py-1.5' : 'min-h-[2.85rem] px-3 py-2 sm:min-h-[3.1rem]'
+      className={`relative z-[2] box-border flex w-full shrink-0 items-center justify-center self-stretch bg-violet-600 ${
+        compact ? 'h-9' : 'h-11 sm:h-12'
       } ${topRadiusClass} ${className}`}
     >
       <span
-        className={`min-w-0 truncate text-center font-semibold uppercase leading-snug tracking-wide text-white ${
+        className={`min-w-0 max-w-full truncate px-3 text-center font-semibold uppercase leading-none tracking-wide text-white ${
           compact
             ? 'text-[15px] sm:text-[16px] portrait:text-[12px]'
             : 'text-[17.6px] sm:text-[18.7px] portrait:text-[12.67px] portrait:sm:text-[13.46px]'
@@ -48,9 +48,7 @@ export function patioBoardTopeteTopRadiusClass(cardRadiusClass: string): string 
     .split(/\s+/)
     .filter(Boolean)
     .map((token) => {
-      // Já é canto superior (com ou sem breakpoint: `sm:rounded-t-…`).
       if (/(?:^|:)rounded-t-/.test(token)) return token;
-      // `rounded-2xl` → `rounded-t-2xl`; `sm:rounded-[2.25rem]` → `sm:rounded-t-[2.25rem]`.
       if (/(?:^|:)rounded-/.test(token)) {
         return token.replace(/((?:^|:)rounded)-/, '$1-t-');
       }
