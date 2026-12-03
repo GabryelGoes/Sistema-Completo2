@@ -571,7 +571,7 @@ export default function App() {
   }, [authSession]);
 
   const desktopTopbarCountLabel = useMemo(() => {
-    if (!isDesktopShell || shellOverlayTopbar) return undefined;
+    if (shellOverlayTopbar) return undefined;
     if (vehicleModalOsLabel) return vehicleModalOsLabel;
     if (activeAppTab === 'patio') {
       return patioActiveCount === 1 ? '1 veículo' : `${patioActiveCount} veículos`;
@@ -580,7 +580,7 @@ export default function App() {
       return laboratorioActiveCount === 1 ? '1 módulo' : `${laboratorioActiveCount} módulos`;
     }
     return undefined;
-  }, [isDesktopShell, shellOverlayTopbar, activeAppTab, patioActiveCount, laboratorioActiveCount, vehicleModalOsLabel]);
+  }, [shellOverlayTopbar, activeAppTab, patioActiveCount, laboratorioActiveCount, vehicleModalOsLabel]);
 
   const handleOpenBudgetFromHub = useCallback((serviceOrderId: string, budgetId: string) => {
     setHubBudgetViewer({ serviceOrderId, budgetId });
@@ -2343,8 +2343,8 @@ export default function App() {
         supportUnreadBadge={supportUnreadBadge}
         orcamentosBadge={patioBudgetsHub.badgeCount}
         agendaBadge={agendaTodayBadge}
-        notificationCenter={isDesktopShell ? notificationCenterProps : undefined}
-        rdaHeaderControl={isDesktopShell ? rdaHeaderControlDesktop : undefined}
+        notificationCenter={notificationCenterProps}
+        rdaHeaderControl={rdaHeaderControlDesktop}
         shellOverlayTopbar={shellOverlayTopbar}
         activeSidebarAction={activeDesktopSidebarAction}
         topbarCountLabel={desktopTopbarCountLabel}
@@ -2811,8 +2811,8 @@ export default function App() {
       supportUnreadBadge={supportUnreadBadge}
       orcamentosBadge={patioBudgetsHub.badgeCount}
       agendaBadge={agendaTodayBadge}
-      notificationCenter={isDesktopShell ? notificationCenterProps : undefined}
-      rdaHeaderControl={isDesktopShell ? rdaHeaderControlDesktop : undefined}
+      notificationCenter={notificationCenterProps}
+      rdaHeaderControl={rdaHeaderControlDesktop}
       shellOverlayTopbar={shellOverlayTopbar}
       activeSidebarAction={activeDesktopSidebarAction}
       topbarCountLabel={desktopTopbarCountLabel}
