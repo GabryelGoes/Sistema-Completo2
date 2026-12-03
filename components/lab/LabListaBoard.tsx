@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, CheckCircle2, ChevronDown, Package, RefreshCw } from 'lucide-react';
+import { Car, Check, CheckCircle2, ChevronDown, Package, RefreshCw, User } from 'lucide-react';
 import type { TrelloCard } from '../../types';
 import { parsePatioCardTitle } from '../../utils/patioCardTitle';
 import { isLabModuleFromPatio } from '../../utils/externalRepair';
@@ -11,6 +11,7 @@ import {
 } from '../../utils/moduleMetadata';
 import { resolveLabLocation, type LabLocationKind } from '../../utils/labLocation';
 import { storageThumbnailUrl } from '../../utils/storageThumbnailUrl';
+import { capitalizeFirst } from '../../utils/personNameFormat';
 import { LAB_BENCH_FIRST_SLOT, LAB_BENCH_LAST_SLOT } from '../../constants/labBench';
 import { useDeviceTypeContext } from '../ui/DeviceTypeContext';
 
@@ -399,8 +400,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
   onDeliver,
 }) => {
   const { isTablet, isSmartphone } = useDeviceTypeContext();
-  /** Tablet (e smartphone): linha inteira na largura útil, sem scroll horizontal. */
-  const squeezeRow = isTablet || isSmartphone;
+  /** Tablet / smartphone: cards iguais à foto; desktop: tabela. */
+  const useCardLayout = isTablet || isSmartphone;
   const [, bumpKinds] = useState(0);
   useEffect(() => {
     const onChange = () => bumpKinds((n) => n + 1);
@@ -408,8 +409,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     return () => window.removeEventListener(LAB_PRODUCT_KINDS_CHANGED_EVENT, onChange);
   }, []);
 
-  const locationIconClass = squeezeRow
-    ? 'h-6 w-6 shrink-0 overflow-hidden rounded-[0.45rem] shadow-[0_3px_10px_-6px_rgba(0,0,0,0.35)]'
+  const locationIconClass = useCardLayout
+    ? 'h-5 w-5 shrink-0 overflow-hidden rounded-[0.4rem] shadow-[0_3px_10px_-6px_rgba(0,0,0,0.35)]'
     : 'h-8 w-8 shrink-0 overflow-hidden rounded-[0.6rem] shadow-[0_4px_12px_-6px_rgba(0,0,0,0.35)]';
   const locationLabel = (id: LabListaUiLocation | null) =>
     id === 'oficina' ? 'Pátio' : id === 'laboratorio' ? 'Laboratório' : 'Definir';
@@ -417,13 +418,13 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     if (id === 'oficina' || id === 'laboratorio') {
       const src = id === 'oficina' ? '/icons/patio-ios.png' : '/icons/laboratorio-ios.png';
       return (
-        <span className={`inline-flex min-w-0 flex-1 items-center ${squeezeRow ? 'gap-1.5' : 'gap-2.5'}`}>
+        <span className={`inline-flex min-w-0 flex-1 items-center ${useCardLayout ? 'gap-1.5' : 'gap-2.5'}`}>
           <span className={locationIconClass}>
             <img src={src} alt="" className="h-full w-full object-cover" />
           </span>
           <span
             className={`min-w-0 truncate font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white ${
-              squeezeRow ? 'text-[11px]' : 'whitespace-nowrap text-[13px]'
+              useCardLayout ? 'text-[12px]' : 'whitespace-nowrap text-[13px]'
             }`}
           >
             {locationLabel(id)}
@@ -434,7 +435,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     return (
       <span
         className={`min-w-0 flex-1 font-semibold tracking-wide text-zinc-400 ${
-          squeezeRow ? 'truncate text-[10px]' : 'whitespace-nowrap text-[12px]'
+          useCardLayout ? 'truncate text-[11px]' : 'whitespace-nowrap text-[12px]'
         }`}
       >
         Definir
@@ -470,47 +471,276 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     },
   ];
 
-  const cellPad = squeezeRow ? 'px-1.5 py-2.5' : 'px-3 py-3.5 sm:px-4';
-  const headPad = squeezeRow
-    ? 'px-1.5 py-2 text-[9px] tracking-[0.08em]'
-    : 'px-3 py-3 text-[10px] tracking-[0.14em] sm:px-4';
-  const columns = squeezeRow
-    ? [
-        { key: 'comp', label: 'Comp.', className: 'w-[7%]' },
-        { key: 'peca', label: 'Peça', className: 'w-[22%]' },
-        { key: 'origem', label: 'Origem', className: 'w-[10%]' },
-        { key: 'veiculo', label: 'Veíc./Cli.', className: 'w-[18%]' },
-        { key: 'local', label: 'Local', className: 'w-[18%]' },
-        { key: 'etapa', label: 'Etapa', className: 'w-[25%] pl-1 pr-1.5 text-right' },
-      ]
-    : [
-        { key: 'comp', label: 'Comp.', className: 'w-[4.5rem]' },
-        { key: 'peca', label: 'Peça', className: 'min-w-[15rem]' },
-        { key: 'origem', label: 'Origem', className: 'w-[8.5rem]' },
-        { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[13rem]' },
-        { key: 'local', label: 'Localização', className: 'min-w-[13.75rem] w-[13.75rem]' },
-        { key: 'etapa', label: 'Etapa', className: 'min-w-[18.5rem] pl-2 pr-3 text-right sm:pr-4' },
-      ];
+  const buildRowModel = (card: TrelloCard, rowIndex: number) => {
+    const titleParts = parsePatioCardTitle(card.name);
+    const vehicle = titleParts.vehicle || '—';
+    const customerRaw = titleParts.customer || '—';
+    const customer =
+      customerRaw === '—' ? customerRaw : capitalizeFirst(customerRaw);
+    const moduleId = (card.moduleIdentification || titleParts.plateOrModule || '').trim();
+    const partLabel = labProductDisplayLabel(card.moduleKind, card.moduleProductOther);
+    const photoRaw = getLabProductKindPhotoUrl(card.moduleKind);
+    const photoUrl = photoRaw
+      ? storageThumbnailUrl(photoRaw, { maxWidth: 160, maxHeight: 160, resize: 'cover' }) ||
+        photoRaw
+      : null;
+    const fromPatio = isLabModuleFromPatio(card.desc);
+    const listName = lists.find((l) => l.id === card.idList)?.name ?? '—';
+    const statusConfig = getStatusConfig(listName, card.idList);
+    const loc = resolveLabLocation(card);
+    const uiLoc = uiLocationFromKind(loc.kind);
+    const compLabel = formatBenchComp(card.benchSlot);
+    const busyLoc = locationBusyId === card.id;
+    const busyStage = stageBusyId === card.id;
+    const isNewEntry = shouldShowLabListaNewBadge(card.createdAt, card.idList);
+    const listNameLower = listName.toLowerCase();
+    const showDeliver =
+      canDeliver &&
+      typeof onDeliver === 'function' &&
+      (card.idList === 'PRONTO_PRA_RETIRADA' ||
+        listNameLower.includes('pronto pra entrega') ||
+        listNameLower.includes('pronto pra retirada') ||
+        listNameLower.includes('não aprovado'));
+    const isStripeRow = rowIndex % 2 === 1;
+    return {
+      card,
+      vehicle,
+      customer,
+      moduleId,
+      partLabel,
+      photoUrl,
+      fromPatio,
+      listName,
+      listNameLower,
+      statusConfig,
+      uiLoc,
+      compLabel,
+      busyLoc,
+      busyStage,
+      isNewEntry,
+      showDeliver,
+      isStripeRow,
+    };
+  };
+
+  const openCardUnlessControl = (
+    e: React.MouseEvent | React.KeyboardEvent,
+    card: TrelloCard
+  ) => {
+    const target = e.target as HTMLElement | null;
+    if (
+      target?.closest(
+        'button, a, input, select, textarea, [role="button"], [data-no-row-open]'
+      )
+    ) {
+      return;
+    }
+    onOpenCard(card);
+  };
+
+  const renderDeliverAction = (
+    card: TrelloCard,
+    listNameLower: string,
+    compact: boolean
+  ) => (
+    <span
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (archivingId === card.id) return;
+        const notApproved = listNameLower.includes('não aprovado');
+        const msg = notApproved
+          ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
+          : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
+        if (window.confirm(msg)) onDeliver?.(card);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (archivingId === card.id) return;
+        const notApproved = listNameLower.includes('não aprovado');
+        const msg = notApproved
+          ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
+          : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
+        if (window.confirm(msg)) onDeliver?.(card);
+      }}
+      className={`inline-flex shrink-0 items-center rounded-full border border-emerald-500/70 bg-white/90 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 hover:text-emerald-800 ${
+        compact ? 'gap-0.5 px-1.5 py-0.5 text-[9px]' : 'gap-1 px-2.5 py-1 text-[10px]'
+      }`}
+      aria-label="Entregue — arquivar OS"
+    >
+      {archivingId === card.id ? (
+        <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
+      ) : (
+        <CheckCircle2 className="h-3 w-3" aria-hidden />
+      )}
+      {compact ? 'OK' : 'Entregue'}
+    </span>
+  );
+
+  if (useCardLayout) {
+    return (
+      <div
+        data-lab-lista-scroll={fillHeight ? 'true' : undefined}
+        data-lab-lista-cards="true"
+        className={`min-w-0 custom-scrollbar ${
+          fillHeight
+            ? 'min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] pb-8'
+            : 'overflow-x-hidden pb-8'
+        }`}
+      >
+        <ul className="flex flex-col gap-2.5">
+          {cards.map((card, rowIndex) => {
+            const m = buildRowModel(card, rowIndex);
+            return (
+              <li key={card.id}>
+                <div
+                  role="link"
+                  tabIndex={0}
+                  onClick={(e) => openCardUnlessControl(e, card)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    if (e.target !== e.currentTarget) return;
+                    e.preventDefault();
+                    onOpenCard(card);
+                  }}
+                  className={`flex min-w-0 items-stretch gap-2.5 rounded-[1.15rem] border border-zinc-200/80 bg-white px-2.5 py-2.5 shadow-[0_8px_22px_-16px_rgba(0,0,0,0.35)] transition-colors hover:bg-zinc-50 active:bg-zinc-100/80 dark:border-white/[0.1] dark:bg-[#1c1c1e] dark:shadow-none dark:hover:bg-[#232326] dark:active:bg-[#2a2a2e] sm:gap-3 sm:px-3 ${
+                    m.isNewEntry ? 'ring-1 ring-[#FF3B30]/30 dark:ring-[#FF453A]/35' : ''
+                  }`}
+                >
+                  {/* Miniatura + NOVO + Comp. */}
+                  <div className="relative h-[4.75rem] w-[4.75rem] shrink-0 self-center sm:h-[5.25rem] sm:w-[5.25rem]">
+                    <div className="flex h-full w-full overflow-hidden rounded-[0.85rem] border border-zinc-200/90 bg-white dark:border-white/[0.12] dark:bg-white">
+                      {m.photoUrl ? (
+                        <img src={m.photoUrl} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center text-zinc-400">
+                          <Package className="h-7 w-7" strokeWidth={1.7} aria-hidden />
+                        </span>
+                      )}
+                    </div>
+                    {m.isNewEntry ? (
+                      <span
+                        className="pointer-events-none absolute left-1 top-1 z-10 inline-flex items-center rounded-full bg-[#FF3B30] px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-[0.04em] text-white shadow-[0_4px_10px_-2px_rgba(255,59,48,0.55)] dark:bg-[#FF453A]"
+                        title="Entrada nas últimas 24 horas"
+                      >
+                        NOVO
+                      </span>
+                    ) : null}
+                    {m.compLabel ? (
+                      <span className="pointer-events-none absolute bottom-1 left-1 z-10 inline-flex min-w-[1.35rem] items-center justify-center rounded-md bg-white px-1 py-0.5 text-[11px] font-black tabular-nums leading-none text-zinc-950 shadow-sm ring-1 ring-black/10">
+                        {m.compLabel}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {/* Título / cliente / veículo */}
+                  <div className="min-w-0 flex-1 self-center py-0.5">
+                    <div className="truncate text-[15px] font-bold leading-tight tracking-[-0.02em] text-zinc-900 dark:text-white sm:text-[16px]">
+                      {m.partLabel}
+                    </div>
+                    <div className="mt-0.5 truncate text-[11.5px] leading-snug text-zinc-500 dark:text-zinc-400 sm:text-[12px]">
+                      {m.moduleId || '—'}
+                    </div>
+                    <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
+                      <User className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={2} aria-hidden />
+                      <span className="min-w-0 truncate">{m.customer}</span>
+                    </div>
+                    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
+                      <Car className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={2} aria-hidden />
+                      <span className="min-w-0 truncate">{m.vehicle}</span>
+                    </div>
+                  </div>
+
+                  {/* Origem + local + etapa */}
+                  <div
+                    data-no-row-open
+                    className="flex w-[13.75rem] shrink-0 flex-col justify-center gap-1.5 self-stretch sm:w-[15.25rem]"
+                  >
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {m.fromPatio ? (
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-[#F5D00B] px-2 py-1 text-[10px] font-bold leading-none text-black">
+                          Pátio
+                        </span>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-sky-200 px-2 py-1 text-[10px] font-bold leading-none text-sky-950 dark:bg-sky-300/90">
+                          Cliente
+                        </span>
+                      )}
+                      <span
+                        className="h-5 w-px shrink-0 bg-zinc-300 dark:bg-white/25"
+                        aria-hidden
+                      />
+                      <ListaSuggestionPicker
+                        busy={m.busyLoc}
+                        currentId={m.uiLoc}
+                        ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
+                        optionRoundedClass="rounded-xl"
+                        menuMinWidth={180}
+                        options={locationOptions}
+                        triggerClassName="inline-flex min-h-[2rem] min-w-0 flex-1 items-center gap-1 rounded-xl border-0 bg-zinc-100/95 px-1.5 py-1 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.1] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.14] dark:active:bg-white/[0.18]"
+                        triggerLabel={locationTriggerNode(m.uiLoc)}
+                        onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
+                      />
+                    </div>
+                    <ListaSuggestionPicker
+                      busy={m.busyStage}
+                      currentId={card.idList}
+                      ariaLabel={`Etapa: ${m.statusConfig.label}`}
+                      optionRoundedClass="rounded-2xl"
+                      menuMinWidth={200}
+                      options={stageOptions.map((s) => ({
+                        id: s.id,
+                        label: s.name,
+                        style: s.style,
+                      }))}
+                      triggerClassName={`inline-flex w-full min-h-[2.35rem] min-w-0 items-center gap-1 rounded-xl border-0 px-2.5 py-1.5 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
+                      triggerLabel={
+                        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase leading-tight tracking-[0.03em] !text-inherit">
+                          {m.statusConfig.label}
+                        </span>
+                      }
+                      onPick={(stageId) => onChangeStage(card, stageId)}
+                      trailingAction={
+                        m.showDeliver
+                          ? renderDeliverAction(card, m.listNameLower, true)
+                          : null
+                      }
+                    />
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
+  const cellPad = 'px-3 py-3.5 sm:px-4';
+  const headPad = 'px-3 py-3 text-[10px] tracking-[0.14em] sm:px-4';
+  const columns = [
+    { key: 'comp', label: 'Comp.', className: 'w-[4.5rem]' },
+    { key: 'peca', label: 'Peça', className: 'min-w-[15rem]' },
+    { key: 'origem', label: 'Origem', className: 'w-[8.5rem]' },
+    { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[13rem]' },
+    { key: 'local', label: 'Localização', className: 'min-w-[13.75rem] w-[13.75rem]' },
+    { key: 'etapa', label: 'Etapa', className: 'min-w-[18.5rem] pl-2 pr-3 text-right sm:pr-4' },
+  ];
 
   return (
     <div
       data-lab-lista-scroll={fillHeight ? 'true' : undefined}
-      data-lab-lista-squeeze={squeezeRow ? 'true' : undefined}
       className={`rounded-[1.35rem] border border-zinc-200/70 bg-white/70 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.18)] dark:border-white/[0.08] dark:bg-zinc-950/45 dark:shadow-none custom-scrollbar ${
         fillHeight
-          ? `min-h-0 flex-1 overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] pb-8 ${
-              squeezeRow ? 'overflow-y-auto overflow-x-hidden' : 'overflow-auto'
-            }`
-          : squeezeRow
-            ? 'min-w-0 overflow-x-hidden pb-8'
-            : 'min-w-0 overflow-x-auto overscroll-x-contain pb-8 [-webkit-overflow-scrolling:touch]'
+          ? 'min-h-0 flex-1 overflow-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] pb-8'
+          : 'min-w-0 overflow-x-auto overscroll-x-contain pb-8 [-webkit-overflow-scrolling:touch]'
       }`}
     >
-      <table
-        className={`w-full border-collapse text-left ${
-          squeezeRow ? 'table-fixed min-w-0' : 'min-w-[72rem]'
-        }`}
-      >
+      <table className="w-full min-w-[72rem] border-collapse text-left">
         <thead className="sticky top-0 z-20">
           <tr className="border-b border-zinc-200/80 dark:border-white/[0.08]">
             {columns.map((col) => (
@@ -525,115 +755,55 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         </thead>
         <tbody>
           {cards.map((card, rowIndex) => {
-            const titleParts = parsePatioCardTitle(card.name);
-            const vehicle = titleParts.vehicle || '—';
-            const customer = titleParts.customer || '—';
-            const moduleId = (card.moduleIdentification || titleParts.plateOrModule || '').trim();
-            const partLabel = labProductDisplayLabel(card.moduleKind, card.moduleProductOther);
-            const photoRaw = getLabProductKindPhotoUrl(card.moduleKind);
-            const photoUrl = photoRaw
-              ? storageThumbnailUrl(photoRaw, { maxWidth: 128, maxHeight: 128, resize: 'cover' }) ||
-                photoRaw
-              : null;
-            const fromPatio = isLabModuleFromPatio(card.desc);
-            const listName = lists.find((l) => l.id === card.idList)?.name ?? '—';
-            const statusConfig = getStatusConfig(listName, card.idList);
-            const loc = resolveLabLocation(card);
-            const uiLoc = uiLocationFromKind(loc.kind);
-            const compLabel = formatBenchComp(card.benchSlot);
-            const busyLoc = locationBusyId === card.id;
-            const busyStage = stageBusyId === card.id;
-            const isNewEntry = shouldShowLabListaNewBadge(card.createdAt, card.idList);
-            const listNameLower = listName.toLowerCase();
-            const showDeliver =
-              canDeliver &&
-              typeof onDeliver === 'function' &&
-              (card.idList === 'PRONTO_PRA_RETIRADA' ||
-                listNameLower.includes('pronto pra entrega') ||
-                listNameLower.includes('pronto pra retirada') ||
-                listNameLower.includes('não aprovado'));
-            /** Listras a partir da 2ª peça: claras bem claras, escuras um pouco mais marcadas. */
-            const isStripeRow = rowIndex % 2 === 1;
-
+            const m = buildRowModel(card, rowIndex);
             return (
               <tr
                 key={card.id}
                 role="link"
                 tabIndex={0}
-                onClick={(e) => {
-                  const target = e.target as HTMLElement | null;
-                  if (
-                    target?.closest(
-                      'button, a, input, select, textarea, [role="button"], [data-no-row-open]'
-                    )
-                  ) {
-                    return;
-                  }
-                  onOpenCard(card);
-                }}
+                onClick={(e) => openCardUnlessControl(e, card)}
                 onKeyDown={(e) => {
                   if (e.key !== 'Enter' && e.key !== ' ') return;
-                  const target = e.target as HTMLElement | null;
-                  if (target !== e.currentTarget) return;
+                  if (e.target !== e.currentTarget) return;
                   e.preventDefault();
                   onOpenCard(card);
                 }}
                 className={`group cursor-pointer border-b border-zinc-100/90 transition-colors last:border-b-0 hover:bg-zinc-200/60 dark:border-white/[0.05] dark:hover:bg-white/[0.1] ${
-                  isStripeRow
-                    ? isNewEntry
+                  m.isStripeRow
+                    ? m.isNewEntry
                       ? 'bg-[#007AFF]/[0.1] dark:bg-[#0A84FF]/[0.16]'
                       : 'bg-zinc-200/85 dark:bg-black/40'
-                    : isNewEntry
+                    : m.isNewEntry
                       ? 'bg-[#007AFF]/[0.03] dark:bg-[#0A84FF]/[0.05]'
                       : 'bg-white dark:bg-white/[0.035]'
                 }`}
               >
                 <td className={cellPad}>
-                  {compLabel ? (
-                    <span
-                      className={`inline-flex items-center justify-center rounded-lg border border-zinc-950 bg-zinc-950 font-black tabular-nums leading-none text-white shadow-sm dark:border-white dark:bg-white dark:text-zinc-950 ${
-                        squeezeRow ? 'h-7 w-7 text-[11px]' : 'h-8 w-8 text-[13px]'
-                      }`}
-                    >
-                      {compLabel}
+                  {m.compLabel ? (
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-950 bg-zinc-950 text-[13px] font-black tabular-nums leading-none text-white shadow-sm dark:border-white dark:bg-white dark:text-zinc-950">
+                      {m.compLabel}
                     </span>
                   ) : (
-                    <span
-                      className={`inline-flex items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-100 font-bold text-zinc-400 dark:border-white/[0.14] dark:bg-zinc-900 dark:text-zinc-500 ${
-                        squeezeRow ? 'h-7 w-7 text-[10px]' : 'h-8 w-8 text-[11px]'
-                      }`}
-                    >
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-100 text-[11px] font-bold text-zinc-400 dark:border-white/[0.14] dark:bg-zinc-900 dark:text-zinc-500">
                       —
                     </span>
                   )}
                 </td>
                 <td className={cellPad}>
-                  <div
-                    className={`flex items-center text-left ${
-                      squeezeRow ? 'max-w-full gap-1.5' : 'max-w-[20rem] gap-3'
-                    }`}
-                  >
-                    <span className={`relative shrink-0 ${squeezeRow ? 'h-9 w-9' : 'h-12 w-12'}`}>
-                      <span
-                        className={`relative flex overflow-hidden border border-zinc-200/80 bg-zinc-100 dark:border-white/[0.1] dark:bg-zinc-900 ${
-                          squeezeRow ? 'h-9 w-9 rounded-lg' : 'h-12 w-12 rounded-xl'
-                        }`}
-                      >
-                        {photoUrl ? (
-                          <img src={photoUrl} alt="" className="h-full w-full object-cover" />
+                  <div className="flex max-w-[20rem] items-center gap-3 text-left">
+                    <span className="relative h-12 w-12 shrink-0">
+                      <span className="relative flex h-12 w-12 overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-100 dark:border-white/[0.1] dark:bg-zinc-900">
+                        {m.photoUrl ? (
+                          <img src={m.photoUrl} alt="" className="h-full w-full object-cover" />
                         ) : (
                           <span className="flex h-full w-full items-center justify-center text-zinc-400 dark:text-zinc-600">
-                            <Package className={squeezeRow ? 'h-4 w-4' : 'h-5 w-5'} strokeWidth={1.8} aria-hidden />
+                            <Package className="h-5 w-5" strokeWidth={1.8} aria-hidden />
                           </span>
                         )}
                       </span>
-                      {isNewEntry ? (
+                      {m.isNewEntry ? (
                         <span
-                          className={`pointer-events-none absolute z-10 inline-flex items-center rounded-md bg-[#FF3B30] font-bold uppercase leading-none text-white shadow-[0_4px_10px_-2px_rgba(255,59,48,0.55)] ring-2 ring-white dark:bg-[#FF453A] dark:ring-zinc-950 ${
-                            squeezeRow
-                              ? '-right-1 -top-1 px-1 py-0.5 text-[8px] tracking-[0.04em]'
-                              : '-right-1.5 -top-1.5 px-1.5 py-0.5 text-[9px] tracking-[0.06em]'
-                          }`}
+                          className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 inline-flex items-center rounded-md bg-[#FF3B30] px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-[0.06em] text-white shadow-[0_4px_10px_-2px_rgba(255,59,48,0.55)] ring-2 ring-white dark:bg-[#FF453A] dark:ring-zinc-950"
                           title="Entrada nas últimas 24 horas"
                         >
                           Novo
@@ -641,151 +811,72 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       ) : null}
                     </span>
                     <span className="min-w-0">
-                      <span
-                        className={`block truncate font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white ${
-                          squeezeRow ? 'text-[12px]' : 'text-[15.5px] sm:text-[16px]'
-                        }`}
-                      >
-                        {partLabel}
+                      <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
+                        {m.partLabel}
                       </span>
-                      <span
-                        className={`mt-0.5 block truncate text-zinc-500 dark:text-zinc-400 ${
-                          squeezeRow ? 'text-[10px]' : 'text-[12px]'
-                        }`}
-                      >
-                        {moduleId || '—'}
+                      <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
+                        {m.moduleId || '—'}
                       </span>
                     </span>
                   </div>
                 </td>
                 <td className={cellPad}>
-                  {fromPatio ? (
-                    <span
-                      className={`inline-flex items-center rounded-md bg-[#F5D00B] font-bold text-black ${
-                        squeezeRow ? 'px-1.5 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'
-                      }`}
-                    >
+                  {m.fromPatio ? (
+                    <span className="inline-flex items-center rounded-md bg-[#F5D00B] px-2.5 py-1 text-[11px] font-bold text-black">
                       Pátio
                     </span>
                   ) : (
-                    <span
-                      className={`inline-flex items-center rounded-md bg-sky-200 font-bold text-sky-950 dark:bg-sky-300/90 dark:text-sky-950 ${
-                        squeezeRow ? 'px-1.5 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'
-                      }`}
-                    >
+                    <span className="inline-flex items-center rounded-md bg-sky-200 px-2.5 py-1 text-[11px] font-bold text-sky-950 dark:bg-sky-300/90 dark:text-sky-950">
                       Cliente
                     </span>
                   )}
                 </td>
                 <td className={cellPad}>
-                  <div className={`text-left ${squeezeRow ? 'max-w-full' : 'max-w-[18rem]'}`}>
-                    <span
-                      className={`block truncate font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white ${
-                        squeezeRow ? 'text-[12px]' : 'text-[15.5px] sm:text-[16px]'
-                      }`}
-                    >
-                      {vehicle}
+                  <div className="max-w-[18rem] text-left">
+                    <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
+                      {m.vehicle}
                     </span>
-                    <span
-                      className={`mt-0.5 block truncate text-zinc-500 dark:text-zinc-400 ${
-                        squeezeRow ? 'text-[10px]' : 'text-[12px]'
-                      }`}
-                    >
-                      {customer}
+                    <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
+                      {m.customer}
                     </span>
                   </div>
                 </td>
                 <td className={`relative ${cellPad}`}>
                   <ListaSuggestionPicker
-                    busy={busyLoc}
-                    currentId={uiLoc}
-                    ariaLabel={`Localização: ${locationLabel(uiLoc)}`}
+                    busy={m.busyLoc}
+                    currentId={m.uiLoc}
+                    ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
                     optionRoundedClass="rounded-xl"
-                    menuMinWidth={squeezeRow ? 160 : 200}
+                    menuMinWidth={200}
                     options={locationOptions}
-                    triggerClassName={`inline-flex w-full items-center text-left border-0 bg-zinc-100/90 shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16] ${
-                      squeezeRow
-                        ? 'min-h-[2.25rem] gap-1 rounded-lg px-1.5 py-1'
-                        : 'min-h-[2.75rem] gap-2 rounded-[0.9rem] px-2.5 py-1.5'
-                    }`}
-                    triggerLabel={locationTriggerNode(uiLoc)}
+                    triggerClassName="inline-flex w-full min-h-[2.75rem] items-center gap-2 rounded-[0.9rem] border-0 bg-zinc-100/90 px-2.5 py-1.5 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
+                    triggerLabel={locationTriggerNode(m.uiLoc)}
                     onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
                   />
                 </td>
-                <td
-                  className={`relative text-right ${
-                    squeezeRow ? 'py-2.5 pl-1 pr-1.5' : 'py-3.5 pl-2 pr-3 sm:pr-4'
-                  }`}
-                >
+                <td className="relative py-3.5 pl-2 pr-3 text-right sm:pr-4">
                   <ListaSuggestionPicker
-                    busy={busyStage}
+                    busy={m.busyStage}
                     currentId={card.idList}
-                    ariaLabel={`Etapa: ${statusConfig.label}`}
+                    ariaLabel={`Etapa: ${m.statusConfig.label}`}
                     optionRoundedClass="rounded-2xl"
-                    menuMinWidth={squeezeRow ? 180 : 220}
+                    menuMinWidth={220}
                     options={stageOptions.map((s) => ({
                       id: s.id,
                       label: s.name,
                       style: s.style,
                     }))}
-                    triggerClassName={`ml-auto inline-flex w-full min-w-0 items-center border-0 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${
-                      statusConfig.style
-                    } ${
-                      squeezeRow
-                        ? 'min-h-[2.25rem] gap-1 rounded-xl px-2 py-1.5'
-                        : 'min-h-[2.65rem] min-w-[17.5rem] gap-2 rounded-2xl px-3.5 py-2'
-                    }`}
+                    triggerClassName={`ml-auto inline-flex w-full min-h-[2.65rem] min-w-[17.5rem] min-w-0 items-center gap-2 rounded-2xl border-0 px-3.5 py-2 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
                     triggerLabel={
-                      <span
-                        className={`min-w-0 flex-1 font-semibold uppercase !text-inherit ${
-                          squeezeRow
-                            ? 'truncate text-[10px] leading-tight tracking-[0.02em]'
-                            : 'whitespace-nowrap text-[13px] tracking-[0.04em]'
-                        }`}
-                      >
-                        {statusConfig.label}
+                      <span className="min-w-0 flex-1 whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.04em] !text-inherit">
+                        {m.statusConfig.label}
                       </span>
                     }
                     onPick={(stageId) => onChangeStage(card, stageId)}
                     trailingAction={
-                      showDeliver ? (
-                        <span
-                          role="button"
-                          tabIndex={0}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            if (archivingId === card.id) return;
-                            const notApproved = listNameLower.includes('não aprovado');
-                            const msg = notApproved
-                              ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                              : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
-                            if (window.confirm(msg)) onDeliver(card);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key !== 'Enter' && e.key !== ' ') return;
-                            e.preventDefault();
-                            e.stopPropagation();
-                            if (archivingId === card.id) return;
-                            const notApproved = listNameLower.includes('não aprovado');
-                            const msg = notApproved
-                              ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                              : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
-                            if (window.confirm(msg)) onDeliver(card);
-                          }}
-                          className={`inline-flex shrink-0 items-center rounded-full border border-emerald-500/70 bg-white/90 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 hover:text-emerald-800 ${
-                            squeezeRow ? 'gap-0.5 px-1.5 py-0.5 text-[9px]' : 'gap-1 px-2.5 py-1 text-[10px]'
-                          }`}
-                          aria-label="Entregue — arquivar OS"
-                        >
-                          {archivingId === card.id ? (
-                            <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
-                          ) : (
-                            <CheckCircle2 className="h-3 w-3" aria-hidden />
-                          )}
-                          {squeezeRow ? 'OK' : 'Entregue'}
-                        </span>
-                      ) : null
+                      m.showDeliver
+                        ? renderDeliverAction(card, m.listNameLower, false)
+                        : null
                     }
                   />
                 </td>
