@@ -14334,6 +14334,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
             }
             window.dispatchEvent(new CustomEvent('rda-patio-budgets-changed'));
             await performStageChangeForCard(card, 'FINALIZADO', { skipServiceTechGate: true });
+            const plate =
+              parsePatioCardTitle(card.name).plateOrModule ||
+              serviceOrderDetail?.plate ||
+              undefined;
+            void loadVehicleMaintenanceHistory(card.id, { force: true, plate });
           }}
         />
       ) : null}
