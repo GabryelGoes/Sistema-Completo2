@@ -8576,8 +8576,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     className={`absolute right-2.5 z-20 inline-flex min-h-[1.35rem] min-w-[1.35rem] items-center justify-center rounded-full bg-[#FF3B30] px-1.5 text-[10px] font-bold tabular-nums leading-none text-white shadow-[0_4px_12px_rgba(255,59,48,0.45)] ring-2 ring-white dark:ring-zinc-900 ${
                       showLabTopete
                         ? boardPanoramic
-                          ? 'top-8'
-                          : 'top-9 sm:top-10'
+                          ? 'top-7'
+                          : 'top-8 sm:top-9'
                         : 'top-2.5'
                     }`}
                     title={
