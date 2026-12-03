@@ -6701,6 +6701,18 @@ export const PatioView: React.FC<PatioViewProps> = ({
         setConferenceBudgetId(editingBudget.id);
         requestCloseBudgetModal();
         window.dispatchEvent(new CustomEvent("rda-patio-budgets-changed"));
+        // Manutenções deriva serviços aprovados do orçamento + fechamento;
+        // após rename no orçamento (ex.: fechamento em Finalizado), recarrega.
+        if (!isModuleMode) {
+          const plateFromCard = selectedCard.name
+            ? parsePatioCardTitle(selectedCard.name).plateOrModule
+            : null;
+          const plate =
+            (serviceOrderDetail?.id === selectedCard.id ? serviceOrderDetail.plate : null) ||
+            plateFromCard ||
+            null;
+          void loadVehicleMaintenanceHistory(selectedCard.id, { force: true, plate });
+        }
       } else {
         const budget = await createServiceOrderBudget(selectedCard.id, payload, actorOptions);
         setSavedBudgets(prev => [budget, ...prev]);

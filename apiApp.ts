@@ -41,6 +41,7 @@ import {
   mergeServiceTechnicianDraftLines,
   normalizeServiceDescription,
   planClosingItemsBudgetSync,
+  planServiceTechnicianDescriptionUpdates,
   validateServiceTechnicianLines,
 } from "./utils/serviceOrderServiceTechnicians.js";
 import { normalizeBudgetPartName } from "./utils/budgetPartStock.js";
@@ -7833,17 +7834,27 @@ export function createApiApp() {
         const orderBudgets = budgetsByOrder.get(sid) ?? [];
         const orderTechs = techByOrder.get(sid) ?? [];
         const techByDesc = new Map<string, string>();
+        /** Nome do técnico por orçamento (fechamento) — cobre rename da descrição no budget. */
+        const techByBudgetId = new Map<string, string>();
+        const budgetIdsWithApprovedServices = new Set<string>();
         for (const t of orderTechs) {
           const key = normalizeServiceDescription(String(t.description ?? ""));
           const tid = (t.technician_id || "").trim();
-          if (key && tid && !techByDesc.has(key)) {
-            techByDesc.set(key, techNames[tid] || "Técnico");
+          const techLabel = tid ? techNames[tid] || "Técnico" : "";
+          if (key && techLabel && !techByDesc.has(key)) {
+            techByDesc.set(key, techLabel);
+          }
+          const bid =
+            typeof t.budget_id === "string" && t.budget_id.trim() ? t.budget_id.trim() : "";
+          if (bid && techLabel && !techByBudgetId.has(bid)) {
+            techByBudgetId.set(bid, techLabel);
           }
         }
 
         const services: VisitService[] = [];
         const seenSvc = new Set<string>();
         for (const budget of orderBudgets) {
+          const budgetId = budget.id ? String(budget.id) : "";
           for (const svc of Array.isArray(budget.services) ? budget.services : []) {
             if (svc?.approved !== true) continue;
             const description = String(svc.description ?? "").trim();
@@ -7851,6 +7862,7 @@ export function createApiApp() {
             const key = normalizeServiceDescription(description);
             if (seenSvc.has(key)) continue;
             seenSvc.add(key);
+            if (budgetId) budgetIdsWithApprovedServices.add(budgetId);
             const hours =
               typeof svc.labor_hours === "number" && Number.isFinite(svc.labor_hours)
                 ? svc.labor_hours
@@ -7858,8 +7870,10 @@ export function createApiApp() {
             services.push({
               description,
               laborHours: hours,
-              technicianName: techByDesc.get(key) ?? null,
-              budgetId: budget.id ?? null,
+              technicianName:
+                techByDesc.get(key) ??
+                (budgetId ? techByBudgetId.get(budgetId) ?? null : null),
+              budgetId: budgetId || null,
             });
           }
         }
@@ -7867,15 +7881,20 @@ export function createApiApp() {
         // Serviços do fechamento (técnicos por serviço), inclusive os digitados
         // quando não havia orçamento aprovado — entram no histórico de manutenções
         // mesmo se ainda não estiverem espelhados em um orçamento.
+        // Se a linha já tem budget_id de um orçamento com serviços aprovados,
+        // o nome canônico vem do orçamento (evita duplicar nome antigo após edição).
         for (const t of orderTechs) {
+          const closingBudgetId =
+            typeof t.budget_id === "string" && t.budget_id.trim() ? t.budget_id.trim() : null;
+          if (closingBudgetId && budgetIdsWithApprovedServices.has(closingBudgetId)) {
+            continue;
+          }
           const description = String(t.description ?? "").trim();
           if (!description) continue;
           const key = normalizeServiceDescription(description);
           if (!key || seenSvc.has(key)) continue;
           seenSvc.add(key);
           const tid = (t.technician_id || "").trim();
-          const closingBudgetId =
-            typeof t.budget_id === "string" && t.budget_id.trim() ? t.budget_id.trim() : null;
           services.push({
             description,
             laborHours: null,
@@ -10305,6 +10324,46 @@ export function createApiApp() {
               target_type: "technician",
               target_slug: techId,
             }).then(({ error: e }) => { if (e) console.error("[API] Notificação budget_edited (técnico):", e); });
+          }
+        }
+      }
+
+      // Propaga rename de serviço do orçamento → linhas de fechamento (técnicos por serviço),
+      // inclusive com a OS em FINALIZADO — Manutenções e relatório usam essas descrições.
+      if (shouldInvalidateVerification && Array.isArray(services)) {
+        try {
+          const { data: techRowsForSync, error: techSyncLoadError } = await supabaseAdmin
+            .from("service_order_service_technicians")
+            .select("id, description, budget_id")
+            .eq("service_order_id", serviceOrderId)
+            .eq("workshop_id", WORKSHOP_ID);
+          if (techSyncLoadError) throw techSyncLoadError;
+          const descUpdates = planServiceTechnicianDescriptionUpdates({
+            budgetId,
+            prevServices: (prevBudgetRow as { services?: { description?: string }[] | null } | null)
+              ?.services,
+            nextServices: services as { description?: string }[],
+            techRows: (techRowsForSync ?? []) as {
+              id: string;
+              description?: string | null;
+              budget_id?: string | null;
+            }[],
+          });
+          for (const upd of descUpdates) {
+            const { error: techDescErr } = await supabaseAdmin
+              .from("service_order_service_technicians")
+              .update({ description: upd.description })
+              .eq("id", upd.id)
+              .eq("workshop_id", WORKSHOP_ID);
+            if (techDescErr) throw techDescErr;
+          }
+        } catch (techSyncErr: unknown) {
+          const msg = techSyncErr instanceof Error ? techSyncErr.message : String(techSyncErr);
+          if (!/does not exist|relation|schema cache/i.test(msg)) {
+            console.error(
+              "[API] Sync service_order_service_technicians após editar orçamento:",
+              techSyncErr
+            );
           }
         }
       }

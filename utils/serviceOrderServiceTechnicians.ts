@@ -565,3 +565,76 @@ export function planClosingItemsBudgetSync(
     partBudgetIds,
   };
 }
+
+export type ServiceTechnicianDescriptionRow = {
+  id: string;
+  description?: string | null;
+  budget_id?: string | null;
+};
+
+/**
+ * Quando o nome de um serviço muda no orçamento (ex.: orçamento de fechamento),
+ * propaga a nova descrição para as linhas de `service_order_service_technicians`
+ * ligadas a esse orçamento — assim Manutenções e o relatório por técnico acompanham.
+ *
+ * Reordenação pura (mesmas descrições, outra ordem) não gera updates.
+ */
+export function planServiceTechnicianDescriptionUpdates(params: {
+  budgetId: string;
+  prevServices: { description?: string | null }[] | null | undefined;
+  nextServices: { description?: string | null }[] | null | undefined;
+  techRows: ServiceTechnicianDescriptionRow[];
+}): Array<{ id: string; description: string }> {
+  const budgetId = String(params.budgetId ?? '').trim();
+  if (!budgetId) return [];
+
+  const prevDescs = (Array.isArray(params.prevServices) ? params.prevServices : [])
+    .map((s) => String(s?.description ?? '').trim())
+    .filter(Boolean);
+  const nextDescs = (Array.isArray(params.nextServices) ? params.nextServices : [])
+    .map((s) => String(s?.description ?? '').trim())
+    .filter(Boolean);
+
+  const nextKeys = new Set(nextDescs.map((d) => normalizeServiceDescription(d)));
+  const prevKeys = new Set(prevDescs.map((d) => normalizeServiceDescription(d)));
+  const renames = new Map<string, string>();
+
+  if (prevDescs.length === nextDescs.length) {
+    for (let i = 0; i < prevDescs.length; i++) {
+      const oldKey = normalizeServiceDescription(prevDescs[i]);
+      const newKey = normalizeServiceDescription(nextDescs[i]);
+      if (oldKey === newKey) continue;
+      // Reordenação: a descrição antiga ainda existe no próximo → não é rename.
+      if (nextKeys.has(oldKey)) continue;
+      renames.set(oldKey, nextDescs[i]);
+    }
+  } else {
+    const removed = prevDescs.filter((d) => !nextKeys.has(normalizeServiceDescription(d)));
+    const added = nextDescs.filter((d) => !prevKeys.has(normalizeServiceDescription(d)));
+    const n = Math.min(removed.length, added.length);
+    for (let i = 0; i < n; i++) {
+      renames.set(normalizeServiceDescription(removed[i]), added[i]);
+    }
+  }
+
+  if (renames.size === 0) return [];
+
+  const updates: Array<{ id: string; description: string }> = [];
+  for (const row of params.techRows) {
+    const id = String(row.id ?? '').trim();
+    if (!id) continue;
+    const rowBudget =
+      typeof row.budget_id === 'string' && row.budget_id.trim() ? row.budget_id.trim() : '';
+    // Preferir linhas ligadas a este orçamento; linhas sem budget_id só se a
+    // descrição antiga bater exatamente com um rename (legado pré-vínculo).
+    if (rowBudget && rowBudget !== budgetId) continue;
+    const desc = String(row.description ?? '').trim();
+    if (!desc) continue;
+    const key = normalizeServiceDescription(desc);
+    const nextDesc = renames.get(key);
+    if (!nextDesc) continue;
+    if (normalizeServiceDescription(nextDesc) === key) continue;
+    updates.push({ id, description: nextDesc });
+  }
+  return updates;
+}
