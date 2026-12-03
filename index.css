@@ -542,6 +542,47 @@ html[data-desktop-shell='true'] .desktop-shell-content .budgets-hub-col-scroll {
   will-change: transform, opacity;
 }
 
+/** Bolinha “pronto pra retirada” no topete Laboratório — pulso bem visível. */
+@keyframes patio-lab-topete-dot-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+
+  70% {
+    transform: scale(2.85);
+    opacity: 0;
+  }
+
+  100% {
+    transform: scale(2.85);
+    opacity: 0;
+  }
+}
+
+@keyframes patio-lab-topete-dot-core {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+
+  50% {
+    transform: scale(1.28);
+    filter: brightness(1.2);
+  }
+}
+
+.animate-patio-lab-topete-dot-ping {
+  animation: patio-lab-topete-dot-ping 1.05s cubic-bezier(0, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-patio-lab-topete-dot-core {
+  animation: patio-lab-topete-dot-core 1.05s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
 @keyframes home-tile-launch {
   0% {
     transform: scale(1);
@@ -630,7 +671,9 @@ html[data-desktop-shell='true'] .desktop-shell-content .budgets-hub-col-scroll {
   .animate-home-tile-launch,
   .home-tile-wiggle,
   .home-tile-lift,
-  .animate-patio-board-card-in {
+  .animate-patio-board-card-in,
+  .animate-patio-lab-topete-dot-ping,
+  .animate-patio-lab-topete-dot-core {
     animation: none !important;
     filter: none !important;
     opacity: 1 !important;
