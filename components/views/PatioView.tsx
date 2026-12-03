@@ -286,6 +286,7 @@ import { PatioBoardOriginIcon } from '../patio/PatioBoardOriginIcon';
 import {
   PatioBoardLabTopete,
   patioBoardTopeteTopRadiusClass,
+  pickPatioBoardLabTopeteStageStatus,
 } from '../patio/PatioBoardLabTopete';
 import { PatioGarantiaTagBadge } from '../patio/PatioGarantiaTagBadge';
 import {
@@ -8462,11 +8463,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
             : originTint === 'green' || originTint === 'amber'
               ? originTint
               : null;
-          /** Com topete: aro violeta no restante do card (verde se pronto). */
+          /** Com topete: aro violeta fixo (pronto pra retirada = bolinha no topete, sem aro verde). */
+          const labTopeteStageStatus = showLabTopete
+            ? pickPatioBoardLabTopeteStageStatus(
+                linkedLabServices.map((l) => labLinkedStatusByOrderId[l.laboratoryOrderId])
+              )
+            : null;
           const cardRingClass = showLabTopete
-            ? originReady
-              ? 'border-2 border-green-500/75 dark:border-green-400/70'
-              : 'border-2 border-violet-500/75 dark:border-violet-400/70'
+            ? 'border-2 border-violet-500/75 dark:border-violet-400/70'
             : originTint === 'green'
               ? 'border-2 border-green-500/75 dark:border-green-400/70'
               : originTint === 'violet'
@@ -8566,6 +8570,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 <PatioBoardLabTopete
                   compact={boardPanoramic}
                   topRadiusClass={patioBoardTopeteTopRadiusClass(cardRadiusClass)}
+                  labStageStatus={labTopeteStageStatus}
                 />
               ) : null}
               {(() => {
