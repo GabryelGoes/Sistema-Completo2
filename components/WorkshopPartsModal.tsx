@@ -30,6 +30,7 @@ import {
 import {
   desktopShellPortaledChildOverlayClass,
   desktopShellViewportOverlayClass,
+  touchModuleOverlayBelowTopbarClass,
 } from '../utils/desktopShellOverlay';
 import { IosModalHeader } from './ui/IosModalHeader';
 import {
@@ -1353,32 +1354,19 @@ export const WorkshopPartsModal: React.FC<WorkshopPartsModalProps> = ({
     <div
       className={estoquePcShellClass(
         isEstoquePcLayout,
-        `${desktopShellViewportOverlayClass(isDesktopShell, SHELL_MODULE_OVERLAY_Z)} flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#F4F5F7] dark:bg-zinc-950 p-0${isDesktopShell ? '' : ' h-[100dvh] max-h-[100dvh]'}`
+        `${
+          isDesktopShell
+            ? desktopShellViewportOverlayClass(true, SHELL_MODULE_OVERLAY_Z)
+            : touchModuleOverlayBelowTopbarClass(SHELL_MODULE_OVERLAY_Z)
+        } flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#F4F5F7] dark:bg-zinc-950 p-0${
+          isDesktopShell ? '' : ' max-h-none'
+        }`
       )}
     >
       <div className="relative flex h-full min-h-0 w-full max-w-none flex-1 flex-col overflow-hidden bg-[#F4F5F7] dark:bg-zinc-950">
-        {!isDesktopShell ? (
-          <button
-            type="button"
-            onClick={requestClose}
-            className={`${iosModalClose} top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))]`}
-            aria-label="Fechar"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        ) : null}
+        {/* Título/fechar: ModuleTopbar no tablet/mobile. */}
 
         <div className="flex flex-col min-h-0 flex-1 overflow-hidden">
-          {!isDesktopShell ? (
-          <div className="px-6 sm:px-8 pt-[max(2rem,env(safe-area-inset-top)+0.75rem)] pb-4 pr-14 shrink-0">
-            <IosModalHeader
-              icon={<img src="/icons/estoque-ios.png" alt="" className="h-full w-full min-h-0 object-cover" />}
-              title="ESTOQUE"
-              subtitle="Peças, categorias e alertas de estoque"
-              gradientClass="from-emerald-600 to-teal-800"
-            />
-          </div>
-          ) : null}
 
           {isEstoquePcLayout && absModulesOpen ? (
             <div className="estoque-pc-abs-banner shrink-0 border-b border-zinc-200/70 bg-[#F4F5F7] px-6 py-2 dark:border-white/[0.06] dark:bg-zinc-950">

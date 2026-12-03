@@ -325,30 +325,13 @@ export const QualityRadarView: React.FC<{ authSession?: AuthSession | null }> = 
 
   return (
     <div
-      className={`${hub.page} gap-4 px-4 pb-10 pt-[max(0.5rem,env(safe-area-inset-top))] md:px-8 md:pb-10 md:pt-8`}
+      className={`${hub.page} gap-4 px-4 pb-10 pt-3 md:px-8 md:pb-10 md:pt-8`}
     >
       <header className={`${hub.surface} overflow-hidden`}>
         <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between md:p-5">
           <div className="min-w-0">
-            {!isDesktopShell ? (
-              <>
-                <p className={`text-[11px] font-semibold uppercase tracking-[0.06em] ${hub.muted}`}>
-                  Gerência e diretoria
-                </p>
-                <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.02em] text-zinc-900 dark:text-white md:text-[1.75rem]">
-                  <img
-                    src={QUALITY_RADAR_ICON}
-                    alt=""
-                    className="h-9 w-9 rounded-xl object-cover"
-                    draggable={false}
-                  />
-                  {QUALITY_RADAR_MODULE_TITLE}
-                </h1>
-                <p className={`mt-1 max-w-2xl text-[14px] leading-relaxed ${hub.muted}`}>
-                  {QUALITY_RADAR_MODULE_SUBTITLE}
-                </p>
-              </>
-            ) : (
+            {/* Título grande no touch: ModuleTopbar; no PC mantém o chrome compacto. */}
+            {isDesktopShell ? (
               <div>
                 <p className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${hub.muted}`}>
                   Central gerencial
@@ -357,6 +340,10 @@ export const QualityRadarView: React.FC<{ authSession?: AuthSession | null }> = 
                   {HUB_SECTIONS.find((s) => s.id === section)?.label ?? QUALITY_RADAR_MODULE_TITLE}
                 </p>
               </div>
+            ) : (
+              <p className={`text-[13px] leading-relaxed ${hub.muted}`}>
+                {QUALITY_RADAR_MODULE_SUBTITLE}
+              </p>
             )}
           </div>
 

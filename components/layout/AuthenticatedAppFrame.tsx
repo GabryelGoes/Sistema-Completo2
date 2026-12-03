@@ -173,7 +173,7 @@ function TouchModuleFrame({
   const pageTitle = shellOverlayTopbar?.title ?? desktopNavLabel(currentTab, nav);
   const topbarAccent = shellOverlayTopbar?.accent ?? moduleAccentColor(currentTab);
   const topbarTone = shellOverlayTopbar?.tone ?? moduleTopbarTextTone(currentTab);
-  const showBack = currentTab !== 'home';
+  const showBack = currentTab !== 'home' || !!shellOverlayTopbar;
 
   return (
     <div
@@ -185,7 +185,7 @@ function TouchModuleFrame({
       <ModuleTopbar
         variant="touch"
         title={pageTitle}
-        countLabel={topbarCountLabel}
+        countLabel={shellOverlayTopbar ? undefined : topbarCountLabel}
         accent={topbarAccent}
         tone={topbarTone}
         displayName={displayName}

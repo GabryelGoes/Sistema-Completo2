@@ -404,20 +404,13 @@ export default function App() {
   const isDesktopShell = useDesktopShell();
 
   const activeDesktopSidebarAction = useMemo(() => {
-    if (!isDesktopShell) return null;
     return resolveActiveDesktopSidebarAction(
       isPartsModalOpen,
       isTvPatioModalOpen,
       isSettingsOpen,
       settingsHubOpen
     );
-  }, [
-    isDesktopShell,
-    isPartsModalOpen,
-    isTvPatioModalOpen,
-    isSettingsOpen,
-    settingsHubOpen,
-  ]);
+  }, [isPartsModalOpen, isTvPatioModalOpen, isSettingsOpen, settingsHubOpen]);
 
   // Appointments State
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -524,7 +517,6 @@ export default function App() {
     !isDesktopShell && activeAppTab !== 'patio' && activeAppTab !== 'laboratorio';
 
   const shellOverlayTopbar = useMemo(() => {
-    if (!isDesktopShell) return null;
     const moduleBar = resolveDesktopShellOverlayTopbar(
       isPartsModalOpen,
       isTvPatioModalOpen,
@@ -541,7 +533,6 @@ export default function App() {
     }
     return null;
   }, [
-    isDesktopShell,
     isPartsModalOpen,
     isTvPatioModalOpen,
     isSettingsOpen,
@@ -1654,6 +1645,11 @@ export default function App() {
   }, [isLimitedSystemUser]);
 
   const handleOverlayCloseOrBack = useCallback(() => {
+    /* Tablet/mobile: X da ModuleTopbar fecha Estoque / TV / Ajustes antes de sair do módulo. */
+    if (isPartsModalOpen || isTvPatioModalOpen || settingsHubOpen || isSettingsOpen) {
+      dismissDesktopShellOverlays();
+      return;
+    }
     if (returnTabAfterReception === 'patio' || returnTabAfterReception === 'laboratorio') {
       const target = returnTabAfterReception;
       setReturnTabAfterReception(null);
@@ -1680,7 +1676,17 @@ export default function App() {
     }
     if (isLimitedSystemUser) setUserTab('home');
     else setCurrentTab('home');
-  }, [returnTabAfterReception, agendaIntakeSourceAppointmentId, isLimitedSystemUser, userAllowedTabs]);
+  }, [
+    isPartsModalOpen,
+    isTvPatioModalOpen,
+    settingsHubOpen,
+    isSettingsOpen,
+    dismissDesktopShellOverlays,
+    returnTabAfterReception,
+    agendaIntakeSourceAppointmentId,
+    isLimitedSystemUser,
+    userAllowedTabs,
+  ]);
 
   const receptionCloseLabel =
     returnTabAfterReception === 'patio'
