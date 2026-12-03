@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Moon, Settings } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Moon, Settings, Sun } from 'lucide-react';
 import { NotificationCenter, type NotificationCenterProps } from '../NotificationCenter';
 import { DesktopShellAccountMenu } from './DesktopShellAccountMenu';
-import { IosSwitch } from '../ui/IosSwitch';
 import type { TabId } from '../TabBar';
 import { moduleAccentColor, moduleTopbarTextTone } from '../../utils/appAppearance';
 import {
@@ -241,31 +240,31 @@ export function DesktopAppShell({
         </nav>
 
         {onThemeChange ? (
-          <div
-            className={`desktop-shell-theme-toggle${sidebarCollapsed ? ' desktop-shell-theme-toggle--collapsed' : ''}`}
-            title={
-              sidebarCollapsed
-                ? theme === 'dark'
-                  ? 'Aparência escura: ligada'
-                  : 'Aparência escura: desligada'
-                : undefined
-            }
+          <button
+            type="button"
+            id="desktop-sidebar-dark-theme"
+            className={`desktop-shell-theme-toggle${sidebarCollapsed ? ' desktop-shell-theme-toggle--collapsed' : ''}${
+              theme === 'dark' ? ' desktop-shell-theme-toggle--dark' : ' desktop-shell-theme-toggle--light'
+            }`}
+            onClick={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}
+            aria-label={theme === 'dark' ? 'Ativar aparência clara' : 'Ativar aparência escura'}
+            title={theme === 'dark' ? 'Mudar para aparência clara' : 'Mudar para aparência escura'}
           >
-            {!sidebarCollapsed ? (
-              <span className="desktop-shell-theme-toggle-leading">
-                <Moon className="desktop-shell-theme-toggle-icon h-4 w-4 shrink-0" strokeWidth={2.25} />
-                <span className="desktop-shell-theme-toggle-label">Aparência escura</span>
-              </span>
-            ) : null}
-            <IosSwitch
-              id="desktop-sidebar-dark-theme"
-              appearance="neo"
-              size="compact"
-              checked={theme === 'dark'}
-              onChange={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}
-              ariaLabel="Ativar aparência escura"
-            />
-          </div>
+            <span className="desktop-shell-theme-toggle-icon-stack" aria-hidden>
+              <Sun
+                className={`desktop-shell-theme-toggle-glyph desktop-shell-theme-toggle-glyph--sun${
+                  theme === 'light' ? ' is-active' : ''
+                }`}
+                strokeWidth={2.25}
+              />
+              <Moon
+                className={`desktop-shell-theme-toggle-glyph desktop-shell-theme-toggle-glyph--moon${
+                  theme === 'dark' ? ' is-active' : ''
+                }`}
+                strokeWidth={2.25}
+              />
+            </span>
+          </button>
         ) : null}
 
         <button
