@@ -28,7 +28,11 @@ assert(
 assert(!patio.includes("showLabTopete\n            ? originReady"), 'topete não troca aro por verde quando pronto');
 assert(topete.includes('Laboratório'), 'texto Laboratório');
 assert(topete.includes('bg-violet-600'), 'cor chapada');
-assert(topete.includes('animate-ping'), 'pulso na bolinha de pronto');
+assert(topete.includes('animate-patio-lab-topete-dot-ping'), 'pulso na bolinha de pronto');
+assert(topete.includes('animate-patio-lab-topete-dot-core'), 'núcleo pulsante da bolinha');
+const css = fs.readFileSync(path.join(root, 'index.css'), 'utf8');
+assert(css.includes('patio-lab-topete-dot-ping'), 'CSS do pulso da bolinha');
+assert(css.includes('patio-lab-topete-dot-core'), 'CSS do núcleo da bolinha');
 assert(topete.includes('AGUARDANDO_AVALIACAO'), 'esconde bolinha em aguardando avaliação');
 assert(topete.includes('PRONTO_PRA_RETIRADA'), 'pulsa em pronto pra retirada');
 assert(topete.includes('w-full') && topete.includes('self-stretch'), 'segue largura do card');

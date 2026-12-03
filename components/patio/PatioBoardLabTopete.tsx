@@ -72,7 +72,7 @@ export const PatioBoardLabTopete: React.FC<PatioBoardLabTopeteProps> = ({
     ? getStageConfig(stage, 'module')?.name ?? stage
     : null;
   const dotBg = showDot ? patioBoardLabTopeteDotBgClass(stage) : '';
-  const dotSize = compact ? 'h-2 w-2' : 'h-2.5 w-2.5 sm:h-2.5 sm:w-2.5';
+  const dotSize = compact ? 'h-2.5 w-2.5' : 'h-3 w-3';
 
   return (
     <div
@@ -108,17 +108,25 @@ export const PatioBoardLabTopete: React.FC<PatioBoardLabTopeteProps> = ({
       </span>
       {showDot ? (
         <span
-          className="pointer-events-none absolute right-2.5 top-1/2 z-[3] -translate-y-1/2"
+          className="pointer-events-none absolute right-2 top-1/2 z-[3] -translate-y-1/2"
           aria-hidden
         >
-          <span className={`relative flex ${dotSize}`}>
+          <span className={`relative flex items-center justify-center ${dotSize}`}>
             {pulse ? (
-              <span
-                className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${dotBg}`}
-              />
+              <>
+                <span
+                  className={`absolute inline-flex h-full w-full rounded-full animate-patio-lab-topete-dot-ping ${dotBg}`}
+                />
+                <span
+                  className={`absolute inline-flex h-full w-full rounded-full animate-patio-lab-topete-dot-ping ${dotBg}`}
+                  style={{ animationDelay: '0.52s' }}
+                />
+              </>
             ) : null}
             <span
-              className={`relative inline-flex ${dotSize} rounded-full ring-1 ring-white/70 ${dotBg}`}
+              className={`relative inline-flex ${dotSize} rounded-full ring-2 ring-white/80 ${
+                pulse ? 'animate-patio-lab-topete-dot-core shadow-[0_0_10px_rgba(74,222,128,0.85)]' : ''
+              } ${dotBg}`}
             />
           </span>
         </span>
