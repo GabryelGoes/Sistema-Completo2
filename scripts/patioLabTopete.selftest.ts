@@ -22,7 +22,7 @@ assert(
 );
 assert(topete.includes('Laboratório'), 'texto Laboratório');
 assert(topete.includes('bg-violet-600'), 'cor chapada');
-assert(topete.includes('h-7') && topete.includes('h-8 sm:h-9'), 'topete mais baixo');
+assert(topete.includes('h-6') && topete.includes('h-7 sm:h-8'), 'topete mais baixo');
 assert(topete.includes('w-full') && topete.includes('self-stretch'), 'segue largura do card');
 assert(!topete.includes('bg-gradient'), 'sem gradiente');
 assert(!/shadow-/.test(topete), 'sem sombra');
