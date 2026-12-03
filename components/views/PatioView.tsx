@@ -8462,10 +8462,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
             : originTint === 'green' || originTint === 'amber'
               ? originTint
               : null;
+          /** Com topete: sem borda (o topete é a aresta superior do card). */
           const cardRingClass = showLabTopete
             ? originReady
               ? 'border-2 border-green-500/75 dark:border-green-400/70'
-              : 'border-2 border-violet-500/75 dark:border-violet-400/70'
+              : 'border-0'
             : originTint === 'green'
               ? 'border-2 border-green-500/75 dark:border-green-400/70'
               : originTint === 'violet'
@@ -8473,17 +8474,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 : originTint === 'amber'
                   ? 'border-2 border-amber-500/75 dark:border-amber-400/70'
                   : 'border-0';
+          /** Shell do card: com topete o padding lateral sai (topete full-bleed). */
           const cardPadClass = showLabTopete
-            ? boardPanoramic
-              ? `gap-[calc(0.35rem*1.6146)] ${cardRadiusClass} px-3 pb-[calc(0.55rem*1.6146)] pt-0 sm:px-3.5 sm:pb-[calc(0.6rem*1.6146)]`
-              : `gap-2 ${cardRadiusClass} px-4 pb-3 pt-0 sm:px-5 sm:pb-3.5`
+            ? `gap-0 p-0 ${cardRadiusClass}`
             : boardPanoramic
               ? `gap-[calc(0.625rem*1.6146)] ${cardRadiusClass} px-3 py-[calc(0.75rem*1.6146)] sm:px-3.5 sm:py-[calc(0.875rem*1.6146)]`
               : `gap-3 ${cardRadiusClass} p-4 sm:p-5`;
-          const contentGapClass = showLabTopete
+          /** Corpo abaixo do topete — herda o padding/gaps do card. */
+          const contentBodyClass = showLabTopete
             ? boardPanoramic
-              ? 'gap-[calc(0.32rem*1.6146)]'
-              : 'gap-1.5'
+              ? 'gap-[calc(0.32rem*1.6146)] px-3 pb-[calc(0.55rem*1.6146)] pt-[calc(0.5rem*1.6146)] sm:px-3.5 sm:pb-[calc(0.6rem*1.6146)]'
+              : 'gap-1.5 px-4 pb-3 pt-2.5 sm:px-5 sm:pb-3.5 sm:pt-3'
             : boardPanoramic
               ? 'gap-[calc(0.5rem*1.6146)]'
               : 'gap-2.5';
@@ -8590,8 +8591,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     className={`absolute right-2.5 z-20 inline-flex min-h-[1.35rem] min-w-[1.35rem] items-center justify-center rounded-full bg-[#FF3B30] px-1.5 text-[10px] font-bold tabular-nums leading-none text-white shadow-[0_4px_12px_rgba(255,59,48,0.45)] ring-2 ring-white dark:ring-zinc-900 ${
                       showLabTopete
                         ? boardPanoramic
-                          ? 'top-[1.55rem]'
-                          : 'top-[1.75rem] sm:top-8'
+                          ? 'top-10'
+                          : 'top-12 sm:top-[3.25rem]'
                         : 'top-2.5'
                     }`}
                     title={
@@ -8628,9 +8629,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 </div>
               ) : null}
 
-              {/* Conteúdo interativo */}
+              {/* Conteúdo interativo (padding aqui quando há topete full-bleed) */}
               <div
-                className={`relative z-10 flex min-h-0 w-full flex-col ${contentGapClass}`}
+                className={`relative z-10 flex min-h-0 w-full flex-col ${contentBodyClass}`}
                 style={
                   isDesktopLandscape
                     ? ({

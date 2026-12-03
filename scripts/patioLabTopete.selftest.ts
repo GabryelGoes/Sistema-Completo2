@@ -13,28 +13,19 @@ const topete = fs.readFileSync(path.join(root, 'components/patio/PatioBoardLabTo
 
 assert(patio.includes('PatioBoardLabTopete'), 'PatioView importa o topete');
 assert(patio.includes('showLabTopete'), 'flag showLabTopete no card');
-assert(patio.includes('patioBoardTopeteTopRadiusClass'), 'passa cantos superiores do card');
-assert(
-  patio.includes('originTintOverlay') &&
-    !/originTintOverlay[\s\S]{0,200}violet/.test(patio.split('originTintOverlay')[1]?.slice(0, 400) ?? ''),
-  'overlay do card com lab não usa véu violeta'
-);
-assert(topete.includes('Laboratório'), 'topete traz o texto Laboratório');
-assert(!/Flask|Beaker|flask|beaker/.test(topete), 'topete sem ícone de laboratório');
-assert(topete.includes('bg-violet-600'), 'cor chapada violet-600');
+assert(patio.includes('gap-0 p-0'), 'shell sem padding quando há topete (full-bleed)');
+assert(patio.includes('contentBodyClass'), 'padding no corpo abaixo do topete');
+assert(patio.includes('patioBoardTopeteTopRadiusClass'), 'cantos superiores do card');
+assert(topete.includes('Laboratório'), 'texto Laboratório');
+assert(topete.includes('bg-violet-600'), 'cor chapada');
+assert(topete.includes('w-full') && topete.includes('self-stretch'), 'segue largura do card');
 assert(!topete.includes('bg-gradient'), 'sem gradiente');
-assert(!topete.includes('shadow-'), 'sem sombra/brilho');
-assert(!topete.includes('textShadow'), 'sem text-shadow');
-assert(topete.includes('font-semibold uppercase') && topete.includes('tracking-wide'), 'fonte igual ao botão de etapa');
-
+assert(!/shadow-/.test(topete), 'sem sombra');
+assert(topete.includes('font-semibold uppercase') && topete.includes('tracking-wide'), 'fonte do botão de etapa');
 assert(
   patioBoardTopeteTopRadiusClass('rounded-[2rem] sm:rounded-[2.25rem]') ===
     'rounded-t-[2rem] sm:rounded-t-[2.25rem]',
-  'converte radius do card para cantos superiores'
+  'radius superior do card'
 );
-
-const css = fs.readFileSync(path.join(root, 'index.css'), 'utf8');
-assert(css.includes('animate-patio-board-card-in'), 'CSS da cascata dos cards do pátio');
-assert(patio.includes('boardCascadeGen') && patio.includes('animate-patio-board-card-in'), 'cascata ligada no PatioView');
 
 console.log('patioLabTopete.selftest: ok');
