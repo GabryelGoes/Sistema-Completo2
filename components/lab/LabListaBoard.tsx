@@ -607,12 +607,25 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                     e.preventDefault();
                     onOpenCard(card);
                   }}
-                  className={`flex min-w-0 items-stretch gap-2.5 rounded-[1.15rem] border border-zinc-200/80 bg-white px-2.5 py-2.5 shadow-[0_8px_22px_-16px_rgba(0,0,0,0.35)] transition-colors hover:bg-zinc-50 active:bg-zinc-100/80 dark:border-white/[0.1] dark:bg-[#1c1c1e] dark:shadow-none dark:hover:bg-[#232326] dark:active:bg-[#2a2a2e] sm:gap-3 sm:px-3 ${
-                    m.isNewEntry ? 'ring-1 ring-[#FF3B30]/30 dark:ring-[#FF453A]/35' : ''
-                  }`}
+                  className={`flex min-w-0 gap-2.5 rounded-[1.15rem] border border-zinc-200/80 bg-white px-2.5 py-2.5 shadow-[0_8px_22px_-16px_rgba(0,0,0,0.35)] transition-colors hover:bg-zinc-50 active:bg-zinc-100/80 dark:border-white/[0.1] dark:bg-[#1c1c1e] dark:shadow-none dark:hover:bg-[#232326] dark:active:bg-[#2a2a2e] ${
+                    isSmartphone
+                      ? 'flex-col'
+                      : 'items-stretch gap-3 px-3'
+                  } ${m.isNewEntry ? 'ring-1 ring-[#FF3B30]/30 dark:ring-[#FF453A]/35' : ''}`}
                 >
-                  {/* Miniatura + NOVO + Comp. */}
-                  <div className="relative h-[4.75rem] w-[4.75rem] shrink-0 self-center sm:h-[5.25rem] sm:w-[5.25rem]">
+                  {/* Miniatura + NOVO + Comp. — no phone fica na mesma fileira do texto */}
+                  <div
+                    className={`flex min-w-0 gap-2.5 ${
+                      isSmartphone ? 'items-start' : 'contents'
+                    }`}
+                  >
+                  <div
+                    className={`relative shrink-0 ${
+                      isSmartphone
+                        ? 'h-[4.5rem] w-[4.5rem]'
+                        : 'h-[5.25rem] w-[5.25rem] self-center'
+                    }`}
+                  >
                     <div className="flex h-full w-full overflow-hidden rounded-[0.85rem] border border-zinc-200/90 bg-white dark:border-white/[0.12] dark:bg-white">
                       {m.photoUrl ? (
                         <img src={m.photoUrl} alt="" className="h-full w-full object-cover" />
@@ -638,7 +651,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                   </div>
 
                   {/* Título / cliente / veículo */}
-                  <div className="min-w-0 flex-1 self-center py-0.5">
+                  <div className={`min-w-0 flex-1 py-0.5 ${isSmartphone ? '' : 'self-center'}`}>
                     <div className="truncate text-[15px] font-bold leading-tight tracking-[-0.02em] text-zinc-900 dark:text-white sm:text-[16px]">
                       {m.partLabel}
                     </div>
@@ -654,11 +667,16 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       <span className="min-w-0 truncate">{m.vehicle}</span>
                     </div>
                   </div>
+                  </div>
 
                   {/* Origem + local + etapa */}
                   <div
                     data-no-row-open
-                    className="flex w-[13.75rem] shrink-0 flex-col justify-center gap-1.5 self-stretch sm:w-[15.25rem]"
+                    className={`flex flex-col justify-center gap-1.5 ${
+                      isSmartphone
+                        ? 'w-full'
+                        : 'w-[15.25rem] shrink-0 self-stretch'
+                    }`}
                   >
                     <div className="flex min-w-0 items-center gap-1.5">
                       {m.fromPatio ? (
