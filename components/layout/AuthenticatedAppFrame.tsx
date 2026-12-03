@@ -1,13 +1,19 @@
-import React from 'react';
-import { Settings } from 'lucide-react';
+import React, { useEffect, useMemo } from 'react';
 import type { TabId } from '../TabBar';
 import { OverlayPageNavBar } from '../ui/OverlayPageNavBar';
 import { DesktopShellProvider } from '../ui/DesktopShellContext';
 import { DesktopAppShell } from './DesktopAppShell';
+import { ModuleTopbar } from './ModuleTopbar';
 import type { NotificationCenterProps } from '../NotificationCenter';
 import type { DesktopSidebarAccess, DesktopSidebarActionId } from '../../utils/desktopShellNav';
+import {
+  DESKTOP_NAV_ITEMS,
+  desktopNavLabel,
+  filterDesktopNav,
+} from '../../utils/desktopShellNav';
 import type { DesktopShellSidebarModuleId } from '../../utils/desktopShellOverlayModules';
 import type { DesktopShellOverlayTopbar } from '../../utils/desktopShellOverlayModules';
+import { moduleAccentColor, moduleTopbarTextTone } from '../../utils/appAppearance';
 
 export type AuthenticatedAppFrameProps = {
   isDesktopShell: boolean;
@@ -104,29 +110,95 @@ export function AuthenticatedAppFrame({
   }
 
   return (
-    <div
-      className="h-full min-h-0 flex flex-col bg-light-page dark:bg-black relative overflow-hidden font-sans text-zinc-900 dark:text-white transition-colors duration-300"
+    <TouchModuleFrame
+      currentTab={currentTab}
+      onBackFromOverlay={onBackFromOverlay}
+      overlayBackLabel={overlayBackLabel}
+      allowedTabs={allowedTabs}
+      displayName={displayName}
+      photoUrl={photoUrl}
+      onOpenSettings={onOpenSettings}
+      onOpenProfileEditor={onOpenProfileEditor}
+      onLogout={onLogout}
+      notificationCenter={notificationCenter}
+      rdaHeaderControl={rdaHeaderControl}
+      shellOverlayTopbar={shellOverlayTopbar}
+      topbarCountLabel={topbarCountLabel}
     >
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[min(800px,100vw)] h-[420px] bg-brand-yellow/8 rounded-full pointer-events-none z-0" />
-      <OverlayPageNavBar
-        visible={currentTab !== 'home' && currentTab !== 'patio' && currentTab !== 'laboratorio'}
-        onBack={onBackFromOverlay}
-        label={overlayBackLabel}
+      {children}
+    </TouchModuleFrame>
+  );
+}
+
+function TouchModuleFrame({
+  currentTab,
+  onBackFromOverlay,
+  overlayBackLabel,
+  allowedTabs,
+  displayName,
+  photoUrl,
+  onOpenSettings,
+  onOpenProfileEditor,
+  onLogout,
+  notificationCenter,
+  rdaHeaderControl,
+  shellOverlayTopbar,
+  topbarCountLabel,
+  children,
+}: {
+  currentTab: TabId;
+  onBackFromOverlay: () => void;
+  overlayBackLabel: string;
+  allowedTabs?: TabId[];
+  displayName: string;
+  photoUrl?: string | null;
+  onOpenSettings?: () => void;
+  onOpenProfileEditor?: () => void;
+  onLogout?: () => void;
+  notificationCenter?: Omit<NotificationCenterProps, 'placement'>;
+  rdaHeaderControl?: React.ReactNode;
+  shellOverlayTopbar?: DesktopShellOverlayTopbar | null;
+  topbarCountLabel?: string;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.touchModuleTopbar = 'true';
+    return () => {
+      delete document.documentElement.dataset.touchModuleTopbar;
+    };
+  }, []);
+
+  const nav = useMemo(() => filterDesktopNav(DESKTOP_NAV_ITEMS, allowedTabs), [allowedTabs]);
+  const pageTitle = shellOverlayTopbar?.title ?? desktopNavLabel(currentTab, nav);
+  const topbarAccent = shellOverlayTopbar?.accent ?? moduleAccentColor(currentTab);
+  const topbarTone = shellOverlayTopbar?.tone ?? moduleTopbarTextTone(currentTab);
+  const showBack = currentTab !== 'home';
+
+  return (
+    <div
+      className="relative flex h-full min-h-0 flex-col overflow-hidden bg-light-page font-sans text-zinc-900 transition-colors duration-300 dark:bg-black dark:text-white"
+    >
+      <div className="pointer-events-none fixed left-1/2 top-0 z-0 h-[420px] w-[min(800px,100vw)] -translate-x-1/2 rounded-full bg-brand-yellow/8" />
+      {/* OverlayPageNavBar legado desligado: fechar fica na ModuleTopbar. */}
+      <OverlayPageNavBar visible={false} onBack={onBackFromOverlay} label={overlayBackLabel} />
+      <ModuleTopbar
+        variant="touch"
+        title={pageTitle}
+        countLabel={topbarCountLabel}
+        accent={topbarAccent}
+        tone={topbarTone}
+        displayName={displayName}
+        photoUrl={photoUrl}
+        onOpenSettings={onOpenSettings}
+        onOpenProfileEditor={onOpenProfileEditor}
+        onLogout={onLogout}
+        rdaHeaderControl={rdaHeaderControl}
+        notificationCenter={notificationCenter}
+        onBack={showBack ? onBackFromOverlay : undefined}
+        backLabel={overlayBackLabel}
       />
-      {onOpenSettings && currentTab !== 'home' ? (
-        <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-start justify-end px-3 pt-[max(0.65rem,env(safe-area-inset-top))] sm:px-4">
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200/75 bg-white/85 text-zinc-700 shadow-[0_4px_18px_-8px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all hover:bg-white/95 active:scale-[0.97] dark:border-white/[0.12] dark:bg-zinc-900/80 dark:text-zinc-200 dark:hover:bg-zinc-900/90 sm:h-10 sm:w-10"
-            aria-label="Ajustes"
-            title="Ajustes"
-          >
-            <Settings className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.25} />
-          </button>
-        </div>
-      ) : null}
-      <main className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">{children}</main>
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
     </div>
   );
 }

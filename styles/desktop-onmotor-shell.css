@@ -375,7 +375,12 @@ html[data-desktop-shell='true'] .desktop-shell-main {
   flex-direction: column;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar {
+/*
+ * Faixa colorida do módulo — PC (shell) e tablet/mobile (ModuleTopbar).
+ * Classes base `.module-topbar` / `.desktop-shell-topbar` (aliases).
+ */
+.module-topbar,
+.desktop-shell-topbar {
   position: relative;
   flex-shrink: 0;
   display: flex;
@@ -393,7 +398,8 @@ html[data-desktop-shell='true'] .desktop-shell-topbar {
 }
 
 /* Fade na junção topbar ↔ scroll (em vez de divisor duro) */
-html[data-desktop-shell='true'] .desktop-shell-topbar::after {
+.module-topbar::after,
+.desktop-shell-topbar::after {
   content: '';
   position: absolute;
   left: 0;
@@ -404,28 +410,59 @@ html[data-desktop-shell='true'] .desktop-shell-topbar::after {
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.08), transparent);
 }
 
+/* Tablet/mobile: full-bleed nas extremidades + cantos G2 (contínuos) */
+.module-topbar--touch {
+  width: 100%;
+  min-height: calc(2.75rem + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  /*
+   * Extremidades L/R coladas na tela; cantos com curva G2 (continuous/squircle).
+   * Raio maior embaixo para a faixa “descer” suave no conteúdo.
+   */
+  border-radius: 1.15rem 1.15rem 1.45rem 1.45rem;
+  corner-shape: squircle;
+  z-index: 40;
+}
+
+.module-topbar--touch::after {
+  left: 0.4rem;
+  right: 0.4rem;
+  border-radius: 0 0 1.15rem 1.15rem;
+}
+
+.module-topbar-back {
+  flex-shrink: 0;
+}
+
 /* Fundos claros (Resumo, Pátio, Orçamentos): texto escuro */
-html[data-desktop-shell='true'] .desktop-shell-topbar[data-accent-tone='dark'] {
+.module-topbar[data-accent-tone='dark'],
+.desktop-shell-topbar[data-accent-tone='dark'] {
   color: #18181b;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar[data-accent-tone='dark'] .desktop-shell-topbar-title {
+.module-topbar[data-accent-tone='dark'] .desktop-shell-topbar-title,
+.desktop-shell-topbar[data-accent-tone='dark'] .desktop-shell-topbar-title {
   color: #18181b;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar[data-accent-tone='dark'] .desktop-shell-topbar-actions > span {
+.module-topbar[data-accent-tone='dark'] .desktop-shell-topbar-actions > span,
+.desktop-shell-topbar[data-accent-tone='dark'] .desktop-shell-topbar-actions > span {
   color: rgba(24, 24, 27, 0.78);
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar[data-accent-tone='dark'] .desktop-shell-topbar-btn {
+.module-topbar[data-accent-tone='dark'] .desktop-shell-topbar-btn,
+.desktop-shell-topbar[data-accent-tone='dark'] .desktop-shell-topbar-btn {
   color: #18181b;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar[data-accent-tone='dark'] .desktop-shell-topbar-btn:hover {
+.module-topbar[data-accent-tone='dark'] .desktop-shell-topbar-btn:hover,
+.desktop-shell-topbar[data-accent-tone='dark'] .desktop-shell-topbar-btn:hover {
   background: rgba(0, 0, 0, 0.08);
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar-title {
+.desktop-shell-topbar-title {
   display: flex;
   flex: 1;
   align-items: center;
@@ -442,14 +479,14 @@ html[data-desktop-shell='true'] .desktop-shell-topbar-title {
   overflow: hidden;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar-title-text {
+.desktop-shell-topbar-title-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar-count {
+.desktop-shell-topbar-count {
   flex-shrink: 0;
   padding: 0.2rem 0.55rem;
   border-radius: 9999px;
@@ -463,7 +500,7 @@ html[data-desktop-shell='true'] .desktop-shell-topbar-count {
   white-space: nowrap;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar-actions {
+.desktop-shell-topbar-actions {
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -472,7 +509,7 @@ html[data-desktop-shell='true'] .desktop-shell-topbar-actions {
   flex-shrink: 0;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar-btn {
+.desktop-shell-topbar-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -486,12 +523,13 @@ html[data-desktop-shell='true'] .desktop-shell-topbar-btn {
   transition: background 0.12s ease;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-topbar-btn:hover {
+.desktop-shell-topbar-btn:hover {
   background: rgba(255, 255, 255, 0.18);
 }
 
-/* Oculta cabeçalhos duplicados das páginas (título + ícone) */
-html[data-desktop-shell='true'] .app-view-page-chrome {
+/* Oculta cabeçalhos duplicados das páginas (título + ícone) — PC e touch */
+html[data-desktop-shell='true'] .app-view-page-chrome,
+html[data-touch-module-topbar='true'] .app-view-page-chrome {
   display: none !important;
 }
 

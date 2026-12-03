@@ -8117,128 +8117,64 @@ export const PatioView: React.FC<PatioViewProps> = ({
             </div>
             )
           ) : (
-            <div className={`flex w-full flex-col ${patioHeaderActionsCentered ? 'gap-3.5' : 'gap-3.5 sm:gap-4'}`}>
-              <div
-                className={`app-view-page-chrome flex min-w-0 items-center gap-3 sm:gap-3.5 ${
-                  onClosePage ? '' : 'pl-[3.25rem] sm:pl-14'
-                }`}
+            /* Tablet/mobile: título/contagem/RDA/notificações/foto ficam na ModuleTopbar do frame. */
+            <div
+              className={`flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:gap-2.5 ${
+                patioHeaderActionsCentered || viewportWidth >= 768 ? 'justify-center' : ''
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setReminderSaveError(null);
+                  setIsRemindersOpen(true);
+                }}
+                className={`${patioCompactActionBtn} shrink-0`}
               >
-                {onClosePage ? (
-                  <button
-                    type="button"
-                    onClick={onClosePage}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-0 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 active:scale-[0.97] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 sm:h-10 sm:w-10"
-                    aria-label="Fechar"
-                    title="Fechar"
-                  >
-                    <X className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.25} />
-                  </button>
-                ) : null}
-                <IosAccentIconSquircle variant="page" strokeWidth={2.2}>
-                  <img
-                    src={isModuleMode ? '/icons/laboratorio-ios.png' : '/icons/patio-ios.png'}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                </IosAccentIconSquircle>
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 flex-nowrap items-center gap-x-2.5">
-                    <h1 className="shrink-0 text-[24px] font-semibold leading-none tracking-tight text-zinc-900 dark:text-white sm:text-[28px]">
-                      {isModuleMode ? 'Laboratório' : 'Pátio'}
-                    </h1>
-                    {patioHeaderActionsCentered || viewportWidth >= 768 ? (
-                      patioTabletCountChip
-                    ) : (
-                      <p
-                        className="min-w-0 truncate text-[13px] font-medium leading-none tabular-nums text-zinc-500 dark:text-zinc-400 sm:text-[14px]"
-                        aria-live="polite"
-                      >
-                        {activeBoardCount} {activeBoardCountUnit} {activeBoardCountContext}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Lembretes, Histórico, Criar OS, ⋯ e Notificações — tablet/mobile (sem modos do leitor QR) */}
-              <div
-                className={`flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:gap-2.5 ${
-                  patioHeaderActionsCentered || viewportWidth >= 768 ? 'justify-center' : ''
-                }`}
+                {remindersBadgeCount > 0 && (
+                  <span className="pointer-events-none absolute -right-1 -top-1 inline-flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold leading-none text-white dark:border-zinc-900">
+                    {remindersBadgeCount > 99 ? '99+' : remindersBadgeCount}
+                  </span>
+                )}
+                <ReminderIcon className="h-4 w-4 text-[#007AFF]" strokeWidth={2} />
+                <span>Lembretes</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsHistoryOpen(true)}
+                className={`${patioCompactActionBtn} shrink-0`}
+                title={
+                  isModuleMode
+                    ? 'Consultar histórico de módulos arquivados'
+                    : 'Consultar histórico de veículos arquivados'
+                }
               >
+                <History className="h-4 w-4 text-[#007AFF]" strokeWidth={2} />
+                <span>Histórico</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onCreateRegistration?.(isModuleMode ? 'module' : 'vehicle')
+                }
+                className={`${patioCompactCreateBtn} shrink-0`}
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.75} aria-hidden />
+                <span>Criar OS</span>
+              </button>
+              <div className="shrink-0">
                 <button
                   type="button"
-                  onClick={() => {
-                    setReminderSaveError(null);
-                    setIsRemindersOpen(true);
-                  }}
-                  className={`${patioCompactActionBtn} shrink-0`}
+                  ref={patioHeaderToolsTriggerRef}
+                  onClick={() => setIsPatioHeaderToolsOpen((o) => !o)}
+                  aria-expanded={isPatioHeaderToolsOpen}
+                  aria-haspopup="menu"
+                  aria-label="Mais opções"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-white text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-[#007AFF] active:scale-95 dark:border-white/[0.1] dark:bg-zinc-900/75 dark:text-zinc-300"
                 >
-                  {remindersBadgeCount > 0 && (
-                    <span className="pointer-events-none absolute -right-1 -top-1 inline-flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold leading-none text-white dark:border-zinc-900">
-                      {remindersBadgeCount > 99 ? '99+' : remindersBadgeCount}
-                    </span>
-                  )}
-                  <ReminderIcon className="h-4 w-4 text-[#007AFF]" strokeWidth={2} />
-                  <span>Lembretes</span>
+                  <MoreHorizontal className="h-5 w-5" strokeWidth={2.2} aria-hidden />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setIsHistoryOpen(true)}
-                  className={`${patioCompactActionBtn} shrink-0`}
-                  title={
-                    isModuleMode
-                      ? 'Consultar histórico de módulos arquivados'
-                      : 'Consultar histórico de veículos arquivados'
-                  }
-                >
-                  <History className="h-4 w-4 text-[#007AFF]" strokeWidth={2} />
-                  <span>Histórico</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onCreateRegistration?.(isModuleMode ? 'module' : 'vehicle')
-                  }
-                  className={`${patioCompactCreateBtn} shrink-0`}
-                >
-                  <Plus className="h-4 w-4" strokeWidth={2.75} aria-hidden />
-                  <span>Criar OS</span>
-                </button>
-                <div className="shrink-0">
-                  <button
-                    type="button"
-                    ref={patioHeaderToolsTriggerRef}
-                    onClick={() => setIsPatioHeaderToolsOpen((o) => !o)}
-                    aria-expanded={isPatioHeaderToolsOpen}
-                    aria-haspopup="menu"
-                    aria-label="Mais opções"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-white text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-[#007AFF] active:scale-95 dark:border-white/[0.1] dark:bg-zinc-900/75 dark:text-zinc-300"
-                  >
-                    <MoreHorizontal className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-                  </button>
-                  {patioHeaderToolsMenu}
-                </div>
-                {isAppTabActive && rdaHeaderControl ? (
-                  <div className="flex shrink-0 items-center">{rdaHeaderControl}</div>
-                ) : null}
-                {isAppTabActive ? (
-                  <div className="flex shrink-0 items-center [&_button]:!h-10 [&_button]:!w-10 [&_button]:!rounded-lg [&_button]:!shadow-[0_2px_10px_-3px_rgba(0,0,0,0.1)]">
-                    <NotificationCenter
-                      theme="light"
-                      forTechnician={actorOptions?.actor === 'technician'}
-                      technicianSlug={
-                        actorOptions?.actor === 'technician'
-                          ? actorOptions?.actorTechnicianSlug
-                          : undefined
-                      }
-                      sessionIdentity={notificationSessionIdentity}
-                      onBudgetBannerNotification={onBudgetBannerNotification}
-                      onNotificationClick={onNotificationClick}
-                      onNewCommentNotification={onNewCommentNotification}
-                    />
-                  </div>
-                ) : null}
+                {patioHeaderToolsMenu}
               </div>
             </div>
           )}

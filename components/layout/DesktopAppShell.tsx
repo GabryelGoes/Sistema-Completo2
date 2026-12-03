@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Moon, Settings, Sun } from 'lucide-react';
-import { NotificationCenter, type NotificationCenterProps } from '../NotificationCenter';
-import { DesktopShellAccountMenu } from './DesktopShellAccountMenu';
+import { ChevronLeft, ChevronRight, Moon, Sun } from 'lucide-react';
+import type { NotificationCenterProps } from '../NotificationCenter';
+import { ModuleTopbar } from './ModuleTopbar';
 import type { TabId } from '../TabBar';
 import { moduleAccentColor, moduleTopbarTextTone } from '../../utils/appAppearance';
 import {
@@ -148,7 +148,6 @@ export function DesktopAppShell({
   const pageTitle = shellOverlayTopbar?.title ?? desktopNavLabel(currentTab, nav);
   const topbarAccent = shellOverlayTopbar?.accent ?? moduleAccentColor(currentTab);
   const topbarTone = shellOverlayTopbar?.tone ?? moduleTopbarTextTone(currentTab);
-  const topbarStyle = { '--desktop-topbar-accent': topbarAccent } as React.CSSProperties;
 
   return (
     <div className="desktop-shell-root font-sans">
@@ -289,47 +288,20 @@ export function DesktopAppShell({
       </aside>
 
       <div className="desktop-shell-main">
-        <header
-          className="desktop-shell-topbar"
-          style={topbarStyle}
-          data-accent-tone={topbarTone}
-          aria-label="Página atual"
-        >
-          <h1 className="desktop-shell-topbar-title">
-            <span className="desktop-shell-topbar-title-text">{pageTitle}</span>
-            {topbarCountLabel ? (
-              <span className="desktop-shell-topbar-count" aria-label={topbarCountLabel}>
-                {topbarCountLabel}
-              </span>
-            ) : null}
-          </h1>
-          <div className="desktop-shell-topbar-actions">
-            <span className="hidden max-w-[10rem] truncate text-[11px] font-medium text-white/85 xl:inline">
-              {displayName}
-            </span>
-            {onOpenSettings ? (
-              <button
-                type="button"
-                className="desktop-shell-topbar-btn"
-                onClick={onOpenSettings}
-                aria-label="Ajustes"
-                title="Ajustes"
-              >
-                <Settings className="h-4 w-4" strokeWidth={2} />
-              </button>
-            ) : null}
-            {rdaHeaderControl}
-            {notificationCenter ? (
-              <NotificationCenter placement="desktopTopbar" {...notificationCenter} />
-            ) : null}
-            <DesktopShellAccountMenu
-              displayName={displayName}
-              photoUrl={photoUrl}
-              onOpenProfileEditor={onOpenProfileEditor}
-              onLogout={onLogout}
-            />
-          </div>
-        </header>
+        <ModuleTopbar
+          variant="desktop"
+          title={pageTitle}
+          countLabel={topbarCountLabel}
+          accent={topbarAccent}
+          tone={topbarTone}
+          displayName={displayName}
+          photoUrl={photoUrl}
+          onOpenSettings={onOpenSettings}
+          onOpenProfileEditor={onOpenProfileEditor}
+          onLogout={onLogout}
+          rdaHeaderControl={rdaHeaderControl}
+          notificationCenter={notificationCenter}
+        />
 
         <div className="desktop-shell-content custom-scrollbar">
           <div className="desktop-shell-content-inner">{children}</div>
