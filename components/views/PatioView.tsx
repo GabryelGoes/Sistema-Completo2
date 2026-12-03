@@ -1610,6 +1610,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const requiresExplicitCommentReadEffective = requiresExplicitCommentRead === true;
   const [lists, setLists] = useState<TrelloList[]>([]);
   const [cards, setCards] = useState<TrelloCard[]>([]);
+  /**
+   * Cascata de entrada dos cards ao abrir a página do Pátio/Lab.
+   * `boardCascadeGen` > 0 aplica a animação; incrementa a cada visita com cards prontos.
+   */
+  const [boardCascadeGen, setBoardCascadeGen] = useState(0);
+  const boardCascadePlayedRef = useRef(false);
   /** Comentários não lidos por OS — badges no quadro (tempo real via polling). */
   const [commentUnreadByOrderId, setCommentUnreadByOrderId] = useState<Record<string, number>>({});
   const [commentReaderKey, setCommentReaderKey] = useState('');
@@ -1910,6 +1916,18 @@ export const PatioView: React.FC<PatioViewProps> = ({
   isAppTabActiveRef.current = isAppTabActive;
   /** Portais em body só quando a aba está ativa e nenhum overlay da sidebar cobre o conteúdo. */
   const patioPortalsVisible = isAppTabActive && !suppressVehiclePortals;
+
+  /** Dispara cascata uma vez por visita à aba, quando já há cards no quadro. */
+  useEffect(() => {
+    if (!isAppTabActive) {
+      boardCascadePlayedRef.current = false;
+      return;
+    }
+    if (boardCascadePlayedRef.current) return;
+    if (cards.length === 0) return;
+    boardCascadePlayedRef.current = true;
+    setBoardCascadeGen((g) => g + 1);
+  }, [isAppTabActive, cards.length]);
 
   /** Último `{ actions, attachments }` por OS — reaproveita fotos/comentários ao reabrir modal ou histórico. */
   const vehicleCardDetailsCacheRef = useRef<Map<string, { actions: TrelloAction[]; attachments: TrelloAttachment[] }>>(
@@ -8373,11 +8391,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
           ? 'active:scale-[0.99] transition-transform duration-100 ease-out motion-reduce:transition-none motion-reduce:active:scale-100'
           : 'active:scale-[0.99] transition-[transform,box-shadow,background-color] duration-200 ease-out';
 
-        const renderPatioBoardCard = (card: TrelloCard, trelloDrag: boolean) => {
+        const renderPatioBoardCard = (
+          card: TrelloCard,
+          trelloDrag: boolean,
+          cascadeIndex = 0
+        ) => {
           const titleParts = parsePatioCardTitle(card.name);
           const model = firstTwoNames(titleParts.vehicle || card.name);
           const plate = isModuleMode ? '' : (titleParts.plateOrModule || '---');
           const customerName = titleParts.customer || '';
+          const cascadeActive = boardCascadeGen > 0 && isAppTabActive;
+          const cascadeDelayMs = Math.min(Math.max(cascadeIndex, 0), 18) * (isSmartphone ? 28 : 36);
           
           const currentList = lists.find(l => l.id === card.idList);
           const listName = currentList ? currentList.name : 'Desconhecido';
@@ -8492,7 +8516,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
           return (
             <div
-              key={card.id}
+              key={`${card.id}-g${boardCascadeGen}`}
               data-no-drag-scroll
               data-apple-board-card={card.id}
               onPointerDown={
@@ -8509,7 +8533,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     }
                   : undefined
               }
+              style={
+                cascadeActive
+                  ? ({ animationDelay: `${cascadeDelayMs}ms` } as React.CSSProperties)
+                  : undefined
+              }
               className={`h-auto w-full self-start transition-opacity duration-200 ease-out ${
+                cascadeActive ? 'animate-patio-board-card-in' : ''
+              } ${
                 trelloDrag && (trelloDragCardId === card.id || appleBoardDrag.isDraggingCard(card.id))
                   ? 'opacity-50'
                   : ''
@@ -8996,7 +9027,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           </div>
                         </div>
                         <div className="flex min-h-[min(12rem,40vh)] flex-1 flex-col gap-3 p-2.5 portrait:gap-2.5 portrait:p-2 sm:min-h-[14rem] sm:gap-3.5 sm:p-3">
-                          {cardsForStageColumn(stage.id).map((c) => renderPatioBoardCard(c, true))}
+                          {cardsForStageColumn(stage.id).map((c, cardIdx) =>
+                            renderPatioBoardCard(c, true, cardIdx)
+                          )}
                         </div>
                       </div>
                     ))}
@@ -9037,7 +9070,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             </span>
                           </div>
                           <div className="flex flex-1 flex-col gap-3 p-2.5 portrait:gap-2.5 portrait:p-2 sm:gap-3.5 sm:p-3">
-                            {cardsInMechanicCol(col.key).map((c) => renderPatioBoardCard(c, false))}
+                            {cardsInMechanicCol(col.key).map((c, cardIdx) =>
+                              renderPatioBoardCard(c, false, cardIdx)
+                            )}
                           </div>
                         </div>
                       ))}
@@ -9046,7 +9081,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   )
                 : zoomWrap(
                     <div className={gridClassName} style={gridTemplateStyle}>
-                      {sortedCardsList.map((c) => renderPatioBoardCard(c, false))}
+                      {sortedCardsList.map((c, cardIdx) =>
+                        renderPatioBoardCard(c, false, cardIdx)
+                      )}
                     </div>
                   )}
           </div>
