@@ -288,6 +288,10 @@ import {
   patioBoardTopeteTopRadiusClass,
   pickPatioBoardLabTopeteStageStatus,
 } from '../patio/PatioBoardLabTopete';
+import {
+  PATIO_WAITING_EVAL_TECH_REQUIRED_MESSAGE,
+  patioRequiresTechnicianToLeaveWaitingEval,
+} from '../../utils/patioWaitingEvalTechnicianGate';
 import { PatioGarantiaTagBadge } from '../patio/PatioGarantiaTagBadge';
 import {
   PatioOsPcLayoutProvider,
@@ -4704,6 +4708,22 @@ export const PatioView: React.FC<PatioViewProps> = ({
   ) => {
     if (!newListId || card.idList === newListId) return;
     // keep ref fresh for pointer-drag drops (hook montado acima)
+
+    if (
+      patioRequiresTechnicianToLeaveWaitingEval({
+        isModuleMode,
+        fromStatus: card.idList,
+        toStatus: newListId,
+        hasTechnician: Boolean(card.members?.[0]?.id),
+      })
+    ) {
+      setCardInTransition(null);
+      alert(PATIO_WAITING_EVAL_TECH_REQUIRED_MESSAGE);
+      if (can('canAssignTechnician')) {
+        setCardForMemberAssignment(card);
+      }
+      return;
+    }
 
     if (
       !options?.skipServiceTechGate &&

@@ -69,6 +69,10 @@ import {
   brazilianPlateIdentityKey,
   normalizeBrazilianPlate,
 } from "./utils/brazilianPlate.js";
+import {
+  PATIO_WAITING_EVAL_TECH_REQUIRED_MESSAGE,
+  patioRequiresTechnicianToLeaveWaitingEval,
+} from "./utils/patioWaitingEvalTechnicianGate.js";
 import { registerRdaIntelligenceRoutes } from "./services/rdaIntelligence/index.js";
 import { registerRdaEvaluationRoutes } from "./services/rdaIntelligence/evaluations/registerRdaEvaluationRoutes.js";
 import { registerRdaWorkSessionRoutes } from "./services/rdaIntelligence/workSessions/registerRdaWorkSessionRoutes.js";
@@ -15775,6 +15779,30 @@ export function createApiApp() {
           return res.status(403).json({
             error: "Sem permissão para esta operação.",
             code: "permission_denied",
+          });
+        }
+      }
+
+      // Pátio (veículo): sair de Aguardando avaliação exige técnico responsável.
+      if (previous && updatePayload.status !== undefined) {
+        const prevStatus = String((previous as { status?: string }).status ?? "");
+        const nextStatus = String(updatePayload.status);
+        const prevOrderType = String((previous as { order_type?: string }).order_type ?? "");
+        const effectiveTech =
+          updatePayload.assigned_technician !== undefined
+            ? updatePayload.assigned_technician
+            : (previous as { assigned_technician?: string | null }).assigned_technician;
+        if (
+          patioRequiresTechnicianToLeaveWaitingEval({
+            orderType: prevOrderType,
+            fromStatus: prevStatus,
+            toStatus: nextStatus,
+            hasTechnician: Boolean(effectiveTech && String(effectiveTech).trim()),
+          })
+        ) {
+          return res.status(400).json({
+            error: PATIO_WAITING_EVAL_TECH_REQUIRED_MESSAGE,
+            code: "technician_required",
           });
         }
       }
