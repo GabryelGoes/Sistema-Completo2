@@ -8286,7 +8286,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
         className={
           isSmartphone && (isBudgetOpen || selectedCard)
             ? 'hidden'
-            : undefined
+            : labListaPinnedHeader
+              ? 'flex h-full min-h-0 flex-1 flex-col'
+              : undefined
         }
         aria-hidden={isSmartphone && !!(isBudgetOpen || selectedCard) ? true : undefined}
       >

@@ -558,11 +558,6 @@ html[data-desktop-shell='true']
   overflow: hidden;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-content [data-lab-lista-scroll] {
-  overflow: auto !important;
-  max-height: none;
-}
-
 /* Cards OnMotor dentro das views */
 html[data-desktop-shell='true'] .desktop-onmotor-card {
   border-top-color: rgb(var(--desktop-shell-accent-rgb) / 1);
@@ -580,8 +575,24 @@ html[data-desktop-shell='true'] .desktop-home-hub-card {
 }
 
 /* Painéis das abas: rolagem só na área de conteúdo do shell */
-html[data-desktop-shell='true'] .desktop-shell-content [class*='overflow-y-auto'].flex-1 {
+html[data-desktop-shell='true']
+  .desktop-shell-content
+  [class*='overflow-y-auto'].flex-1:not([data-lab-lista-scroll]):not(.lab-lista-scroll) {
   overflow: visible !important;
+  max-height: none !important;
+}
+
+/*
+ * Lista do Lab (PC): scroll interno da tabela (cabeçalho fixo).
+ * Especificidade >= regra overflow-y-auto→visible e vem depois.
+ */
+html[data-desktop-shell='true'] .desktop-shell-content [data-lab-lista-scroll].flex-1,
+html[data-desktop-shell='true'] .desktop-shell-content .lab-lista-scroll.flex-1,
+html[data-desktop-shell='true'] .desktop-shell-content [data-lab-lista-scroll],
+html[data-desktop-shell='true'] [data-lab-lista-scroll] {
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  min-height: 0 !important;
   max-height: none !important;
 }
 
