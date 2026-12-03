@@ -487,6 +487,15 @@ const RULES: readonly AuthorizationRule[] = [
     priority: 80,
   }),
   rule({
+    id: "os_purge_archived",
+    family: "service_orders",
+    action: "delete",
+    methods: ["POST"],
+    path: "^/api/service-orders/[^/]+/purge-archived-with-password$",
+    anyOf: ["patio_delete_cards"],
+    priority: 80,
+  }),
+  rule({
     id: "os_bench_move",
     family: "service_orders",
     action: "move",

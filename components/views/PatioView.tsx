@@ -69,6 +69,7 @@ import {
   getSystemUserTechnicians,
   updateCustomer,
   deleteServiceOrderWithPassword,
+  purgeArchivedServiceOrderWithPassword,
   consultPlacaFipe,
   type PlacaFipeLookupResult,
   getChecklistTemplates,
@@ -2725,6 +2726,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
     setBudgetOsPeekOpen(false);
     setIsVehicleEditOpen(false);
     setIsDeleteVehicleOpen(false);
+    setIsPurgeArchivedOsOpen(false);
+    setPurgeArchivedPassword('');
+    setPurgeArchivedError(null);
     setIsDadosFichaExpanded(false);
     setUnarchiveError(null);
     setEntryInspectionOpen(false);
@@ -3387,10 +3391,18 @@ export const PatioView: React.FC<PatioViewProps> = ({
   // Modal editar nome do veículo / placa
   const [isVehicleEditOpen, setIsVehicleEditOpen] = useState(false);
   const [isDeleteVehicleOpen, setIsDeleteVehicleOpen] = useState(false);
+  const [isPurgeArchivedOsOpen, setIsPurgeArchivedOsOpen] = useState(false);
   const [deleteVehiclePassword, setDeleteVehiclePassword] = useState('');
   const [deleteVehiclePasswordReadonly, setDeleteVehiclePasswordReadonly] = useState(true);
   const [deleteVehicleSaving, setDeleteVehicleSaving] = useState(false);
   const [deleteVehicleError, setDeleteVehicleError] = useState<string | null>(null);
+  const [purgeArchivedPassword, setPurgeArchivedPassword] = useState('');
+  const [purgeArchivedPasswordReadonly, setPurgeArchivedPasswordReadonly] = useState(true);
+  const [purgeArchivedSaving, setPurgeArchivedSaving] = useState(false);
+  const [purgeArchivedError, setPurgeArchivedError] = useState<string | null>(null);
+  /** Em OS arquivada o `can()` bloqueia tudo — exclusão permanente usa a permissão bruta. */
+  const canPurgeArchivedOs =
+    patioPermissions === undefined ? true : patioPermissions.canDeleteCards === true;
   const [vehicleEditModel, setVehicleEditModel] = useState('');
   const [vehicleEditPlate, setVehicleEditPlate] = useState('');
   const [savingVehicleEdit, setSavingVehicleEdit] = useState(false);
@@ -3416,12 +3428,29 @@ export const PatioView: React.FC<PatioViewProps> = ({
     setDeleteVehiclePasswordReadonly(true);
   }, [isDeleteVehicleOpen]);
 
+  useEffect(() => {
+    if (!isPurgeArchivedOsOpen) {
+      setPurgeArchivedPasswordReadonly(true);
+      return;
+    }
+    setPurgeArchivedPassword('');
+    setPurgeArchivedPasswordReadonly(true);
+  }, [isPurgeArchivedOsOpen]);
+
   const closeDeleteVehicleModal = useCallback(() => {
     setIsDeleteVehicleOpen(false);
     setDeleteVehiclePassword('');
     setDeleteVehiclePasswordReadonly(true);
     setDeleteVehicleError(null);
   }, []);
+
+  const closePurgeArchivedOsModal = useCallback(() => {
+    if (purgeArchivedSaving) return;
+    setIsPurgeArchivedOsOpen(false);
+    setPurgeArchivedPassword('');
+    setPurgeArchivedPasswordReadonly(true);
+    setPurgeArchivedError(null);
+  }, [purgeArchivedSaving]);
 
   const closePatioPlateSearchModal = useCallback(() => {
     setIsPatioPlateSearchModalOpen(false);
@@ -4958,6 +4987,27 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setDeleteVehicleError(e?.message ?? 'Erro ao excluir.');
     } finally {
       setDeleteVehicleSaving(false);
+    }
+  };
+
+  const handleConfirmPurgeArchivedOs = async () => {
+    if (!selectedCard || !viewingArchivedOs || !purgeArchivedPassword.trim()) return;
+    setPurgeArchivedError(null);
+    setPurgeArchivedSaving(true);
+    const purgedId = selectedCard.id;
+    try {
+      await purgeArchivedServiceOrderWithPassword(purgedId, purgeArchivedPassword.trim());
+      setArchivedCards((prev) => prev.filter((c) => c.id !== purgedId));
+      setRecentArchivedCards((prev) => prev.filter((c) => c.id !== purgedId));
+      setCards((prev) => prev.filter((c) => c.id !== purgedId));
+      setIsPurgeArchivedOsOpen(false);
+      setPurgeArchivedPassword('');
+      setPurgeArchivedPasswordReadonly(true);
+      closePatioPrimaryOverlaysImmediate();
+    } catch (e: unknown) {
+      setPurgeArchivedError(e instanceof Error ? e.message : 'Erro ao excluir permanentemente.');
+    } finally {
+      setPurgeArchivedSaving(false);
     }
   };
 
@@ -9659,7 +9709,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleUnarchive(selectedCard)}
-                  disabled={unarchivingId === selectedCard.id}
+                  disabled={unarchivingId === selectedCard.id || purgeArchivedSaving}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-transform hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 dark:bg-white/15"
                 >
                   {unarchivingId === selectedCard.id ? (
@@ -9672,12 +9722,29 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleUseRegistration(selectedCard)}
-                  disabled={unarchivingId === selectedCard.id}
+                  disabled={unarchivingId === selectedCard.id || purgeArchivedSaving}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-transform hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55"
                 >
                   <Copy className="h-3.5 w-3.5" aria-hidden />
                   Usar cadastro
                 </button>
+                {canPurgeArchivedOs ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPurgeArchivedError(null);
+                      setPurgeArchivedPassword('');
+                      setPurgeArchivedPasswordReadonly(true);
+                      setIsPurgeArchivedOsOpen(true);
+                    }}
+                    disabled={unarchivingId === selectedCard.id || purgeArchivedSaving}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-[12.5px] font-semibold text-red-700 transition-transform hover:bg-red-500/15 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 dark:border-red-400/35 dark:text-red-300 dark:hover:bg-red-500/20"
+                    title="Excluir esta OS arquivada permanentemente do sistema"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                    Excluir permanentemente
+                  </button>
+                ) : null}
               </div>
             </div>
             {unarchiveError ? (
@@ -10353,6 +10420,79 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         >
                           {deleteVehicleSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                           Excluir
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {viewingArchivedOs && canPurgeArchivedOs && isPurgeArchivedOsOpen && (
+                <div
+                  className={patioOsSecModalPcClass(
+                    isPatioPcModal,
+                    `absolute inset-0 z-30 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm patio-os-sec-inline-danger ${isPatioPcModal || patioVehicleVm.mode === 'mobile' || patioVehicleVm.mode === 'tabletPortrait' ? 'rounded-none' : 'rounded-[1.5rem] sm:rounded-[1.625rem]'}`
+                  )}
+                  data-patio-os-sec-role={isPatioPcModal ? 'danger' : undefined}
+                >
+                  <div className={`${vi} patio-os-sec-shell w-full max-w-sm p-6 shadow-xl`}>
+                    <h3 className="patio-os-sec-title mb-2 flex items-center gap-2 text-[17px] font-semibold text-zinc-900 dark:text-white">
+                      <Trash2 className="h-5 w-5 text-red-500" />
+                      Excluir permanentemente
+                    </h3>
+                    <p className="patio-os-sec-subtitle mb-4 text-[14px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      Esta OS arquivada será removida de vez do sistema (orçamentos, fotos, comentários e
+                      histórico vinculados). Não dá para desfazer. Informe a senha do login Gerência.
+                    </p>
+                    <form
+                      className="patio-os-sec-form"
+                      autoComplete="off"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleConfirmPurgeArchivedOs();
+                      }}
+                    >
+                      <input
+                        type="password"
+                        id="patio-os-purge-archived-confirm"
+                        name="patio-os-purge-archived-confirm"
+                        value={purgeArchivedPassword}
+                        onChange={(e) => setPurgeArchivedPassword(e.target.value)}
+                        placeholder="Senha da Gerência"
+                        className={`${vin} mb-3`}
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck={false}
+                        data-lpignore="true"
+                        data-1p-ignore
+                        readOnly={purgeArchivedPasswordReadonly}
+                        onFocus={() => setPurgeArchivedPasswordReadonly(false)}
+                        disabled={purgeArchivedSaving}
+                      />
+                      {purgeArchivedError ? (
+                        <p className="mb-3 text-sm text-red-600 dark:text-red-400">{purgeArchivedError}</p>
+                      ) : null}
+                      <div className="patio-os-sec-footer flex gap-2 !justify-stretch !p-0">
+                        <button
+                          type="button"
+                          onClick={closePurgeArchivedOsModal}
+                          disabled={purgeArchivedSaving}
+                          className="flex-1 rounded-xl border border-zinc-200/90 py-3 text-[15px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:border-white/[0.12] dark:text-zinc-300 dark:hover:bg-white/[0.06]"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={purgeArchivedSaving || !purgeArchivedPassword.trim()}
+                          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-[15px] font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+                        >
+                          {purgeArchivedSaving ? (
+                            <RefreshCw className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                          {purgeArchivedSaving ? 'Excluindo…' : 'Excluir de vez'}
                         </button>
                       </div>
                     </form>

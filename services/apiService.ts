@@ -6507,6 +6507,28 @@ export async function deleteServiceOrderWithAdminPassword(
   return deleteServiceOrderWithPassword(serviceOrderId, adminPassword);
 }
 
+/**
+ * Exclui permanentemente uma OS já arquivada (CANCELLED).
+ * Exige a senha da Gerência (não aceita a senha de “excluir veículos”).
+ */
+export async function purgeArchivedServiceOrderWithPassword(
+  serviceOrderId: string,
+  password: string
+): Promise<void> {
+  const response = await fetch(
+    `${API_BASE}/service-orders/${serviceOrderId}/purge-archived-with-password`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: String(password).trim() }),
+    }
+  );
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error || "Falha ao excluir permanentemente a ordem de serviço.");
+  }
+}
+
 /** --- TV do pátio (playlist) --- */
 export type TvSlideType = "notice" | "image" | "video" | "goal" | "alert";
 
