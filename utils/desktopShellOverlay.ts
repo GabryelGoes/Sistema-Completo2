@@ -10,6 +10,14 @@ export function desktopShellViewportOverlayClass(isDesktopShell: boolean, zClass
     : `fixed inset-0 ${zClass}`;
 }
 
+/**
+ * Overlay de módulo (Estoque / TV / Ajustes) no tablet/mobile:
+ * fica abaixo da ModuleTopbar colorida (full-bleed com curva G2 só embaixo).
+ */
+export function touchModuleOverlayBelowTopbarClass(zClass = 'z-[110]'): string {
+  return `fixed inset-x-0 bottom-0 top-[var(--touch-module-topbar-offset,calc(2.75rem+env(safe-area-inset-top,0px)))] ${zClass}`;
+}
+
 /** Overlay filho (cadastro, visualização) — ancora no painel pai no PC. */
 export function desktopShellNestedOverlayClass(isDesktopShell: boolean, zClass = 'z-[115]'): string {
   return isDesktopShell ? `absolute inset-0 ${zClass}` : `fixed inset-0 ${zClass}`;

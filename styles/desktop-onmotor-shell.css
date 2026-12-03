@@ -410,25 +410,26 @@ html[data-desktop-shell='true'] .desktop-shell-main {
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.08), transparent);
 }
 
-/* Tablet/mobile: full-bleed nas extremidades + cantos G2 (contínuos) */
+/* Altura da faixa touch (overlays Estoque/TV/Ajustes ancoram abaixo dela). */
+html[data-touch-module-topbar='true'] {
+  --touch-module-topbar-offset: calc(2.75rem + env(safe-area-inset-top, 0px));
+}
+
+/* Tablet/mobile: full-bleed L/R; curva G2 só na base da faixa */
 .module-topbar--touch {
   width: 100%;
-  min-height: calc(2.75rem + env(safe-area-inset-top, 0px));
+  min-height: var(--touch-module-topbar-offset, calc(2.75rem + env(safe-area-inset-top, 0px)));
   padding-top: env(safe-area-inset-top, 0px);
   padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
   padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
-  /*
-   * Extremidades L/R coladas na tela; cantos com curva G2 (continuous/squircle).
-   * Raio maior embaixo para a faixa “descer” suave no conteúdo.
-   */
-  border-radius: 1.15rem 1.15rem 1.45rem 1.45rem;
+  border-radius: 0 0 1.45rem 1.45rem;
   corner-shape: squircle;
   z-index: 40;
 }
 
 .module-topbar--touch::after {
-  left: 0.4rem;
-  right: 0.4rem;
+  left: 0.35rem;
+  right: 0.35rem;
   border-radius: 0 0 1.15rem 1.15rem;
 }
 

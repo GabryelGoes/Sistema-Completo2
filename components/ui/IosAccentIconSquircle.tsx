@@ -29,7 +29,7 @@ const IMG_SHELL: Record<IosAccentIconSquircleVariant, string> = {
     'relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-transparent',
   row: 'relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[1.1rem] bg-transparent',
   tile:
-    'relative flex h-[4.75rem] w-[4.75rem] shrink-0 items-center justify-center overflow-hidden rounded-[1.45rem] bg-transparent sm:h-[5.5rem] sm:w-[5.5rem] sm:rounded-[1.55rem]',
+    'relative flex h-[3.85rem] w-[3.85rem] shrink-0 items-center justify-center overflow-hidden rounded-[1.2rem] bg-transparent sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-[1.35rem]',
 };
 
 const GLYPH: Record<IosAccentIconSquircleVariant, string> = {

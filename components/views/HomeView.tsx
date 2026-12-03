@@ -42,7 +42,10 @@ import { homeModuleAllowed, resolveAjustesVisibility } from '../../utils/employe
 import { warmPatioOrLaboratoryBoard } from '../../services/boardWarmup';
 import { useRegisterModalOpen } from '../ui/ModalLayerContext';
 import { useBrowserBackLayer } from '../ui/BackNavigationContext';
-import { desktopShellViewportOverlayClass } from '../../utils/desktopShellOverlay';
+import {
+  desktopShellViewportOverlayClass,
+  touchModuleOverlayBelowTopbarClass,
+} from '../../utils/desktopShellOverlay';
 import { clearHomeHubOpenGuard, openHomeHubSafely } from '../../utils/homeHubOpenGuard';
 import { ModalPortal } from '../ui/ModalPortal';
 import { iosSquircleBackgroundFromHex, SETTINGS_HUB_Z } from '../ui/iosModalStyles';
@@ -1175,111 +1178,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3 pl-1">
-            <div className="flex min-w-0 max-w-[5.5rem] flex-col items-end text-right min-[400px]:max-w-[8rem] sm:max-w-[11rem]">
-              <span className="truncate text-[12px] font-semibold leading-tight text-zinc-900 dark:text-white sm:text-[14px]">
-                {headerDisplayName}
-              </span>
-              <span className="truncate text-[10px] text-zinc-500 dark:text-zinc-400 sm:text-[11px]">
-                {isTechnician
-                  ? 'Técnico'
-                  : isSystemUser
-                    ? perms.full_access
-                      ? 'Acesso completo'
-                      : 'Usuário'
-                    : 'Administrador'}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => openSettingsHubOnly()}
-              aria-label="Ajustes"
-              title="Ajustes"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-200/90 bg-white/90 text-zinc-700 shadow-md ring-1 ring-black/[0.04] transition-transform hover:bg-zinc-50 active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-white/12 dark:bg-zinc-900/80 dark:text-zinc-200 dark:ring-white/10 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 sm:h-12 sm:w-12"
-            >
-              <Settings className="h-[1.15rem] w-[1.15rem]" strokeWidth={2.25} aria-hidden />
-            </button>
-            <button
-              ref={headerProfileTriggerRef}
-              type="button"
-              onClick={handleHeaderProfileClick}
-              aria-label="Menu da conta"
-              aria-expanded={isHeaderProfileMenuOpen}
-              aria-haspopup="menu"
-              className={`relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-zinc-200/90 shadow-md ring-1 ring-black/[0.04] transition-transform hover:opacity-95 active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-white/12 dark:ring-white/10 dark:focus-visible:ring-offset-zinc-950 sm:h-12 sm:w-12 ${
-                headerPhotoUrl || headerAvatarAccentStyle
-                  ? ''
-                  : 'bg-gradient-to-br from-zinc-200 to-zinc-300 dark:from-zinc-600 dark:to-zinc-700'
-              } ${isHeaderProfileMenuOpen ? 'ring-2 ring-[#007AFF]/55' : ''}`}
-              style={headerAvatarAccentStyle}
-            >
-              {headerPhotoUrl ? (
-                <img
-                  src={headerPhotoUrl}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 size-full min-h-0 min-w-0 object-cover object-center"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <span
-                  className={`pointer-events-none relative z-[1] text-[1.1rem] sm:text-[1.2rem] font-semibold drop-shadow-sm ${
-                    headerAvatarAccentStyle ? 'text-white' : 'text-zinc-800 dark:text-white'
-                  }`}
-                >
-                  {headerInitial}
-              </span>
-              )}
-            </button>
-            {isHeaderProfileMenuOpen && typeof document !== 'undefined'
-              ? createPortal(
-                  <div
-                    ref={headerProfileMenuRef}
-                    role="menu"
-                    style={headerProfileMenuStyle}
-                    className="overflow-hidden rounded-2xl border-0 bg-white py-1.5 text-zinc-900 shadow-none backdrop-blur-xl dark:bg-zinc-900 dark:text-zinc-100"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08]"
-                      onClick={openHeaderProfileEditor}
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50 text-zinc-700 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-zinc-200">
-                        <User className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-semibold leading-snug">{headerProfileMenuProfileTitle}</span>
-                        <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                          {headerProfileMenuProfileHint}
-                        </span>
-                      </span>
-                    </button>
-                    {onLogout ? (
-                      <>
-                        <div className="mx-3 my-1 h-px bg-zinc-100 dark:bg-white/[0.08]" />
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-red-50/90 dark:hover:bg-red-500/10"
-                          onClick={handleHeaderLogout}
-                        >
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200/80 bg-red-50 text-red-600 dark:border-red-500/25 dark:bg-red-500/15 dark:text-red-400">
-                            <LogOut className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[14px] font-semibold leading-snug text-red-600 dark:text-red-400">Sair</span>
-                            <span className="mt-0.5 block text-[11px] font-normal leading-snug text-red-500/80 dark:text-red-400/70">
-                              Encerrar sessão neste dispositivo
-                            </span>
-                          </span>
-                        </button>
-                      </>
-                    ) : null}
-                  </div>,
-                  document.body
-                )
-              : null}
-          </div>
         </div>
       </header>
       ) : null}
@@ -1291,17 +1189,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
             : 'relative z-10 flex-1 px-4 sm:px-6 pb-28 max-w-xl lg:max-w-5xl mx-auto w-full touch-pan-y'
         }
       >
-        <section className={desktopShell ? 'pb-6' : 'pt-5 pb-6 lg:pt-6'}>
-              <p className={desktopShell ? 'text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500 mb-2' : iosSectionTitle}>
-                Operação
-              </p>
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <p className={`${iosSectionHint} mb-0`}>
-                  {isQuickEditMode
-                    ? 'Segure e arraste para reorganizar. Toque em 2x para cartão largo.'
-                    : 'Acesso rápido aos módulos do dia a dia'}
+        <section className={desktopShell ? 'pb-6' : 'pt-3 pb-4 lg:pt-4'}>
+              {desktopShell ? (
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500">
+                  Operação
                 </p>
-                {isQuickEditMode ? (
+              ) : null}
+              {isQuickEditMode ? (
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <p className={`${iosSectionHint} mb-0`}>
+                    Segure e arraste para reorganizar. Toque em 2x para cartão largo.
+                  </p>
                   <button
                     type="button"
                     onClick={() => finishQuickEditMode()}
@@ -1309,18 +1207,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   >
                     Concluir
                   </button>
-                ) : null}
-              </div>
+                </div>
+              ) : desktopShell ? (
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <p className={`${iosSectionHint} mb-0`}>
+                    Acesso rápido aos módulos do dia a dia
+                  </p>
+                </div>
+              ) : null}
 
               <div
                 ref={quickAppsGridRef}
-                className={`relative isolate z-0 grid gap-3 ${quickGridColsClass} ${isQuickEditMode ? 'touch-none select-none' : 'touch-pan-y'}`}
+                className={`relative isolate z-0 grid gap-2.5 sm:gap-3 ${quickGridColsClass} ${isQuickEditMode ? 'touch-none select-none' : 'touch-pan-y'}`}
               >
                 {!homeModulesReady ? (
                   Array.from({ length: Math.max(orderedOperationalApps.length, 8) }).map((_, i) => (
                     <div
                       key={`home-tile-skel-${i}`}
-                      className={`${hubCardClass} pointer-events-none flex min-h-[7.5rem] flex-col items-center justify-center gap-3 p-3 opacity-60 sm:min-h-[8.25rem] sm:p-4`}
+                      className={`${hubCardClass} pointer-events-none flex min-h-[6.25rem] flex-col items-center justify-center gap-2 p-2.5 opacity-60 sm:min-h-[7rem] sm:gap-3 sm:p-3`}
                       aria-hidden
                     >
                       <span className="h-14 w-14 animate-pulse rounded-[1.35rem] bg-zinc-200/90 dark:bg-zinc-800/90" />
@@ -1348,7 +1252,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         ['--wiggle-delay' as string]: `${(tileIndex % 7) * 40}ms`,
                       }}
                       {...tilePointerProps}
-                      className={`group relative flex w-full flex-col items-center gap-3 p-3 sm:p-4 text-center select-none will-change-transform ${
+                      className={`group relative flex w-full flex-col items-center gap-2 p-2.5 sm:gap-3 sm:p-3 text-center select-none will-change-transform ${
                         isQuickEditMode ? '' : 'animate-home-tile-in'
                       } ${hubCardClass} border-[#007AFF]/0 hover:border-[#007AFF]/15 dark:hover:border-[#0A84FF]/20 hover:shadow-none transition-[border-color,box-shadow,opacity] duration-300 ${
                         isWide ? 'col-span-2' : ''
@@ -1428,7 +1332,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   }}
                 >
                   <div
-                    className={`group relative flex h-full w-full flex-col items-center gap-3 p-3 sm:p-4 text-center ${hubCardClass} border-[#007AFF]/40 shadow-[0_22px_50px_-18px_rgba(0,0,0,0.45)] scale-[1.05] home-tile-lift`}
+                    className={`group relative flex h-full w-full flex-col items-center gap-2 p-2.5 sm:gap-3 sm:p-3 text-center ${hubCardClass} border-[#007AFF]/40 shadow-[0_22px_50px_-18px_rgba(0,0,0,0.45)] scale-[1.05] home-tile-lift`}
                   >
                     <IosAccentIconSquircle
                       variant="tile"
@@ -1459,28 +1363,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <SettingsHubShell>
           <div
             data-home-hub-overlay=""
-            className={`${desktopShell ? desktopShellViewportOverlayClass(true, SETTINGS_HUB_Z) : `fixed inset-0 ${SETTINGS_HUB_Z}`} flex min-h-0 flex-col overflow-hidden bg-light-page dark:bg-black ${
+            className={`${
+              desktopShell
+                ? desktopShellViewportOverlayClass(true, SETTINGS_HUB_Z)
+                : `${touchModuleOverlayBelowTopbarClass(SETTINGS_HUB_Z)}`
+            } flex min-h-0 flex-col overflow-hidden bg-light-page dark:bg-black ${
               settingsHubPresence.exiting ? 'animate-home-hub-out' : 'animate-home-hub-in'
             }`}
             role="dialog"
             aria-modal="true"
             aria-label="Ajustes"
           >
-            <header className={`shrink-0 border-b border-zinc-200/80 bg-white shadow-[0_1px_0_0_rgba(255,255,255,0.55)_inset] dark:border-white/[0.08] dark:bg-zinc-950 dark:shadow-none ${desktopShell ? 'px-5 py-3' : 'px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]'}`}>
+            {desktopShell ? (
+            <header className="shrink-0 border-b border-zinc-200/80 bg-white px-5 py-3 shadow-[0_1px_0_0_rgba(255,255,255,0.55)_inset] dark:border-white/[0.08] dark:bg-zinc-950 dark:shadow-none">
               <div className="relative w-full">
-                {!desktopShell ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (childModalStackActive) return;
-                      setSettingsHubOpen(false);
-                    }}
-                    className="absolute left-0 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-200/75 bg-white/80 text-zinc-700 shadow-[0_4px_18px_-8px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all hover:bg-white/95 active:scale-[0.97] dark:border-white/[0.12] dark:bg-zinc-900/75 dark:text-zinc-200 dark:hover:bg-zinc-900/90"
-                    aria-label="Voltar"
-                  >
-                    <ArrowLeft className="h-5 w-5" />
-                  </button>
-                ) : (
                   <button
                     type="button"
                     onClick={() => {
@@ -1492,22 +1388,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   >
                     <X className="h-5 w-5" />
                   </button>
-                )}
-                <div className={`mx-auto flex min-h-[2.5rem] max-w-xl flex-col items-center justify-center text-center lg:max-w-5xl ${desktopShell ? 'px-12' : 'px-12'}`}>
+                <div className="mx-auto flex min-h-[2.5rem] max-w-xl flex-col items-center justify-center px-12 text-center lg:max-w-5xl">
                   <div className="mb-0.5 flex h-9 w-9 items-center justify-center overflow-hidden rounded-2xl border border-zinc-300/75 bg-zinc-100 shadow-inner dark:border-white/[0.12] dark:bg-zinc-800/95">
                     <img src="/icons/configuracoes-ios.png" alt="" className="h-full w-full object-cover" />
                   </div>
                   <h1 className="text-[17px] font-semibold tracking-tight text-zinc-900 dark:text-white">
                     Ajustes
                   </h1>
-                  {desktopShell ? (
                     <p className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
                       Conta, segurança, operação e dispositivos
                     </p>
-                  ) : null}
                 </div>
               </div>
             </header>
+            ) : null}
 
             <div
               className={`min-h-0 w-full flex-1 overflow-hidden pb-[max(0.75rem,env(safe-area-inset-bottom))] ${

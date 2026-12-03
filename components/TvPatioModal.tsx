@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
-  X,
   Loader2,
   Trash2,
   Plus,
@@ -48,10 +47,12 @@ import { tvHub } from './tv/tvHubTheme';
 import { useTvLiveBoardRotation } from '../hooks/useTvLiveBoardRotation';
 import { mapServiceOrdersToTvBoard, type TvBoardItem } from '../utils/tvBoardPreview';
 import { ModalPortal } from './ui/ModalPortal';
-import { IosAccentIconSquircle } from './ui/IosAccentIconSquircle';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
 import { SHELL_MODULE_OVERLAY_Z } from './ui/iosModalStyles';
-import { desktopShellViewportOverlayClass } from '../utils/desktopShellOverlay';
+import {
+  desktopShellViewportOverlayClass,
+  touchModuleOverlayBelowTopbarClass,
+} from '../utils/desktopShellOverlay';
 import { isTvImageFile, isTvVideoFile, TV_VIDEO_ACCEPT } from '../utils/tvMediaFile';
 import {
   isLocalVideoMediaUrl,
@@ -1237,9 +1238,11 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   return (
     <ModalPortal manageBackLayer onRequestClose={onClose}>
       <div
-        className={`${desktopShellViewportOverlayClass(isDesktopShell, SHELL_MODULE_OVERLAY_Z)} flex min-h-0 w-full min-w-0 flex-1 flex-col items-stretch justify-stretch overflow-hidden bg-black/45 backdrop-blur-[20px]${
-          isDesktopShell ? '' : ' inset-0 h-[100dvh]'
-        }`}
+        className={`${
+          isDesktopShell
+            ? desktopShellViewportOverlayClass(true, SHELL_MODULE_OVERLAY_Z)
+            : touchModuleOverlayBelowTopbarClass(SHELL_MODULE_OVERLAY_Z)
+        } flex min-h-0 w-full min-w-0 flex-1 flex-col items-stretch justify-stretch overflow-hidden bg-black/45 backdrop-blur-[20px]`}
       >
       {chimeBanner && (
         <div
@@ -1266,7 +1269,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       )}
       <div
         className={`${hub.shellMotion} relative flex min-h-0 flex-1 flex-col overflow-hidden text-zinc-900 dark:text-zinc-100 max-lg:portrait:overflow-y-auto max-lg:portrait:overflow-x-hidden max-lg:landscape:flex-col lg:grid lg:min-h-0 ${
-          isDesktopShell ? 'h-full w-full max-w-none' : 'h-[100dvh] w-screen max-w-none'
+          isDesktopShell ? 'h-full w-full max-w-none' : 'h-full w-full max-w-none'
         } ${
           dataReady
             ? isDesktopShell
@@ -1275,47 +1278,16 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
             : 'lg:grid-cols-1'
         } lg:grid-rows-[auto_minmax(0,1fr)] ${tvPatioShellBg} rounded-none border-0 shadow-none`}
       >
-        {!isDesktopShell ? (
-          <button
-            type="button"
-            onClick={onClose}
-            className={`absolute top-4 right-4 z-20 ${hub.btnGhostIcon}`}
-            aria-label="Fechar"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        ) : null}
+        {/* Título/fechar: ModuleTopbar no tablet/mobile. */}
 
         {/* Cabeçalho: em portrait fica no topo; em telas largas, canto superior esquerdo do grid */}
         <header
           className={`${hub.chrome} shrink-0 px-6 sm:px-8 max-lg:landscape:order-2 lg:col-start-1 lg:row-start-1 lg:pr-12 ${
-            isDesktopShell ? 'pt-4 pb-4' : 'pt-8 pb-6'
+            isDesktopShell ? 'pt-4 pb-4' : 'pt-4 pb-4'
           }`}
         >
-          {!isDesktopShell ? (
-          <div className="mb-1 flex items-center gap-3">
-            <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
-              <img
-                src={tvScope === 'laboratorio' ? '/icons/laboratorio-ios.png' : '/icons/tv-patio-ios.png'}
-                alt={tvScope === 'laboratorio' ? 'TV Laboratório' : 'TV Pátio'}
-                className="h-full w-full object-cover opacity-100 [filter:none] dark:opacity-100 dark:[filter:none]"
-                draggable={false}
-              />
-            </IosAccentIconSquircle>
-            <div>
-              <p className={hub.eyebrow}>Conteúdo na TV</p>
-              <h2 className={`mt-1 ${hub.title}`}>Painéis de TV</h2>
-              <p className={`mt-1 flex items-center gap-1.5 ${hub.meta}`}>
-                <Sparkles className={`w-3.5 h-3.5 ${tvScope === 'laboratorio' ? 'text-violet-500' : 'text-brand-yellow'}`} />
-                {tvScope === 'laboratorio'
-                  ? 'Conteúdo entre as páginas de módulos (Laboratório)'
-                  : 'Conteúdo entre as páginas de veículos (Pátio)'}
-              </p>
-            </div>
-          </div>
-          ) : null}
           <div
-            className={`${hub.segmentTrack} max-w-md ${isDesktopShell ? '' : 'mt-4'}`}
+            className={`${hub.segmentTrack} max-w-md`}
             role="group"
             aria-label="Escopo da TV"
           >
