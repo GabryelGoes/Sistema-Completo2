@@ -283,7 +283,10 @@ import {
   PatioOriginAttachmentsSection,
 } from '../patio/PatioOriginAttachmentsPicker';
 import { PatioBoardOriginIcon } from '../patio/PatioBoardOriginIcon';
-import { PatioBoardLabTopete } from '../patio/PatioBoardLabTopete';
+import {
+  PatioBoardLabTopete,
+  patioBoardTopeteTopRadiusClass,
+} from '../patio/PatioBoardLabTopete';
 import { PatioGarantiaTagBadge } from '../patio/PatioGarantiaTagBadge';
 import {
   PatioOsPcLayoutProvider,
@@ -8573,7 +8576,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   ${cardRingClass}
                 `}
               >
-              {showLabTopete ? <PatioBoardLabTopete compact={boardPanoramic} /> : null}
+              {showLabTopete ? (
+                <PatioBoardLabTopete
+                  compact={boardPanoramic}
+                  topRadiusClass={patioBoardTopeteTopRadiusClass(cardRadiusClass)}
+                />
+              ) : null}
               {(() => {
                 const unread = commentUnreadByOrderId[card.id] ?? 0;
                 if (unread <= 0) return null;
