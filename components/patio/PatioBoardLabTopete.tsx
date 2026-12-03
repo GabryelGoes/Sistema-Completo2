@@ -26,14 +26,14 @@ export const PatioBoardLabTopete: React.FC<PatioBoardLabTopeteProps> = ({
       aria-label="Há peças deste veículo no laboratório"
       title="Há peças deste veículo no laboratório"
       className={`relative z-[2] box-border flex w-full shrink-0 items-center justify-center self-stretch bg-violet-600 ${
-        compact ? 'h-9' : 'h-11 sm:h-12'
+        compact ? 'h-7' : 'h-8 sm:h-9'
       } ${topRadiusClass} ${className}`}
     >
       <span
         className={`min-w-0 max-w-full truncate px-3 text-center font-semibold uppercase leading-none tracking-wide text-white ${
           compact
-            ? 'text-[15px] sm:text-[16px] portrait:text-[12px]'
-            : 'text-[17.6px] sm:text-[18.7px] portrait:text-[12.67px] portrait:sm:text-[13.46px]'
+            ? 'text-[13px] sm:text-[14px] portrait:text-[11px]'
+            : 'text-[15px] sm:text-[16px] portrait:text-[12px] portrait:sm:text-[12.5px]'
         }`}
       >
         Laboratório
