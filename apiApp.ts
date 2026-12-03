@@ -7680,13 +7680,14 @@ export function createApiApp() {
         service_order_id: string;
         description: string;
         technician_id: string | null;
+        budget_id?: string | null;
       };
       let techRows: TechRow[] = [];
       if (orderIds.length > 0) {
         try {
           const { data: tRows, error: tErr } = await supabaseAdmin
             .from("service_order_service_technicians")
-            .select("service_order_id, description, technician_id")
+            .select("service_order_id, description, technician_id, budget_id")
             .eq("workshop_id", WORKSHOP_ID)
             .in("service_order_id", orderIds);
           if (tErr) throw tErr;
@@ -7863,6 +7864,28 @@ export function createApiApp() {
           }
         }
 
+        // Serviços do fechamento (técnicos por serviço), inclusive os digitados
+        // quando não havia orçamento aprovado — entram no histórico de manutenções
+        // mesmo se ainda não estiverem espelhados em um orçamento.
+        for (const t of orderTechs) {
+          const description = String(t.description ?? "").trim();
+          if (!description) continue;
+          const key = normalizeServiceDescription(description);
+          if (!key || seenSvc.has(key)) continue;
+          seenSvc.add(key);
+          const tid = (t.technician_id || "").trim();
+          const closingBudgetId =
+            typeof t.budget_id === "string" && t.budget_id.trim() ? t.budget_id.trim() : null;
+          services.push({
+            description,
+            laborHours: null,
+            technicianName: tid
+              ? techNames[tid] || techByDesc.get(key) || "Técnico"
+              : techByDesc.get(key) ?? null,
+            budgetId: closingBudgetId,
+          });
+        }
+
         const budgetPartsFlat: import("./utils/vehicleMaintenanceParts.js").MaintenanceBudgetPart[] =
           [];
         for (const budget of orderBudgets) {
@@ -7911,8 +7934,8 @@ export function createApiApp() {
       });
 
       /**
-       * Mantém passagens com manutenção (serviços/peças aprovados), finalizadas/arquivadas
-       * com histórico, e a OS atual — sempre unidas pela placa.
+       * Mantém passagens com manutenção (serviços/peças aprovados ou do fechamento),
+       * finalizadas/arquivadas com histórico, e a OS atual — sempre unidas pela placa.
        */
       const meaningfulVisits = visits.filter(
         (v) =>
