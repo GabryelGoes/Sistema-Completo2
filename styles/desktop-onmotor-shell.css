@@ -203,65 +203,125 @@ html[data-desktop-shell='true'] .desktop-shell-sidebar--collapsed .desktop-shell
 }
 
 html[data-desktop-shell='true'] .desktop-shell-sidebar--collapsed .desktop-shell-nav-label,
-html[data-desktop-shell='true'] .desktop-shell-sidebar--collapsed .desktop-shell-support-label,
-html[data-desktop-shell='true'] .desktop-shell-sidebar--collapsed .desktop-shell-theme-toggle-label {
+html[data-desktop-shell='true'] .desktop-shell-sidebar--collapsed .desktop-shell-support-label {
   display: none;
 }
 
+/**
+ * Botão Soft de tema (PC) — quadrado acetinado, ícone sol/lua.
+ * Cores e proporções alinhadas aos demais controles da sidebar.
+ */
 html[data-desktop-shell='true'] .desktop-shell-theme-toggle {
+  --theme-toggle-size: 2.25rem;
+  --theme-toggle-radius: 0.55rem;
+  --theme-toggle-icon: 1.05rem;
+  --theme-toggle-ease: cubic-bezier(0.32, 0.72, 0, 1);
   margin-top: auto;
-  margin-left: 0.65rem;
-  margin-right: 0.65rem;
+  margin-left: 0.85rem;
+  margin-right: 0.85rem;
   margin-bottom: 0.35rem;
-  display: flex;
+  align-self: flex-start;
+  box-sizing: border-box;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.45rem;
-  padding: 0.45rem 0.55rem;
-  border-radius: 0.5rem;
-  border: 1px solid #e8e8e8;
-  background: #f8f8f8;
+  justify-content: center;
+  width: var(--theme-toggle-size);
+  height: var(--theme-toggle-size);
+  padding: 0;
+  border-radius: var(--theme-toggle-radius);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 46%),
+    #e3e3e8;
+  color: #c78b19;
+  cursor: pointer;
+  box-shadow: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 250ms var(--theme-toggle-ease),
+    border-color 250ms var(--theme-toggle-ease),
+    transform 120ms ease-out,
+    filter 160ms ease;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-theme-toggle-leading {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  gap: 0.45rem;
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle--dark {
+  border-color: #29292f;
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 42%),
+    #242427;
+  color: #e3e3eb;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-theme-toggle-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #52525b;
-  white-space: nowrap;
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle:hover {
+  filter: brightness(1.04);
 }
 
-html[data-desktop-shell='true'] .desktop-shell-theme-toggle-icon {
-  color: #71717a;
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle--dark:hover {
+  filter: brightness(1.08);
 }
 
-html[data-desktop-shell='true'] .desktop-shell-theme-toggle .ios-switch--neo {
-  --neo-surface: #ececec;
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle:active {
+  transform: scale(0.95);
+  filter: brightness(0.98);
+  transition-duration: 80ms;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-theme-toggle--collapsed .ios-switch--neo {
-  --neo-surface: #ffffff;
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle:focus-visible {
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.35);
+}
+
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle-icon-stack {
+  position: relative;
+  display: block;
+  width: var(--theme-toggle-icon);
+  height: var(--theme-toggle-icon);
+}
+
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle-glyph {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: rotate(-48deg) scale(0.55);
+  transform-origin: center;
+  pointer-events: none;
+  transition:
+    opacity 250ms var(--theme-toggle-ease),
+    transform 250ms var(--theme-toggle-ease);
+}
+
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle-glyph--sun {
+  color: #c78b19;
+}
+
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle-glyph--moon {
+  color: #e3e3eb;
+  transform: rotate(48deg) scale(0.55);
+}
+
+html[data-desktop-shell='true'] .desktop-shell-theme-toggle-glyph.is-active {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
 }
 
 html[data-desktop-shell='true'] .desktop-shell-theme-toggle--collapsed {
+  align-self: center;
   margin-left: auto;
   margin-right: auto;
-  justify-content: center;
-  width: fit-content;
-  padding: 0.35rem 0;
-  border: none;
-  background: transparent;
+  margin-bottom: 0.5rem;
 }
 
-html[data-desktop-shell='true'] .desktop-shell-sidebar--collapsed .desktop-shell-theme-toggle--collapsed {
-  margin-bottom: 0.5rem;
+@media (prefers-reduced-motion: reduce) {
+  html[data-desktop-shell='true'] .desktop-shell-theme-toggle,
+  html[data-desktop-shell='true'] .desktop-shell-theme-toggle-glyph {
+    transition: none !important;
+  }
+
+  html[data-desktop-shell='true'] .desktop-shell-theme-toggle:active {
+    transform: none;
+  }
 }
 
 html[data-desktop-shell='true'] .desktop-shell-sidebar--collapsed .desktop-shell-nav-item {
@@ -690,32 +750,6 @@ html.dark[data-desktop-shell='true'] .desktop-shell-content .ios-page-glass-desk
   border-color: rgba(255, 255, 255, 0.1) !important;
   border-top-color: rgb(var(--desktop-shell-accent-rgb) / 1) !important;
   box-shadow: none !important;
-}
-
-html.dark[data-desktop-shell='true'] .desktop-shell-theme-toggle {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: #27272a;
-}
-
-html.dark[data-desktop-shell='true'] .desktop-shell-theme-toggle--collapsed {
-  border: none;
-  background: transparent;
-}
-
-html.dark[data-desktop-shell='true'] .desktop-shell-theme-toggle .ios-switch--neo {
-  --neo-surface: #141416;
-}
-
-html.dark[data-desktop-shell='true'] .desktop-shell-theme-toggle--collapsed .ios-switch--neo {
-  --neo-surface: #18181b;
-}
-
-html.dark[data-desktop-shell='true'] .desktop-shell-theme-toggle-label {
-  color: #d4d4d8;
-}
-
-html.dark[data-desktop-shell='true'] .desktop-shell-theme-toggle-icon {
-  color: #a1a1aa;
 }
 
 html.dark[data-desktop-shell='true'] .desktop-shell-support {
