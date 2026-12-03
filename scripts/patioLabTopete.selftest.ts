@@ -21,4 +21,8 @@ assert(topete.includes('Laboratório'), 'topete traz o texto Laboratório');
 assert(!/Flask|Beaker|flask|beaker/.test(topete), 'topete sem ícone de laboratório');
 assert(topete.includes('from-[#9B6CFF]') || topete.includes('7C3AED'), 'gradiente violeta no topete');
 
+const css = fs.readFileSync(path.join(root, 'index.css'), 'utf8');
+assert(css.includes('animate-patio-board-card-in'), 'CSS da cascata dos cards do pátio');
+assert(patio.includes('boardCascadeGen') && patio.includes('animate-patio-board-card-in'), 'cascata ligada no PatioView');
+
 console.log('patioLabTopete.selftest: ok');
