@@ -12,6 +12,7 @@ import {
 import { resolveLabLocation, type LabLocationKind } from '../../utils/labLocation';
 import { storageThumbnailUrl } from '../../utils/storageThumbnailUrl';
 import { LAB_BENCH_FIRST_SLOT, LAB_BENCH_LAST_SLOT } from '../../constants/labBench';
+import { useDeviceTypeContext } from '../ui/DeviceTypeContext';
 
 export type LabListaUiLocation = 'oficina' | 'laboratorio';
 
@@ -397,6 +398,9 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
   archivingId = null,
   onDeliver,
 }) => {
+  const { isTablet, isSmartphone } = useDeviceTypeContext();
+  /** Tablet (e smartphone): linha inteira na largura útil, sem scroll horizontal. */
+  const squeezeRow = isTablet || isSmartphone;
   const [, bumpKinds] = useState(0);
   useEffect(() => {
     const onChange = () => bumpKinds((n) => n + 1);
@@ -404,26 +408,35 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     return () => window.removeEventListener(LAB_PRODUCT_KINDS_CHANGED_EVENT, onChange);
   }, []);
 
-  const locationIconClass =
-    'h-8 w-8 shrink-0 overflow-hidden rounded-[0.6rem] shadow-[0_4px_12px_-6px_rgba(0,0,0,0.35)]';
+  const locationIconClass = squeezeRow
+    ? 'h-6 w-6 shrink-0 overflow-hidden rounded-[0.45rem] shadow-[0_3px_10px_-6px_rgba(0,0,0,0.35)]'
+    : 'h-8 w-8 shrink-0 overflow-hidden rounded-[0.6rem] shadow-[0_4px_12px_-6px_rgba(0,0,0,0.35)]';
   const locationLabel = (id: LabListaUiLocation | null) =>
     id === 'oficina' ? 'Pátio' : id === 'laboratorio' ? 'Laboratório' : 'Definir';
   const locationTriggerNode = (id: LabListaUiLocation | null) => {
     if (id === 'oficina' || id === 'laboratorio') {
       const src = id === 'oficina' ? '/icons/patio-ios.png' : '/icons/laboratorio-ios.png';
       return (
-        <span className="inline-flex min-w-0 flex-1 items-center gap-2.5">
+        <span className={`inline-flex min-w-0 flex-1 items-center ${squeezeRow ? 'gap-1.5' : 'gap-2.5'}`}>
           <span className={locationIconClass}>
             <img src={src} alt="" className="h-full w-full object-cover" />
           </span>
-          <span className="whitespace-nowrap text-[13px] font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white">
+          <span
+            className={`min-w-0 truncate font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white ${
+              squeezeRow ? 'text-[11px]' : 'whitespace-nowrap text-[13px]'
+            }`}
+          >
             {locationLabel(id)}
           </span>
         </span>
       );
     }
     return (
-      <span className="min-w-0 flex-1 whitespace-nowrap text-[12px] font-semibold tracking-wide text-zinc-400">
+      <span
+        className={`min-w-0 flex-1 font-semibold tracking-wide text-zinc-400 ${
+          squeezeRow ? 'truncate text-[10px]' : 'whitespace-nowrap text-[12px]'
+        }`}
+      >
         Definir
       </span>
     );
@@ -457,29 +470,53 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     },
   ];
 
+  const cellPad = squeezeRow ? 'px-1.5 py-2.5' : 'px-3 py-3.5 sm:px-4';
+  const headPad = squeezeRow
+    ? 'px-1.5 py-2 text-[9px] tracking-[0.08em]'
+    : 'px-3 py-3 text-[10px] tracking-[0.14em] sm:px-4';
+  const columns = squeezeRow
+    ? [
+        { key: 'comp', label: 'Comp.', className: 'w-[7%]' },
+        { key: 'peca', label: 'Peça', className: 'w-[22%]' },
+        { key: 'origem', label: 'Origem', className: 'w-[10%]' },
+        { key: 'veiculo', label: 'Veíc./Cli.', className: 'w-[18%]' },
+        { key: 'local', label: 'Local', className: 'w-[18%]' },
+        { key: 'etapa', label: 'Etapa', className: 'w-[25%] pl-1 pr-1.5 text-right' },
+      ]
+    : [
+        { key: 'comp', label: 'Comp.', className: 'w-[4.5rem]' },
+        { key: 'peca', label: 'Peça', className: 'min-w-[15rem]' },
+        { key: 'origem', label: 'Origem', className: 'w-[8.5rem]' },
+        { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[13rem]' },
+        { key: 'local', label: 'Localização', className: 'min-w-[13.75rem] w-[13.75rem]' },
+        { key: 'etapa', label: 'Etapa', className: 'min-w-[18.5rem] pl-2 pr-3 text-right sm:pr-4' },
+      ];
+
   return (
     <div
       data-lab-lista-scroll={fillHeight ? 'true' : undefined}
+      data-lab-lista-squeeze={squeezeRow ? 'true' : undefined}
       className={`rounded-[1.35rem] border border-zinc-200/70 bg-white/70 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.18)] dark:border-white/[0.08] dark:bg-zinc-950/45 dark:shadow-none custom-scrollbar ${
         fillHeight
-          ? 'min-h-0 flex-1 overflow-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] pb-8'
-          : 'min-w-0 overflow-x-auto overscroll-x-contain pb-8 [-webkit-overflow-scrolling:touch]'
+          ? `min-h-0 flex-1 overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] pb-8 ${
+              squeezeRow ? 'overflow-y-auto overflow-x-hidden' : 'overflow-auto'
+            }`
+          : squeezeRow
+            ? 'min-w-0 overflow-x-hidden pb-8'
+            : 'min-w-0 overflow-x-auto overscroll-x-contain pb-8 [-webkit-overflow-scrolling:touch]'
       }`}
     >
-      <table className="w-full min-w-[72rem] border-collapse text-left">
+      <table
+        className={`w-full border-collapse text-left ${
+          squeezeRow ? 'table-fixed min-w-0' : 'min-w-[72rem]'
+        }`}
+      >
         <thead className="sticky top-0 z-20">
           <tr className="border-b border-zinc-200/80 dark:border-white/[0.08]">
-            {[
-              { key: 'comp', label: 'Comp.', className: 'w-[4.5rem]' },
-              { key: 'peca', label: 'Peça', className: 'min-w-[15rem]' },
-              { key: 'origem', label: 'Origem', className: 'w-[8.5rem]' },
-              { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[13rem]' },
-              { key: 'local', label: 'Localização', className: 'min-w-[13.75rem] w-[13.75rem]' },
-              { key: 'etapa', label: 'Etapa', className: 'min-w-[18.5rem] pl-2 pr-3 text-right sm:pr-4' },
-            ].map((col) => (
+            {columns.map((col) => (
               <th
                 key={col.key}
-                className={`bg-white/95 px-3 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 backdrop-blur-md dark:bg-zinc-950/90 dark:text-zinc-500 sm:px-4 ${col.className}`}
+                className={`bg-white/95 font-bold uppercase text-zinc-400 backdrop-blur-md dark:bg-zinc-950/90 dark:text-zinc-500 ${headPad} ${col.className}`}
               >
                 {col.label}
               </th>
@@ -551,32 +588,52 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       : 'bg-white dark:bg-white/[0.035]'
                 }`}
               >
-                <td className="px-3 py-3.5 sm:px-4">
+                <td className={cellPad}>
                   {compLabel ? (
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-950 bg-zinc-950 text-[13px] font-black tabular-nums leading-none text-white shadow-sm dark:border-white dark:bg-white dark:text-zinc-950">
+                    <span
+                      className={`inline-flex items-center justify-center rounded-lg border border-zinc-950 bg-zinc-950 font-black tabular-nums leading-none text-white shadow-sm dark:border-white dark:bg-white dark:text-zinc-950 ${
+                        squeezeRow ? 'h-7 w-7 text-[11px]' : 'h-8 w-8 text-[13px]'
+                      }`}
+                    >
                       {compLabel}
                     </span>
                   ) : (
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-100 text-[11px] font-bold text-zinc-400 dark:border-white/[0.14] dark:bg-zinc-900 dark:text-zinc-500">
+                    <span
+                      className={`inline-flex items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-100 font-bold text-zinc-400 dark:border-white/[0.14] dark:bg-zinc-900 dark:text-zinc-500 ${
+                        squeezeRow ? 'h-7 w-7 text-[10px]' : 'h-8 w-8 text-[11px]'
+                      }`}
+                    >
                       —
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-3.5 sm:px-4">
-                  <div className="flex max-w-[20rem] items-center gap-3 text-left">
-                    <span className="relative h-12 w-12 shrink-0">
-                      <span className="relative flex h-12 w-12 overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-100 dark:border-white/[0.1] dark:bg-zinc-900">
+                <td className={cellPad}>
+                  <div
+                    className={`flex items-center text-left ${
+                      squeezeRow ? 'max-w-full gap-1.5' : 'max-w-[20rem] gap-3'
+                    }`}
+                  >
+                    <span className={`relative shrink-0 ${squeezeRow ? 'h-9 w-9' : 'h-12 w-12'}`}>
+                      <span
+                        className={`relative flex overflow-hidden border border-zinc-200/80 bg-zinc-100 dark:border-white/[0.1] dark:bg-zinc-900 ${
+                          squeezeRow ? 'h-9 w-9 rounded-lg' : 'h-12 w-12 rounded-xl'
+                        }`}
+                      >
                         {photoUrl ? (
                           <img src={photoUrl} alt="" className="h-full w-full object-cover" />
                         ) : (
                           <span className="flex h-full w-full items-center justify-center text-zinc-400 dark:text-zinc-600">
-                            <Package className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+                            <Package className={squeezeRow ? 'h-4 w-4' : 'h-5 w-5'} strokeWidth={1.8} aria-hidden />
                           </span>
                         )}
                       </span>
                       {isNewEntry ? (
                         <span
-                          className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 inline-flex items-center rounded-md bg-[#FF3B30] px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-[0.06em] text-white shadow-[0_4px_10px_-2px_rgba(255,59,48,0.55)] ring-2 ring-white dark:bg-[#FF453A] dark:ring-zinc-950"
+                          className={`pointer-events-none absolute z-10 inline-flex items-center rounded-md bg-[#FF3B30] font-bold uppercase leading-none text-white shadow-[0_4px_10px_-2px_rgba(255,59,48,0.55)] ring-2 ring-white dark:bg-[#FF453A] dark:ring-zinc-950 ${
+                            squeezeRow
+                              ? '-right-1 -top-1 px-1 py-0.5 text-[8px] tracking-[0.04em]'
+                              : '-right-1.5 -top-1.5 px-1.5 py-0.5 text-[9px] tracking-[0.06em]'
+                          }`}
                           title="Entrada nas últimas 24 horas"
                         >
                           Novo
@@ -584,64 +641,108 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       ) : null}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
+                      <span
+                        className={`block truncate font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white ${
+                          squeezeRow ? 'text-[12px]' : 'text-[15.5px] sm:text-[16px]'
+                        }`}
+                      >
                         {partLabel}
                       </span>
-                      <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
+                      <span
+                        className={`mt-0.5 block truncate text-zinc-500 dark:text-zinc-400 ${
+                          squeezeRow ? 'text-[10px]' : 'text-[12px]'
+                        }`}
+                      >
                         {moduleId || '—'}
                       </span>
                     </span>
                   </div>
                 </td>
-                <td className="px-3 py-3.5 sm:px-4">
+                <td className={cellPad}>
                   {fromPatio ? (
-                    <span className="inline-flex items-center rounded-md bg-[#F5D00B] px-2.5 py-1 text-[11px] font-bold text-black">
+                    <span
+                      className={`inline-flex items-center rounded-md bg-[#F5D00B] font-bold text-black ${
+                        squeezeRow ? 'px-1.5 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'
+                      }`}
+                    >
                       Pátio
                     </span>
                   ) : (
-                    <span className="inline-flex items-center rounded-md bg-sky-200 px-2.5 py-1 text-[11px] font-bold text-sky-950 dark:bg-sky-300/90 dark:text-sky-950">
+                    <span
+                      className={`inline-flex items-center rounded-md bg-sky-200 font-bold text-sky-950 dark:bg-sky-300/90 dark:text-sky-950 ${
+                        squeezeRow ? 'px-1.5 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'
+                      }`}
+                    >
                       Cliente
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-3.5 sm:px-4">
-                  <div className="max-w-[18rem] text-left">
-                    <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
+                <td className={cellPad}>
+                  <div className={`text-left ${squeezeRow ? 'max-w-full' : 'max-w-[18rem]'}`}>
+                    <span
+                      className={`block truncate font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white ${
+                        squeezeRow ? 'text-[12px]' : 'text-[15.5px] sm:text-[16px]'
+                      }`}
+                    >
                       {vehicle}
                     </span>
-                    <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
+                    <span
+                      className={`mt-0.5 block truncate text-zinc-500 dark:text-zinc-400 ${
+                        squeezeRow ? 'text-[10px]' : 'text-[12px]'
+                      }`}
+                    >
                       {customer}
                     </span>
                   </div>
                 </td>
-                <td className="relative px-3 py-3.5 sm:px-4">
+                <td className={`relative ${cellPad}`}>
                   <ListaSuggestionPicker
                     busy={busyLoc}
                     currentId={uiLoc}
                     ariaLabel={`Localização: ${locationLabel(uiLoc)}`}
                     optionRoundedClass="rounded-xl"
-                    menuMinWidth={200}
+                    menuMinWidth={squeezeRow ? 160 : 200}
                     options={locationOptions}
-                    triggerClassName="inline-flex min-h-[2.75rem] w-full items-center gap-2 rounded-[0.9rem] border-0 bg-zinc-100/90 px-2.5 py-1.5 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
+                    triggerClassName={`inline-flex w-full items-center text-left border-0 bg-zinc-100/90 shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16] ${
+                      squeezeRow
+                        ? 'min-h-[2.25rem] gap-1 rounded-lg px-1.5 py-1'
+                        : 'min-h-[2.75rem] gap-2 rounded-[0.9rem] px-2.5 py-1.5'
+                    }`}
                     triggerLabel={locationTriggerNode(uiLoc)}
                     onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
                   />
                 </td>
-                <td className="relative py-3.5 pl-2 pr-3 text-right sm:pr-4">
+                <td
+                  className={`relative text-right ${
+                    squeezeRow ? 'py-2.5 pl-1 pr-1.5' : 'py-3.5 pl-2 pr-3 sm:pr-4'
+                  }`}
+                >
                   <ListaSuggestionPicker
                     busy={busyStage}
                     currentId={card.idList}
                     ariaLabel={`Etapa: ${statusConfig.label}`}
                     optionRoundedClass="rounded-2xl"
-                    menuMinWidth={220}
+                    menuMinWidth={squeezeRow ? 180 : 220}
                     options={stageOptions.map((s) => ({
                       id: s.id,
                       label: s.name,
                       style: s.style,
                     }))}
-                    triggerClassName={`ml-auto inline-flex min-h-[2.65rem] w-full min-w-[17.5rem] items-center gap-2 rounded-2xl border-0 px-3.5 py-2 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${statusConfig.style}`}
+                    triggerClassName={`ml-auto inline-flex w-full min-w-0 items-center border-0 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${
+                      statusConfig.style
+                    } ${
+                      squeezeRow
+                        ? 'min-h-[2.25rem] gap-1 rounded-xl px-2 py-1.5'
+                        : 'min-h-[2.65rem] min-w-[17.5rem] gap-2 rounded-2xl px-3.5 py-2'
+                    }`}
                     triggerLabel={
-                      <span className="min-w-0 flex-1 whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.04em] !text-inherit">
+                      <span
+                        className={`min-w-0 flex-1 font-semibold uppercase !text-inherit ${
+                          squeezeRow
+                            ? 'truncate text-[10px] leading-tight tracking-[0.02em]'
+                            : 'whitespace-nowrap text-[13px] tracking-[0.04em]'
+                        }`}
+                      >
                         {statusConfig.label}
                       </span>
                     }
@@ -672,7 +773,9 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                               : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
                             if (window.confirm(msg)) onDeliver(card);
                           }}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/70 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 hover:text-emerald-800"
+                          className={`inline-flex shrink-0 items-center rounded-full border border-emerald-500/70 bg-white/90 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 hover:text-emerald-800 ${
+                            squeezeRow ? 'gap-0.5 px-1.5 py-0.5 text-[9px]' : 'gap-1 px-2.5 py-1 text-[10px]'
+                          }`}
                           aria-label="Entregue — arquivar OS"
                         >
                           {archivingId === card.id ? (
@@ -680,7 +783,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                           ) : (
                             <CheckCircle2 className="h-3 w-3" aria-hidden />
                           )}
-                          Entregue
+                          {squeezeRow ? 'OK' : 'Entregue'}
                         </span>
                       ) : null
                     }
