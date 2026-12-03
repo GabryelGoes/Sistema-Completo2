@@ -16836,6 +16836,160 @@ export function createApiApp() {
     }
   });
 
+  /**
+   * Exclusão permanente de OS arquivada (CANCELLED).
+   * Só aceita senha da Gerência — não usa a senha de “excluir veículos” (que apenas arquiva).
+   */
+  app.post("/api/service-orders/:id/purge-archived-with-password", async (req, res) => {
+    try {
+      if (!supabaseAdmin || !WORKSHOP_ID) {
+        return res.status(500).json({ error: "Servidor não configurado." });
+      }
+      const { id } = req.params;
+      const serviceOrderId = String(id || "").trim();
+      if (!serviceOrderId) {
+        return res.status(400).json({ error: "ID da OS inválido." });
+      }
+      const pwd = String((req.body || {}).password ?? "").trim();
+      if (!pwd) {
+        return res.status(400).json({ error: "Informe a senha da Gerência." });
+      }
+
+      const adminOk = await verifyAdminPasswordOnly(pwd);
+      if (!adminOk) {
+        return respondElevationPasswordDenied(
+          req,
+          res,
+          "Senha incorreta. Use a senha do login Gerência."
+        );
+      }
+      await resetElevationPasswordFailures(req);
+
+      const { data: so, error: soError } = await supabaseAdmin
+        .from("service_orders")
+        .select("id, status, order_type, os_number, plate")
+        .eq("id", serviceOrderId)
+        .eq("workshop_id", WORKSHOP_ID)
+        .maybeSingle();
+      if (soError) {
+        console.error("[API] purge-archived load OS:", soError);
+        return res.status(500).json({ error: soError.message || "Falha ao carregar a OS." });
+      }
+      if (!so?.id) {
+        return res.status(404).json({ error: "Ordem de serviço não encontrada." });
+      }
+      if (String((so as { status?: string }).status ?? "") !== CANCELLED_STATUS) {
+        return res.status(409).json({
+          error: "Só é possível excluir permanentemente OS arquivadas.",
+          code: "not_archived",
+        });
+      }
+
+      const orderType = String((so as { order_type?: string | null }).order_type ?? "vehicle")
+        .trim()
+        .toLowerCase();
+
+      // Remove arquivos do Storage (fotos, assinatura de diagnóstico, etc.).
+      try {
+        const folderPath = serviceOrderPhotoFolderPath(serviceOrderId);
+        const bucket = VEHICLE_PHOTOS_BUCKET;
+        const { data: files, error: listErr } = await supabaseAdmin.storage
+          .from(bucket)
+          .list(folderPath, { limit: 1000 });
+        if (listErr) {
+          console.warn("[API] purge-archived list storage:", listErr.message);
+        } else {
+          const paths = (files || [])
+            .map((f) => String(f.name || "").trim())
+            .filter((name) => name && !name.endsWith("/"))
+            .map((name) => `${folderPath}/${name}`);
+          if (paths.length > 0) {
+            const { error: remErr } = await supabaseAdmin.storage.from(bucket).remove(paths);
+            if (remErr) {
+              console.warn("[API] purge-archived remove storage:", remErr.message);
+            }
+          }
+        }
+      } catch (storageErr) {
+        console.warn("[API] purge-archived storage cleanup:", storageErr);
+      }
+
+      // Se for módulo do lab, limpa vínculos em OS de veículo que apontam para ele.
+      if (orderType === "module") {
+        try {
+          const { data: linkRows, error: linkErr } = await supabaseAdmin
+            .from("service_orders")
+            .select("id, lab_service_links")
+            .eq("workshop_id", WORKSHOP_ID)
+            .eq("order_type", "vehicle")
+            .neq("id", serviceOrderId)
+            .limit(3000);
+          if (linkErr) {
+            console.warn("[API] purge-archived lab links load:", linkErr.message);
+          } else {
+            for (const row of linkRows ?? []) {
+              const links = Array.isArray((row as { lab_service_links?: unknown }).lab_service_links)
+                ? ([...(row as { lab_service_links: unknown[] }).lab_service_links] as unknown[])
+                : [];
+              if (links.length === 0) continue;
+              const next = links.filter((item) => {
+                if (!item || typeof item !== "object") return true;
+                const labId = (item as { laboratoryOrderId?: unknown }).laboratoryOrderId;
+                return !(typeof labId === "string" && labId === serviceOrderId);
+              });
+              if (next.length === links.length) continue;
+              const { error: updLinkErr } = await supabaseAdmin
+                .from("service_orders")
+                .update({ lab_service_links: next })
+                .eq("id", String((row as { id: string }).id))
+                .eq("workshop_id", WORKSHOP_ID);
+              if (updLinkErr) {
+                console.warn("[API] purge-archived scrub lab link:", updLinkErr.message);
+              }
+            }
+          }
+        } catch (linkScrubErr) {
+          console.warn("[API] purge-archived lab link scrub:", linkScrubErr);
+        }
+      }
+
+      const { error: delError } = await supabaseAdmin
+        .from("service_orders")
+        .delete()
+        .eq("id", serviceOrderId)
+        .eq("workshop_id", WORKSHOP_ID)
+        .eq("status", CANCELLED_STATUS);
+      if (delError) {
+        console.error("[API] purge-archived delete OS:", delError);
+        return res.status(500).json({
+          error:
+            delError.message ||
+            "Não foi possível excluir a OS. Verifique vínculos no banco e tente de novo.",
+        });
+      }
+
+      if (orderType === "module") {
+        try {
+          await processIntakeBenchQueue();
+        } catch (benchErr) {
+          console.warn("[API] purge-archived bench queue:", benchErr);
+        }
+      }
+
+      return res.json({
+        ok: true,
+        purged: true,
+        id: serviceOrderId,
+        osNumber: (so as { os_number?: number | null }).os_number ?? null,
+        plate: (so as { plate?: string | null }).plate ?? null,
+        orderType: orderType === "module" ? "module" : "vehicle",
+      });
+    } catch (err: any) {
+      console.error("[API] Erro em POST /api/service-orders/:id/purge-archived-with-password:", err);
+      return res.status(500).json({ error: err?.message ?? "Erro desconhecido" });
+    }
+  });
+
   // ----------------- CHECKLIST TEMPLATES (PÁTIO) -----------------
   // Listar templates com itens (admin na página inicial e modal do veículo no Pátio)
   app.get("/api/workshop/checklist-templates", async (_req, res) => {
