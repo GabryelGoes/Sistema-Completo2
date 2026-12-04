@@ -6,8 +6,11 @@ import { capitalizeFirst, firstTwoNames } from '../../utils/personNameFormat';
 import { MercosulPlateMockup } from '../ui/MercosulPlateMockup';
 import { useDeviceTypeContext } from '../ui/DeviceTypeContext';
 
-/** Data no formato xx/xx/xxxx. */
-function formatArchivedDate(iso: string | null | undefined): string {
+/** Data no formato xx/xx/xxxx (PC) ou xx/xx/xx (tablet/mobile). */
+function formatArchivedDate(
+  iso: string | null | undefined,
+  shortYear: boolean
+): string {
   if (!iso?.trim()) return '—';
   try {
     const d = new Date(iso);
@@ -15,7 +18,7 @@ function formatArchivedDate(iso: string | null | undefined): string {
     return d.toLocaleDateString('pt-BR', {
       day: '2-digit',
       month: '2-digit',
-      year: 'numeric',
+      year: shortYear ? '2-digit' : 'numeric',
     });
   } catch {
     return '—';
@@ -66,7 +69,6 @@ export type ArchivedHistoryListaBoardProps = {
 /**
  * Lista tabular de veículos/módulos arquivados — largura total, sem scroll horizontal.
  * Ordem: mais recentemente arquivado no topo.
- * Colunas (veículo): OS · Veículo · Cliente · Técnico · Arquivado · (garantia) · Placa
  * Cabeçalho sticky; linha inteira clicável.
  */
 export function ArchivedHistoryListaBoard({
@@ -80,8 +82,12 @@ export function ArchivedHistoryListaBoard({
   className = '',
 }: ArchivedHistoryListaBoardProps) {
   const { isTablet, isSmartphone } = useDeviceTypeContext();
+  const isTouchLayout = isTablet || isSmartphone;
   /** Tablet/mobile: nome curto (2 palavras) para caber mais dados na linha. */
-  const compactVehicleName = isTablet || isSmartphone;
+  const compactVehicleName = isTouchLayout;
+  /** Tablet/mobile: sem coluna de técnico. */
+  const hideTechColumn = isTouchLayout;
+  const hideGarantiaColumn = garantiaOnPlate && !isModuleMode;
 
   const sorted = useMemo(
     () =>
@@ -96,31 +102,57 @@ export function ArchivedHistoryListaBoard({
     [cards]
   );
 
-  const hideGarantiaColumn = garantiaOnPlate && !isModuleMode;
-
   const columns = isModuleMode
-    ? [
-        { key: 'os', label: 'OS', className: 'w-[5%]' },
-        { key: 'peca', label: 'Peça', className: 'min-w-0 w-[24%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[20%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[15%]' },
-        { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
-        { key: 'tag', label: '', className: 'w-[6.5rem] text-center' },
-        { key: 'id', label: 'Identificação', className: 'min-w-0 w-[20%]' },
-      ]
-    : [
-        { key: 'os', label: 'OS', className: 'w-[5%]' },
-        { key: 'veiculo', label: 'Veículo', className: hideGarantiaColumn ? 'min-w-0 w-[28%]' : 'min-w-0 w-[24%]' },
-        { key: 'cliente', label: 'Cliente', className: hideGarantiaColumn ? 'min-w-0 w-[22%]' : 'min-w-0 w-[20%]' },
-        { key: 'tech', label: 'Técnico', className: hideGarantiaColumn ? 'min-w-0 w-[18%]' : 'min-w-0 w-[14%]' },
-        { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
-        ...(hideGarantiaColumn
-          ? []
-          : [{ key: 'tag', label: '', className: 'w-[6.5rem] text-center' }]),
-        { key: 'placa', label: 'Placa', className: 'w-[7.5rem]' },
-      ];
+    ? hideTechColumn
+      ? [
+          { key: 'os', label: 'OS', className: 'w-[12%]' },
+          { key: 'peca', label: 'Peça', className: 'min-w-0 w-[28%]' },
+          { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[28%]' },
+          { key: 'arch', label: 'Arquivado', className: 'w-[14%]' },
+          { key: 'id', label: 'Identificação', className: 'min-w-0 w-[18%]' },
+        ]
+      : [
+          { key: 'os', label: 'OS', className: 'w-[5%]' },
+          { key: 'peca', label: 'Peça', className: 'min-w-0 w-[24%]' },
+          { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[20%]' },
+          { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[15%]' },
+          { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
+          { key: 'tag', label: '', className: 'w-[6.5rem] text-center' },
+          { key: 'id', label: 'Identificação', className: 'min-w-0 w-[20%]' },
+        ]
+    : hideTechColumn
+      ? [
+          { key: 'os', label: 'OS', className: 'w-[11%]' },
+          { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[26%]' },
+          { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[26%]' },
+          { key: 'arch', label: 'Arquivado', className: 'w-[14%]' },
+          { key: 'placa', label: 'Placa', className: 'w-[23%]' },
+        ]
+      : [
+          { key: 'os', label: 'OS', className: 'w-[5%]' },
+          {
+            key: 'veiculo',
+            label: 'Veículo',
+            className: hideGarantiaColumn ? 'min-w-0 w-[28%]' : 'min-w-0 w-[24%]',
+          },
+          {
+            key: 'cliente',
+            label: 'Cliente',
+            className: hideGarantiaColumn ? 'min-w-0 w-[22%]' : 'min-w-0 w-[20%]',
+          },
+          {
+            key: 'tech',
+            label: 'Técnico',
+            className: hideGarantiaColumn ? 'min-w-0 w-[18%]' : 'min-w-0 w-[14%]',
+          },
+          { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
+          ...(hideGarantiaColumn
+            ? []
+            : [{ key: 'tag', label: '', className: 'w-[6.5rem] text-center' }]),
+          { key: 'placa', label: 'Placa', className: 'w-[7.5rem]' },
+        ];
 
-  const cellPad = 'px-2 py-3 sm:px-2.5';
+  const cellPad = isTouchLayout ? 'px-2.5 py-3' : 'px-2 py-3 sm:px-2.5';
 
   return (
     <div className={`flex min-h-0 min-w-0 w-full flex-col ${className}`.trim()}>
@@ -132,7 +164,7 @@ export function ArchivedHistoryListaBoard({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`bg-white/95 px-2 py-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400 backdrop-blur-md dark:bg-zinc-950/95 dark:text-zinc-500 sm:px-2.5 ${col.className}`}
+                  className={`bg-white/95 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-400 backdrop-blur-md dark:bg-zinc-950/95 dark:text-zinc-500 ${cellPad} ${col.className}`}
                 >
                   {col.label}
                 </th>
@@ -216,22 +248,26 @@ export function ArchivedHistoryListaBoard({
                       {customer}
                     </span>
                   </td>
-                  <td className={`min-w-0 ${cellPad}`}>
-                    <span
-                      className={`block truncate text-[12.5px] font-semibold ${
-                        tech ? techClass : 'text-zinc-400 dark:text-zinc-500'
-                      }`}
-                    >
-                      {tech ? capitalizeFirst(tech) : 'Sem técnico'}
-                    </span>
-                  </td>
+
+                  {!hideTechColumn ? (
+                    <td className={`min-w-0 ${cellPad}`}>
+                      <span
+                        className={`block truncate text-[12.5px] font-semibold ${
+                          tech ? techClass : 'text-zinc-400 dark:text-zinc-500'
+                        }`}
+                      >
+                        {tech ? capitalizeFirst(tech) : 'Sem técnico'}
+                      </span>
+                    </td>
+                  ) : null}
+
                   <td className={cellPad}>
                     <span className="block whitespace-nowrap text-[12px] font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
-                      {formatArchivedDate(card.dateLastActivity)}
+                      {formatArchivedDate(card.dateLastActivity, isTouchLayout)}
                     </span>
                   </td>
 
-                  {!hideGarantiaColumn ? (
+                  {!hideGarantiaColumn && !hideTechColumn ? (
                     <td className={`${cellPad} text-center`}>
                       {garantia ? (
                         <span className="inline-flex justify-center">
@@ -250,7 +286,7 @@ export function ArchivedHistoryListaBoard({
                   ) : (
                     <td className={cellPad}>
                       {plateOrModule ? (
-                        <div className="flex items-center">
+                        <div className="flex items-center justify-start">
                           <MercosulPlateMockup
                             plate={plateOrModule}
                             blurPlates={blurPlates}

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Car, Check, CheckCircle2, ChevronDown, Clock, Package, RefreshCw, User } from 'lucide-react';
+import { Car, Check, CheckCircle2, ChevronDown, ChevronRight, Clock, Package, RefreshCw, User } from 'lucide-react';
 import type { TrelloCard } from '../../types';
 import { parsePatioCardTitle } from '../../utils/patioCardTitle';
 import { isLabModuleFromPatio } from '../../utils/externalRepair';
@@ -11,7 +11,7 @@ import {
 } from '../../utils/moduleMetadata';
 import { resolveLabLocation, type LabLocationKind } from '../../utils/labLocation';
 import { storageThumbnailUrl } from '../../utils/storageThumbnailUrl';
-import { capitalizeFirst } from '../../utils/personNameFormat';
+import { capitalizeFirst, firstTwoNames } from '../../utils/personNameFormat';
 import { LAB_BENCH_FIRST_SLOT, LAB_BENCH_LAST_SLOT } from '../../constants/labBench';
 import { useDeviceTypeContext } from '../ui/DeviceTypeContext';
 import { MercosulPlateMockup } from '../ui/MercosulPlateMockup';
@@ -69,7 +69,15 @@ function formatListaWaitLabel(sinceIso: string | null | undefined, nowMs: number
   return remH > 0 ? `${days}d ${remH}h` : `${days}d`;
 }
 
-function ListaWaitChip({ sinceIso }: { sinceIso: string | null | undefined }) {
+function ListaWaitChip({
+  sinceIso,
+  showIcon = true,
+  className = '',
+}: {
+  sinceIso: string | null | undefined;
+  showIcon?: boolean;
+  className?: string;
+}) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     if (!sinceIso) return;
@@ -79,8 +87,10 @@ function ListaWaitChip({ sinceIso }: { sinceIso: string | null | undefined }) {
   const label = formatListaWaitLabel(sinceIso, nowMs);
   if (!label) return null;
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-100/95 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:bg-white/[0.08] dark:text-zinc-300">
-      <Clock className="h-3 w-3" strokeWidth={2.25} aria-hidden />
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-100/95 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:bg-white/[0.08] dark:text-zinc-300 ${className}`.trim()}
+    >
+      {showIcon ? <Clock className="h-3 w-3" strokeWidth={2.25} aria-hidden /> : null}
       {label}
     </span>
   );
@@ -675,6 +685,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
           {cards.map((card, rowIndex) => {
             const m = buildRowModel(card, rowIndex);
             if (isPatioVariant) {
+              const vehicleTitle = firstTwoNames(m.vehicle) || m.vehicle;
+              const techFirst = m.technician !== '—' ? firstTwoNames(m.technician) : 'Sem técnico';
               return (
                 <li key={card.id}>
                   <div
@@ -687,34 +699,37 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       e.preventDefault();
                       onOpenCard(card);
                     }}
-                    className={`overflow-hidden rounded-[1.35rem] border bg-gradient-to-br from-white via-white to-zinc-50/90 shadow-[0_12px_32px_-20px_rgba(0,0,0,0.45)] transition-[transform,background-color] active:scale-[0.995] dark:from-[#1c1c1e] dark:via-[#1c1c1e] dark:to-[#161618] dark:shadow-none ${
+                    className={`overflow-hidden rounded-[1.25rem] border bg-white shadow-[0_10px_28px_-18px_rgba(0,0,0,0.4)] transition-[transform,background-color] active:scale-[0.995] dark:bg-[#1c1c1e] dark:shadow-none ${
                       m.garantia
                         ? 'border-red-200/90 dark:border-red-500/30'
-                        : 'border-zinc-200/75 dark:border-white/[0.1]'
+                        : 'border-zinc-200/80 dark:border-white/[0.1]'
                     }`}
                   >
-                    <div className="flex items-start gap-3 px-3.5 pb-3 pt-3.5">
-                      <div className="flex h-[3.25rem] w-[3.25rem] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-[0_8px_18px_-12px_rgba(0,0,0,0.45)] ring-1 ring-zinc-200/90 dark:bg-zinc-900 dark:ring-white/12">
-                        {m.brand ? (
-                          <VehicleBrandLogo brand={m.brand} size="modalHero" className="scale-[1.08]" />
-                        ) : (
-                          <Car className="h-5 w-5 text-zinc-400" strokeWidth={1.8} aria-hidden />
-                        )}
-                      </div>
+                    <div className="flex items-center gap-2 px-3.5 pb-3 pt-3.5">
                       <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 items-start justify-between gap-2.5">
-                          <div className="min-w-0">
-                            <h3 className="font-vehicle truncate text-[1.12rem] font-bold uppercase leading-[0.95] tracking-tight text-zinc-950 dark:text-white sm:text-[1.2rem]">
-                              {m.vehicle}
-                            </h3>
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <h3 className="font-vehicle min-w-0 truncate text-[1.05rem] font-bold uppercase leading-[0.95] tracking-tight text-zinc-950 dark:text-white sm:text-[1.12rem]">
+                                {vehicleTitle}
+                              </h3>
+                              {m.brand ? (
+                                <VehicleBrandLogo brand={m.brand} size="card" className="shrink-0" />
+                              ) : null}
+                            </div>
                             {m.color ? (
                               <p className="mt-1 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
                                 {m.color}
                               </p>
                             ) : null}
                             {m.customer !== '—' ? (
-                              <p className="mt-0.5 truncate text-[12.5px] font-medium text-zinc-600 dark:text-zinc-300">
-                                {m.customer}
+                              <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium text-zinc-700 dark:text-zinc-200">
+                                <User
+                                  className="h-3.5 w-3.5 shrink-0 text-[#007AFF]"
+                                  strokeWidth={2.2}
+                                  aria-hidden
+                                />
+                                <span className="min-w-0 truncate">{m.customer}</span>
                               </p>
                             ) : null}
                           </div>
@@ -725,60 +740,78 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                             bandMode={m.garantia ? 'garantia' : 'brasil'}
                           />
                         </div>
-                        <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-2">
+                      </div>
+                      <ChevronRight
+                        className="h-5 w-5 shrink-0 text-zinc-400 dark:text-zinc-500"
+                        strokeWidth={2.2}
+                        aria-hidden
+                      />
+                    </div>
+
+                    <div
+                      data-no-row-open
+                      className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,0.85fr)] items-stretch border-t border-zinc-200/80 dark:border-white/[0.08]"
+                    >
+                      <div className="min-w-0 border-r border-zinc-200/80 px-2 py-2 dark:border-white/[0.08]">
+                        <ListaSuggestionPicker
+                          busy={m.busyStage}
+                          currentId={card.idList}
+                          ariaLabel={`Etapa: ${m.statusConfig.label}`}
+                          optionRoundedClass="rounded-2xl"
+                          menuMinWidth={200}
+                          hideChevron
+                          options={stageOptions.map((s) => ({
+                            id: s.id,
+                            label: s.name,
+                            style: s.style,
+                          }))}
+                          triggerClassName={`inline-flex w-full min-h-[2.15rem] min-w-0 items-center justify-center rounded-full border-0 px-2.5 py-1.5 text-center shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
+                          triggerLabel={
+                            <span className="min-w-0 truncate text-[10.5px] font-semibold leading-tight tracking-tight !text-inherit">
+                              {m.statusConfig.label}
+                            </span>
+                          }
+                          onPick={(stageId) => onChangeStage(card, stageId)}
+                          trailingAction={
+                            m.showDeliver
+                              ? renderDeliverAction(card, m.listNameLower, true)
+                              : null
+                          }
+                        />
+                      </div>
+                      <div className="flex min-w-0 items-center justify-center border-r border-zinc-200/80 px-2 py-2 dark:border-white/[0.08]">
+                        <span
+                          className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-[11.5px] font-semibold ${
+                            m.technician !== '—'
+                              ? 'bg-zinc-100 text-zinc-800 dark:bg-white/[0.08] dark:text-zinc-100'
+                              : 'bg-zinc-100/80 text-zinc-400 dark:bg-white/[0.05] dark:text-zinc-500'
+                          }`}
+                        >
                           <span
-                            className={`inline-flex max-w-full items-center gap-1.5 rounded-2xl px-2 py-1 text-[12px] font-bold ${
+                            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${technicianIconWrapClass(
+                              m.technicianAccent
+                            )}`}
+                          >
+                            <MechanicIcon className="h-3 w-3" />
+                          </span>
+                          <span
+                            className={`min-w-0 truncate ${
                               m.technician !== '—'
-                                ? 'bg-zinc-100/95 text-zinc-800 dark:bg-white/[0.08] dark:text-zinc-100'
-                                : 'bg-zinc-100/80 text-zinc-400 dark:bg-white/[0.05] dark:text-zinc-500'
+                                ? technicianAccentTextClass(m.technicianAccent)
+                                : ''
                             }`}
                           >
-                            <span
-                              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xl shadow-md ${technicianIconWrapClass(
-                                m.technicianAccent
-                              )}`}
-                            >
-                              <MechanicIcon className="h-3.5 w-3.5 opacity-95 [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.35))]" />
-                            </span>
-                            <span
-                              className={`min-w-0 truncate ${
-                                m.technician !== '—'
-                                  ? technicianAccentTextClass(m.technicianAccent)
-                                  : ''
-                              }`}
-                            >
-                              {m.technician !== '—' ? m.technician : 'Sem técnico'}
-                            </span>
+                            {techFirst}
                           </span>
-                          <ListaWaitChip sinceIso={m.waitSince} />
-                        </div>
+                        </span>
                       </div>
-                    </div>
-                    <div data-no-row-open className="border-t border-zinc-100/90 bg-zinc-50/60 px-3.5 py-2.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
-                      <ListaSuggestionPicker
-                        busy={m.busyStage}
-                        currentId={card.idList}
-                        ariaLabel={`Etapa: ${m.statusConfig.label}`}
-                        optionRoundedClass="rounded-2xl"
-                        menuMinWidth={200}
-                        options={stageOptions.map((s) => ({
-                          id: s.id,
-                          label: s.name,
-                          style: s.style,
-                        }))}
-                        triggerClassName={`inline-flex w-full min-h-[2.5rem] min-w-0 items-center gap-1 rounded-xl border-0 px-3 py-1.5 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
-                        triggerLabel={
-                          <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase leading-tight tracking-[0.03em] !text-inherit">
-                            {m.statusConfig.label}
-                          </span>
-                        }
-                        onPick={(stageId) => onChangeStage(card, stageId)}
-                        trailingAction={
-                          m.showDeliver
-                            ? renderDeliverAction(card, m.listNameLower, true)
-                            : null
-                        }
-                      />
+                      <div className="flex min-w-0 items-center justify-center px-2 py-2">
+                        <ListaWaitChip
+                          sinceIso={m.waitSince}
+                          showIcon
+                          className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11.5px] dark:bg-white/[0.08]"
+                        />
+                      </div>
                     </div>
                   </div>
                 </li>
