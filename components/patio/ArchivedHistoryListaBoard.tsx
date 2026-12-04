@@ -2,8 +2,9 @@ import React, { useMemo } from 'react';
 import type { BoardCard } from '../../types';
 import { parsePatioCardTitle } from '../../utils/patioCardTitle';
 import { labProductDisplayLabel, moduleVehicleKindLabel } from '../../utils/moduleMetadata';
-import { capitalizeFirst } from '../../utils/personNameFormat';
+import { capitalizeFirst, firstTwoNames } from '../../utils/personNameFormat';
 import { MercosulPlateMockup } from '../ui/MercosulPlateMockup';
+import { useDeviceTypeContext } from '../ui/DeviceTypeContext';
 
 /** Data no formato xx/xx/xxxx. */
 function formatArchivedDate(iso: string | null | undefined): string {
@@ -78,6 +79,10 @@ export function ArchivedHistoryListaBoard({
   banner,
   className = '',
 }: ArchivedHistoryListaBoardProps) {
+  const { isTablet, isSmartphone } = useDeviceTypeContext();
+  /** Tablet/mobile: nome curto (2 palavras) para caber mais dados na linha. */
+  const compactVehicleName = isTablet || isSmartphone;
+
   const sorted = useMemo(
     () =>
       [...cards].sort((a, b) => {
@@ -137,10 +142,14 @@ export function ArchivedHistoryListaBoard({
           <tbody>
             {sorted.map((card, rowIndex) => {
               const title = parsePatioCardTitle(card.name);
-              const vehicle =
+              const vehicleFull =
                 [card.vehicleBrand, title.vehicle].filter(Boolean).join(' ').trim() ||
                 title.vehicle ||
                 '—';
+              const vehicleModel = (title.vehicle || '').trim();
+              const vehicle = compactVehicleName
+                ? firstTwoNames(vehicleModel || vehicleFull) || '—'
+                : vehicleFull;
               const customer = title.customer || '—';
               const plateOrModule = (title.plateOrModule || card.moduleIdentification || '').trim();
               const tech = card.members?.[0]?.fullName?.trim() || '';
@@ -179,7 +188,7 @@ export function ArchivedHistoryListaBoard({
                 >
                   <td className={cellPad}>
                     <span className="inline-flex items-center rounded-md bg-zinc-950 px-1.5 py-0.5 text-[11px] font-black tabular-nums text-white dark:bg-white dark:text-zinc-950">
-                      {card.osNumber != null ? `#${card.osNumber}` : '—'}
+                      {card.osNumber != null ? String(card.osNumber) : '—'}
                     </span>
                   </td>
 

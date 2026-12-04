@@ -8239,8 +8239,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
         ) : null}
       </div>
 
-      {/* Tablet/mobile: dock fixa no viewport (portal no body — não rola com a página). */}
-      {!desktopShell && typeof document !== 'undefined'
+      {/* Tablet/mobile: dock fixa no viewport (portal no body — só na aba ativa do KeepAlive). */}
+      {!desktopShell && patioPortalsVisible && typeof document !== 'undefined'
         ? createPortal(
             <nav
               className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
