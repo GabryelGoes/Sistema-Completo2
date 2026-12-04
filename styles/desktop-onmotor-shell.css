@@ -415,8 +415,10 @@ html[data-touch-module-topbar='true'] {
   --touch-module-topbar-offset: calc(2.75rem + env(safe-area-inset-top, 0px));
 }
 
-/* Tablet/mobile: full-bleed L/R; curva G2 só na base da faixa */
+/* Tablet/mobile: full-bleed L/R; curva G2 só na base da faixa.
+   z-index alto: Voltar/Fechar da faixa ficam acima das telas cheias (OS, histórico). */
 .module-topbar--touch {
+  position: relative;
   width: 100%;
   min-height: var(--touch-module-topbar-offset, calc(2.75rem + env(safe-area-inset-top, 0px)));
   padding-top: env(safe-area-inset-top, 0px);
@@ -424,7 +426,7 @@ html[data-touch-module-topbar='true'] {
   padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
   border-radius: 0 0 1.45rem 1.45rem;
   corner-shape: squircle;
-  z-index: 40;
+  z-index: 120;
 }
 
 .module-topbar--touch::after {
