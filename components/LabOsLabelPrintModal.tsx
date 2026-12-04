@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Bluetooth, BluetoothConnected, Loader2, Printer, Tag, X } from 'lucide-react';
 import {
-  NIIMBOT_BLE_HELP,
   NIIMBOT_MODEL_LABEL,
   NIIMBOT_SIZE_LABEL,
   niimbotService,
@@ -176,8 +175,6 @@ export function LabOsLabelPrintModal({ open, label, onClose }: LabOsLabelPrintMo
               ) : null}
             </div>
 
-            <p className="text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">{NIIMBOT_BLE_HELP}</p>
-
             <label className="block">
               <span className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">
                 Quantidade
@@ -213,7 +210,7 @@ export function LabOsLabelPrintModal({ open, label, onClose }: LabOsLabelPrintMo
                   await niimbotService.printLabelImageUrl(url, { copies });
                 })
               }
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-[15px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-3 text-[15px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
             >
               {printing ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
