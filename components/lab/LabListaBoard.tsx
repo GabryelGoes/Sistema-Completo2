@@ -77,10 +77,13 @@ function formatListaWaitLabel(sinceIso: string | null | undefined, nowMs: number
 function ListaWaitChip({
   sinceIso,
   showIcon = true,
+  plain = false,
   className = '',
 }: {
   sinceIso: string | null | undefined;
   showIcon?: boolean;
+  /** Sem fundo cinza — igual ao cronômetro do card padrão. */
+  plain?: boolean;
   className?: string;
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -93,9 +96,19 @@ function ListaWaitChip({
   if (!label) return null;
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-100/95 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:bg-white/[0.08] dark:text-zinc-300 ${className}`.trim()}
+      className={
+        plain
+          ? `inline-flex shrink-0 items-center gap-1.5 tabular-nums font-semibold text-zinc-500 dark:text-zinc-400 ${className}`.trim()
+          : `inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-100/95 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:bg-white/[0.08] dark:text-zinc-300 ${className}`.trim()
+      }
     >
-      {showIcon ? <Clock className="h-3 w-3" strokeWidth={2.25} aria-hidden /> : null}
+      {showIcon ? (
+        <Clock
+          className={plain ? 'h-[18px] w-[18px]' : 'h-3 w-3'}
+          strokeWidth={2.25}
+          aria-hidden
+        />
+      ) : null}
       {label}
     </span>
   );
@@ -691,6 +704,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
             const m = buildRowModel(card, rowIndex);
             if (isPatioVariant) {
               const vehicleTitle = firstTwoNames(m.vehicle) || m.vehicle;
+              const customerLine =
+                m.customer !== '—' ? firstTwoNames(m.customer) || m.customer : null;
               const techFirst = m.technician !== '—' ? firstTwoNames(m.technician) : 'Sem técnico';
               const listaCardRadius = getPatioBoardCardRadiusClass(false, false);
               return (
@@ -705,121 +720,125 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       e.preventDefault();
                       onOpenCard(card);
                     }}
-                    className={`overflow-hidden bg-white transition-[transform,background-color] active:scale-[0.995] dark:bg-zinc-900 ${listaCardRadius} ${patioBoardGlassCardShadow} ${
+                    className={`group relative flex h-auto min-h-0 w-full flex-col overflow-hidden bg-white transition-[transform,background-color] duration-200 ease-out active:scale-[0.99] dark:bg-zinc-900 ${listaCardRadius} ${patioBoardGlassCardShadow} ${
                       m.garantia
                         ? 'border-2 border-red-500/70 dark:border-red-400/65'
                         : 'border-0'
                     }`}
                   >
-                    <div className="flex items-center gap-2 px-3.5 pb-3 pt-3.5">
+                    <div className="flex min-w-0 items-start gap-2 px-4 pb-2.5 pt-4 sm:px-5 sm:pt-5">
                       <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 items-start gap-2.5">
+                        <div className="mb-1.5 flex min-w-0 items-start gap-2">
                           <div className="min-w-0 flex-1">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <h3
-                                className={`font-vehicle min-w-0 truncate text-[1.22rem] font-bold uppercase leading-[0.92] tracking-tight text-zinc-900 dark:text-white sm:text-[1.32rem] ${vehicleCardTitleShadow}`}
-                              >
-                                {vehicleTitle}
-                              </h3>
-                              {m.brand ? (
-                                <VehicleBrandLogo brand={m.brand} size="card" className="shrink-0" />
-                              ) : null}
-                            </div>
+                            <h3
+                              className={`font-vehicle min-w-0 truncate text-[1.35rem] font-bold uppercase leading-[0.9] tracking-tight text-zinc-900 dark:text-white sm:text-[1.5rem] ${vehicleCardTitleShadow}`}
+                            >
+                              {vehicleTitle}
+                            </h3>
                             {m.color ? (
-                              <p className="mt-1 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400/75 dark:text-zinc-500/85">
+                              <p
+                                className="mt-1 max-w-full truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400/75 dark:text-zinc-500/85"
+                                title={`Cor: ${m.color}`}
+                              >
                                 {m.color}
                               </p>
                             ) : null}
-                            {m.customer !== '—' ? (
-                              <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium text-zinc-700 dark:text-zinc-200">
-                                <User
-                                  className="h-3.5 w-3.5 shrink-0 text-[#007AFF]"
-                                  strokeWidth={2.2}
-                                  aria-hidden
-                                />
-                                <span className="min-w-0 truncate">{m.customer}</span>
-                              </p>
-                            ) : null}
                           </div>
-                          <MercosulPlateMockup
-                            plate={m.plate}
-                            blurPlates={blurPlates}
-                            size="list"
-                            bandMode={m.garantia ? 'garantia' : 'brasil'}
-                          />
+                          {m.brand ? (
+                            <VehicleBrandLogo brand={m.brand} size="card" className="shrink-0" />
+                          ) : null}
                         </div>
+
+                        {customerLine ? (
+                          <div className="mb-0 flex max-w-full items-center gap-2 rounded-2xl border-0 bg-zinc-100/90 px-3 py-2 dark:bg-white/[0.06]">
+                            <User
+                              className="h-4 w-4 shrink-0 text-[#007AFF]"
+                              strokeWidth={2}
+                              aria-hidden
+                            />
+                            <span className="min-w-0 flex-1 truncate text-[0.95rem] font-semibold tracking-tight text-zinc-700 dark:text-zinc-200">
+                              {customerLine}
+                            </span>
+                          </div>
+                        ) : null}
                       </div>
-                      <ChevronRight
-                        className="h-5 w-5 shrink-0 text-zinc-400 dark:text-zinc-500"
-                        strokeWidth={2.2}
-                        aria-hidden
-                      />
+
+                      <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+                        <MercosulPlateMockup
+                          plate={m.plate}
+                          blurPlates={blurPlates}
+                          size="list"
+                          bandMode={m.garantia ? 'garantia' : 'brasil'}
+                        />
+                        <ChevronRight
+                          className="h-5 w-5 shrink-0 text-zinc-400 dark:text-zinc-500"
+                          strokeWidth={2.2}
+                          aria-hidden
+                        />
+                      </div>
                     </div>
 
                     <div
                       data-no-row-open
-                      className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.35fr)] items-stretch border-t border-zinc-200/60 dark:border-white/[0.08]"
+                      className="flex min-w-0 items-center gap-2 px-4 pb-4 pt-2 sm:px-5 sm:pb-5"
                     >
-                      <div className="flex min-w-0 items-center justify-center border-r border-zinc-200/60 px-2 py-2 dark:border-white/[0.08]">
-                        <ListaWaitChip
-                          sinceIso={m.waitSince}
-                          showIcon
-                          className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11.5px] dark:bg-white/[0.08]"
-                        />
-                      </div>
-                      <div className="flex min-w-0 items-center justify-center border-r border-zinc-200/60 px-2 py-2 dark:border-white/[0.08]">
-                        <span
-                          className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-[11.5px] font-semibold ${
-                            m.technician !== '—'
-                              ? 'bg-zinc-100 text-zinc-800 dark:bg-white/[0.08] dark:text-zinc-100'
-                              : 'bg-zinc-100/80 text-zinc-400 dark:bg-white/[0.05] dark:text-zinc-500'
-                          }`}
-                        >
+                      <ListaWaitChip
+                        sinceIso={m.waitSince}
+                        showIcon
+                        plain
+                        className="text-[15px]"
+                      />
+                      <span
+                        className={`inline-flex max-w-[9.5rem] items-center gap-1.5 rounded-2xl border-0 px-2.5 py-1.5 text-[0.88rem] font-bold ${
+                          m.technician !== '—'
+                            ? 'bg-zinc-100 text-zinc-700 dark:bg-white/[0.08] dark:text-zinc-200'
+                            : 'bg-zinc-100/80 text-zinc-500 dark:bg-white/[0.05]'
+                        }`}
+                      >
+                        {m.technician !== '—' ? (
                           <span
-                            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${technicianIconWrapClass(
+                            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xl shadow-md ${technicianIconWrapClass(
                               m.technicianAccent
                             )}`}
                           >
-                            <MechanicIcon className="h-3 w-3" />
+                            <MechanicIcon className="h-3.5 w-3.5 opacity-95 [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.35))]" />
                           </span>
-                          <span
-                            className={`min-w-0 truncate ${
-                              m.technician !== '—'
-                                ? technicianAccentTextClass(m.technicianAccent)
-                                : ''
-                            }`}
-                          >
-                            {techFirst}
-                          </span>
+                        ) : null}
+                        <span
+                          className={`min-w-0 truncate ${
+                            m.technician !== '—'
+                              ? technicianAccentTextClass(m.technicianAccent)
+                              : ''
+                          }`}
+                        >
+                          {techFirst}
                         </span>
-                      </div>
-                      <div className="min-w-0 px-2 py-2">
-                        <ListaSuggestionPicker
-                          busy={m.busyStage}
-                          currentId={card.idList}
-                          ariaLabel={`Etapa: ${m.statusConfig.label}`}
-                          optionRoundedClass="rounded-2xl"
-                          menuMinWidth={200}
-                          hideChevron
-                          options={stageOptions.map((s) => ({
-                            id: s.id,
-                            label: s.name,
-                            style: s.style,
-                          }))}
-                          triggerClassName={`inline-flex w-full min-h-[2.15rem] min-w-0 items-center justify-center rounded-full border-0 px-2.5 py-1.5 text-center shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
-                          triggerLabel={
-                            <span className="min-w-0 truncate text-[10.5px] font-semibold leading-tight tracking-tight !text-inherit">
-                              {m.statusConfig.label}
-                            </span>
-                          }
-                          onPick={(stageId) => onChangeStage(card, stageId)}
-                          trailingAction={
-                            m.showDeliver
-                              ? renderDeliverAction(card, m.listNameLower, true)
-                              : null
-                          }
-                        />
-                      </div>
+                      </span>
+                      <ListaSuggestionPicker
+                        busy={m.busyStage}
+                        currentId={card.idList}
+                        ariaLabel={`Etapa: ${m.statusConfig.label}`}
+                        optionRoundedClass="rounded-2xl"
+                        menuMinWidth={200}
+                        hideChevron
+                        options={stageOptions.map((s) => ({
+                          id: s.id,
+                          label: s.name,
+                          style: s.style,
+                        }))}
+                        triggerClassName={`inline-flex min-h-[2.15rem] min-w-0 flex-1 items-center justify-center rounded-2xl border-0 px-2.5 py-1.5 text-center transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
+                        triggerLabel={
+                          <span className="min-w-0 truncate text-[11px] font-semibold leading-tight tracking-tight !text-inherit">
+                            {m.statusConfig.label}
+                          </span>
+                        }
+                        onPick={(stageId) => onChangeStage(card, stageId)}
+                        trailingAction={
+                          m.showDeliver
+                            ? renderDeliverAction(card, m.listNameLower, true)
+                            : null
+                        }
+                      />
                     </div>
                   </div>
                 </li>
