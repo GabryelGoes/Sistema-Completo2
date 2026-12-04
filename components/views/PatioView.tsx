@@ -2609,8 +2609,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
     }
   }, [isModuleMode, patioZoomScope, boardLayoutMode]);
 
-  /** module-v2: novo padrão “Lista” no laboratório (PC) sem herdar o “standard” antigo. */
-  const boardLayoutStorageKey = `patio-board-layout-${isModuleMode ? 'module-v2' : 'vehicle'}`;
+  /**
+   * Preferência por escopo (Pátio vs Lab) e por superfície (PC vs touch).
+   * Touch do Pátio: padrão = grade. Touch/PC do Lab: padrão = lista.
+   */
+  const boardLayoutStorageKey = isModuleMode
+    ? desktopShell
+      ? 'patio-board-layout-module-v2'
+      : 'patio-board-layout-module-touch-v1'
+    : desktopShell
+      ? 'patio-board-layout-vehicle'
+      : 'patio-board-layout-vehicle-touch-v1';
   useEffect(() => {
     const defaultMode: PatioBoardLayoutMode = isModuleMode ? 'lista' : 'standard';
     try {
@@ -2625,7 +2634,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
           : defaultMode;
       // Tablet/mobile: Trello e Por mecânico ficam exclusivos do PC.
       if (!desktopShell && (mode === 'trello' || mode === 'by_mechanic')) {
-        mode = 'standard';
+        mode = isModuleMode ? 'lista' : 'standard';
       }
       setBoardLayoutMode(mode);
       setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, mode));
@@ -2641,7 +2650,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const setBoardLayoutModePersist = React.useCallback(
     (mode: PatioBoardLayoutMode) => {
       const next =
-        !desktopShell && (mode === 'trello' || mode === 'by_mechanic') ? 'standard' : mode;
+        !desktopShell && (mode === 'trello' || mode === 'by_mechanic')
+          ? isModuleMode
+            ? 'lista'
+            : 'standard'
+          : mode;
       setBoardLayoutMode(next);
       setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, next));
       setTrelloColStep(readTrelloColumnWidthStepIndex(patioZoomScope, next));
@@ -2650,14 +2663,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
         localStorage.setItem(boardLayoutStorageKey, next);
       } catch (_) {}
     },
-    [boardLayoutStorageKey, patioZoomScope, desktopShell]
+    [boardLayoutStorageKey, patioZoomScope, desktopShell, isModuleMode]
   );
   useEffect(() => {
     if (desktopShell) return;
     if (boardLayoutMode === 'trello' || boardLayoutMode === 'by_mechanic') {
-      setBoardLayoutModePersist('standard');
+      setBoardLayoutModePersist(isModuleMode ? 'lista' : 'standard');
     }
-  }, [desktopShell, boardLayoutMode, setBoardLayoutModePersist]);
+  }, [desktopShell, boardLayoutMode, setBoardLayoutModePersist, isModuleMode]);
   const handlePatioCardZoomStepChange = React.useCallback(
     (nextIndex: number) => {
       const saved = storeBoardCardZoomStepIndex(patioZoomScope, boardLayoutMode, nextIndex);
@@ -7802,15 +7815,37 @@ export const PatioView: React.FC<PatioViewProps> = ({
               <div className="flex flex-col gap-1">
                 {(
                   [
-                    {
-                      mode: 'lista' as const,
-                      icon: List,
-                      title: 'Lista',
-                      desc: isModuleMode
-                        ? 'Tabela com localização e etapa clicáveis (padrão no PC)'
-                        : 'Cartões com placa, marca, técnico e etapa',
-                    },
-                    { mode: 'standard' as const, icon: LayoutGrid, title: 'Padrão', desc: 'Grade na ordem das etapas do fluxo' },
+                    ...(isModuleMode
+                      ? ([
+                          {
+                            mode: 'lista' as const,
+                            icon: List,
+                            title: 'Lista',
+                            desc: 'Tabela com localização e etapa clicáveis (padrão no Lab)',
+                          },
+                          {
+                            mode: 'standard' as const,
+                            icon: LayoutGrid,
+                            title: 'Padrão',
+                            desc: 'Grade na ordem das etapas do fluxo',
+                          },
+                        ] as const)
+                      : ([
+                          {
+                            mode: 'standard' as const,
+                            icon: LayoutGrid,
+                            title: 'Padrão',
+                            desc: desktopShell
+                              ? 'Grade na ordem das etapas do fluxo'
+                              : 'Grade na ordem das etapas (norma no tablet/celular)',
+                          },
+                          {
+                            mode: 'lista' as const,
+                            icon: List,
+                            title: 'Lista',
+                            desc: 'Cartões com placa, marca, técnico e etapa',
+                          },
+                        ] as const)),
                     ...(desktopShell
                       ? ([
                           {
@@ -8246,7 +8281,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-4 pb-[max(0.4rem,env(safe-area-inset-bottom))]"
               aria-label={isModuleMode ? 'Ações do laboratório' : 'Ações do pátio'}
             >
-              <div className="pointer-events-auto flex w-full max-w-[21.5rem] items-end gap-0.5 rounded-[1.85rem] border border-white/55 bg-white/72 px-1.5 py-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.28),0_2px_10px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.12] dark:bg-zinc-900/68 dark:shadow-[0_14px_44px_-14px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]">
+              <div className="pointer-events-auto flex w-full max-w-[21.5rem] items-center gap-0.5 rounded-[1.85rem] border border-white/55 bg-white/72 px-1.5 py-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.28),0_2px_10px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.12] dark:bg-zinc-900/68 dark:shadow-[0_14px_44px_-14px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -8285,7 +8320,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   onClick={() =>
                     onCreateRegistration?.(isModuleMode ? 'module' : 'vehicle')
                   }
-                  className={`-mt-2.5 mb-0.5 flex h-[3.35rem] w-[3.35rem] shrink-0 flex-col items-center justify-center rounded-[1.2rem] text-white shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[filter,transform] hover:brightness-110 active:scale-[0.94] ${
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.2rem] text-white shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[filter,transform] hover:brightness-110 active:scale-[0.94] ${
                     isModuleMode
                       ? 'bg-[#AF52DE] shadow-[0_8px_20px_-6px_rgba(175,82,222,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
                       : 'bg-[#007AFF]'
