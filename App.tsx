@@ -2575,7 +2575,7 @@ export default function App() {
               onNotificationClick={handleNotificationClick}
               onNewCommentNotification={handleNewCommentNotification}
               notificationSessionIdentity={sessionNotifyIdentity}
-              rdaHeaderControl={userTab === 'patio' ? rdaHeaderControlMobile : null}
+              rdaHeaderControl={null}
               blurPlates={cinematographicMode}
               isAppTabActive={userTab === 'patio'}
               suppressVehiclePortals={isDesktopShell && shellOverlayTopbar !== null}
@@ -2608,7 +2608,7 @@ export default function App() {
               onNotificationClick={handleNotificationClick}
               onNewCommentNotification={handleNewCommentNotification}
               notificationSessionIdentity={sessionNotifyIdentity}
-              rdaHeaderControl={userTab === 'laboratorio' ? rdaHeaderControlMobile : null}
+              rdaHeaderControl={null}
               blurPlates={cinematographicMode}
               isAppTabActive={userTab === 'laboratorio'}
               suppressVehiclePortals={isDesktopShell && shellOverlayTopbar !== null}
@@ -3018,7 +3018,7 @@ export default function App() {
             onNotificationClick={handleNotificationClick}
             onNewCommentNotification={handleNewCommentNotification}
             notificationSessionIdentity={sessionNotifyIdentity}
-            rdaHeaderControl={currentTab === 'patio' ? rdaHeaderControlMobile : null}
+            rdaHeaderControl={null}
             blurPlates={cinematographicMode}
             isAppTabActive={currentTab === 'patio'}
             suppressVehiclePortals={isDesktopShell && shellOverlayTopbar !== null}
@@ -3053,7 +3053,7 @@ export default function App() {
             onNotificationClick={handleNotificationClick}
             onNewCommentNotification={handleNewCommentNotification}
             notificationSessionIdentity={sessionNotifyIdentity}
-            rdaHeaderControl={currentTab === 'laboratorio' ? rdaHeaderControlMobile : null}
+            rdaHeaderControl={null}
             blurPlates={cinematographicMode}
             isAppTabActive={currentTab === 'laboratorio'}
             suppressVehiclePortals={isDesktopShell && shellOverlayTopbar !== null}

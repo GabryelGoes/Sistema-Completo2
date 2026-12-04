@@ -2571,17 +2571,25 @@ export const PatioView: React.FC<PatioViewProps> = ({
     if (!btn || typeof window === 'undefined') return;
     const rect = btn.getBoundingClientRect();
     const vw = window.innerWidth;
+    const vh = window.innerHeight;
     const menuWidth = Math.min(vw - 24, 17.75 * 16);
+    const estimatedMenuH = Math.min(vh * 0.7, 28 * 16);
     let left = rect.right - menuWidth;
     left = Math.max(12, Math.min(left, vw - menuWidth - 12));
+    const spaceBelow = vh - rect.bottom - 12;
+    const openUp = !desktopShell || spaceBelow < Math.min(estimatedMenuH, 220);
+    const top = openUp
+      ? Math.max(12, rect.top - 8 - estimatedMenuH)
+      : rect.bottom + 8;
     setPatioToolsPopoverStyle({
       position: 'fixed',
-      top: rect.bottom + 8,
+      top,
       left,
       width: menuWidth,
+      maxHeight: openUp ? Math.max(160, rect.top - 20) : undefined,
       zIndex: 99999,
     });
-  }, []);
+  }, [desktopShell]);
   useEffect(() => {
     // Migração: se o usuário tinha “encolher cartões” antigo e ainda não salvou zoom por modo.
     try {
@@ -7958,12 +7966,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 : 'animate-in fade-in duration-500'
             }`
           : isModuleMode
-            ? `relative flex h-full min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] pb-32 md:pb-8 ${
+            ? `relative flex h-full min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] ${
+                desktopShell ? 'pb-8' : 'pb-28'
+              } ${
                 isSmartphone
                   ? 'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 motion-reduce:animate-none'
                   : 'animate-in fade-in duration-500'
               }`
-            : `relative min-h-full w-full pb-32 ${
+            : `relative min-h-full w-full ${desktopShell ? '' : 'pb-28'} ${
                 isSmartphone
                   ? 'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 motion-reduce:animate-none'
                   : 'animate-in fade-in duration-500'
@@ -7986,7 +7996,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
             : 'max-w-[100rem] px-3 sm:px-5 md:px-6'
         } ${labListaPinnedHeader ? 'w-full' : ''}`}
       >
-        {/* Cabeçalho mobile/tablet: título + contagem + busca + ações; PC shell mantém badge compacto */}
+        {/* PC: ações no cabeçalho. Touch: barra flutuante inferior. */}
+        {desktopShell ? (
         <header
           className={`relative z-50 shrink-0 overflow-visible ${
             labListaPinnedHeader
@@ -7996,8 +8007,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 : 'mb-3 sm:mb-4 md:mb-5 lg:mb-7'
           }`}
         >
-          {desktopShell ? (
-            isModuleMode && typeof onLabScanModeChange === 'function' ? (
+            {isModuleMode && typeof onLabScanModeChange === 'function' ? (
               <div className="flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:gap-2.5">
                 <LabScanModeBar
                   mode={labScanMode}
@@ -8115,71 +8125,83 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 </div>
               </div>
             </div>
-            )
-          ) : (
-            /* Tablet/mobile: título/contagem/RDA/notificações/foto ficam na ModuleTopbar do frame. */
-            <div
-              className={`flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:gap-2.5 ${
-                patioHeaderActionsCentered || viewportWidth >= 768 ? 'justify-center' : ''
+            )}
+        </header>
+        ) : null}
+      </div>
+
+      {/* Tablet/mobile: barra inferior flutuante (Lembretes / Histórico / Criar OS / Mais). */}
+      {!desktopShell ? (
+        <nav
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+          aria-label={isModuleMode ? 'Ações do laboratório' : 'Ações do pátio'}
+        >
+          <div className="pointer-events-auto flex w-full max-w-[26rem] items-end gap-1 rounded-[1.85rem] border border-white/[0.08] bg-[#1c1c1e]/95 px-2 py-2 shadow-[0_16px_48px_-16px_rgba(0,0,0,0.65)] backdrop-blur-xl dark:bg-black/90">
+            <button
+              type="button"
+              onClick={() => {
+                setReminderSaveError(null);
+                setIsRemindersOpen(true);
+              }}
+              className="relative flex min-h-[3.35rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-white transition-colors hover:bg-white/[0.06] active:scale-[0.97]"
+            >
+              {remindersBadgeCount > 0 ? (
+                <span className="pointer-events-none absolute right-1.5 top-1 inline-flex min-h-[1rem] min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white">
+                  {remindersBadgeCount > 99 ? '99+' : remindersBadgeCount}
+                </span>
+              ) : null}
+              <ReminderIcon className="h-5 w-5 text-white" strokeWidth={1.9} />
+              <span className="max-w-full truncate text-[10px] font-semibold tracking-tight text-white/90">
+                Lembretes
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsHistoryOpen(true)}
+              className="flex min-h-[3.35rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-white transition-colors hover:bg-white/[0.06] active:scale-[0.97]"
+              title={
+                isModuleMode
+                  ? 'Consultar histórico de módulos arquivados'
+                  : 'Consultar histórico de veículos arquivados'
+              }
+            >
+              <History className="h-5 w-5 text-white" strokeWidth={2} />
+              <span className="max-w-full truncate text-[10px] font-semibold tracking-tight text-white/90">
+                Histórico
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onCreateRegistration?.(isModuleMode ? 'module' : 'vehicle')
+              }
+              className={`flex min-h-[3.6rem] min-w-[5.5rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-2 text-white shadow-[0_8px_20px_-10px_rgba(0,122,255,0.75)] transition-[filter,transform] hover:brightness-110 active:scale-[0.97] ${
+                isModuleMode ? 'bg-[#A855F7]' : 'bg-[#007AFF]'
               }`}
             >
+              <Plus className="h-5 w-5" strokeWidth={2.75} aria-hidden />
+              <span className="text-[11px] font-bold tracking-tight">Criar OS</span>
+            </button>
+            <div className="relative min-w-0 flex-1">
               <button
                 type="button"
-                onClick={() => {
-                  setReminderSaveError(null);
-                  setIsRemindersOpen(true);
-                }}
-                className={`${patioCompactActionBtn} shrink-0`}
+                ref={patioHeaderToolsTriggerRef}
+                onClick={() => setIsPatioHeaderToolsOpen((o) => !o)}
+                aria-expanded={isPatioHeaderToolsOpen}
+                aria-haspopup="menu"
+                aria-label="Mais opções"
+                className="flex min-h-[3.35rem] w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-white transition-colors hover:bg-white/[0.06] active:scale-[0.97]"
               >
-                {remindersBadgeCount > 0 && (
-                  <span className="pointer-events-none absolute -right-1 -top-1 inline-flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold leading-none text-white dark:border-zinc-900">
-                    {remindersBadgeCount > 99 ? '99+' : remindersBadgeCount}
-                  </span>
-                )}
-                <ReminderIcon className="h-4 w-4 text-[#007AFF]" strokeWidth={2} />
-                <span>Lembretes</span>
+                <MoreHorizontal className="h-5 w-5 text-white" strokeWidth={2.2} aria-hidden />
+                <span className="max-w-full truncate text-[10px] font-semibold tracking-tight text-white/90">
+                  Mais
+                </span>
               </button>
-              <button
-                type="button"
-                onClick={() => setIsHistoryOpen(true)}
-                className={`${patioCompactActionBtn} shrink-0`}
-                title={
-                  isModuleMode
-                    ? 'Consultar histórico de módulos arquivados'
-                    : 'Consultar histórico de veículos arquivados'
-                }
-              >
-                <History className="h-4 w-4 text-[#007AFF]" strokeWidth={2} />
-                <span>Histórico</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onCreateRegistration?.(isModuleMode ? 'module' : 'vehicle')
-                }
-                className={`${patioCompactCreateBtn} shrink-0`}
-              >
-                <Plus className="h-4 w-4" strokeWidth={2.75} aria-hidden />
-                <span>Criar OS</span>
-              </button>
-              <div className="shrink-0">
-                <button
-                  type="button"
-                  ref={patioHeaderToolsTriggerRef}
-                  onClick={() => setIsPatioHeaderToolsOpen((o) => !o)}
-                  aria-expanded={isPatioHeaderToolsOpen}
-                  aria-haspopup="menu"
-                  aria-label="Mais opções"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-white text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-[#007AFF] active:scale-95 dark:border-white/[0.1] dark:bg-zinc-900/75 dark:text-zinc-300"
-                >
-                  <MoreHorizontal className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-                </button>
-                {patioHeaderToolsMenu}
-              </div>
+              {patioHeaderToolsMenu}
             </div>
-          )}
-        </header>
-      </div>
+          </div>
+        </nav>
+      ) : null}
 
       {/* Bancada do laboratório — painel visual (abre pelo menu ⋯) */}
       {isModuleMode && benchPanelOpen ? (
