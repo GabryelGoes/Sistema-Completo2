@@ -9069,6 +9069,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     }}
                     blurPlates={blurPlates}
                     cascadeGen={boardCascadeGen}
+                    canAssignTechnician={can('canAssignTechnician')}
+                    onAssignTechnician={(card) => setCardForMemberAssignment(card)}
                     resolveTechnicianAccent={(memberId, fullName) => {
                       if (memberId) {
                         const byId = systemTechnicians.find((t) => t.id === memberId);
