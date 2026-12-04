@@ -542,6 +542,22 @@ html[data-desktop-shell='true'] .desktop-shell-content .budgets-hub-col-scroll {
   will-change: transform, opacity;
 }
 
+/* Cascata nas linhas da tabela (PC): só opacity — transform em <tr> é inconsistente. */
+@keyframes patio-lista-row-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+tr.animate-patio-board-card-in {
+  animation-name: patio-lista-row-in;
+  will-change: opacity;
+}
+
 /** Bolinha “pronto pra retirada” no topete Laboratório — pulso bem visível. */
 @keyframes patio-lab-topete-dot-ping {
   0% {

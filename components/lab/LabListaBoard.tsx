@@ -57,6 +57,8 @@ type LabListaBoardProps = {
   onDeliver?: (card: TrelloCard) => void;
   blurPlates?: boolean;
   resolveTechnicianAccent?: (memberId: string | null | undefined, fullName: string) => string | null;
+  /** Incrementa a cada visita à aba — dispara a cascata de entrada (igual ao quadro padrão). */
+  cascadeGen?: number;
 };
 
 function formatListaWaitLabel(sinceIso: string | null | undefined, nowMs: number): string | null {
@@ -484,11 +486,21 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
   onDeliver,
   blurPlates = false,
   resolveTechnicianAccent,
+  cascadeGen = 0,
 }) => {
   const isPatioVariant = variant === 'patio';
   const { isTablet, isSmartphone } = useDeviceTypeContext();
   /** Tablet / smartphone: cards iguais à foto; desktop: tabela. */
   const useCardLayout = isTablet || isSmartphone;
+  const cascadeActive = cascadeGen > 0;
+  const cascadeStepMs = isSmartphone ? 28 : 36;
+  const cascadeStyleForIndex = (index: number): React.CSSProperties | undefined =>
+    cascadeActive
+      ? ({
+          animationDelay: `${Math.min(Math.max(index, 0), 18) * cascadeStepMs}ms`,
+        } as React.CSSProperties)
+      : undefined;
+  const cascadeClass = cascadeActive ? 'animate-patio-board-card-in' : '';
   const [, bumpKinds] = useState(0);
   useEffect(() => {
     const onChange = () => bumpKinds((n) => n + 1);
@@ -709,7 +721,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
               const techFirst = m.technician !== '—' ? firstTwoNames(m.technician) : 'Sem técnico';
               const listaCardRadius = getPatioBoardCardRadiusClass(false, false);
               return (
-                <li key={card.id}>
+                <li
+                  key={`${card.id}-g${cascadeGen}`}
+                  style={cascadeStyleForIndex(rowIndex)}
+                  className={cascadeClass}
+                >
                   <div
                     role="link"
                     tabIndex={0}
@@ -845,7 +861,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
               );
             }
             return (
-              <li key={card.id}>
+              <li
+                key={`${card.id}-g${cascadeGen}`}
+                style={cascadeStyleForIndex(rowIndex)}
+                className={cascadeClass}
+              >
                 <div
                   role="link"
                   tabIndex={0}
@@ -1035,9 +1055,10 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
             const m = buildRowModel(card, rowIndex);
             return (
               <tr
-                key={card.id}
+                key={`${card.id}-g${cascadeGen}`}
                 role="link"
                 tabIndex={0}
+                style={cascadeStyleForIndex(rowIndex)}
                 onClick={(e) => openCardUnlessControl(e, card)}
                 onKeyDown={(e) => {
                   if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -1045,7 +1066,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                   e.preventDefault();
                   onOpenCard(card);
                 }}
-                className={`group cursor-pointer border-b border-zinc-100/90 transition-colors last:border-b-0 hover:bg-zinc-200/60 dark:border-white/[0.05] dark:hover:bg-white/[0.1] ${
+                className={`group cursor-pointer border-b border-zinc-100/90 transition-colors last:border-b-0 hover:bg-zinc-200/60 dark:border-white/[0.05] dark:hover:bg-white/[0.1] ${cascadeClass} ${
                   m.isStripeRow
                     ? m.isNewEntry
                       ? 'bg-[#007AFF]/[0.1] dark:bg-[#0A84FF]/[0.16]'

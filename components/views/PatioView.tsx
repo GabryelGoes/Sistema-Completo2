@@ -9068,6 +9068,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       void handleDeliverVehicle(card.id);
                     }}
                     blurPlates={blurPlates}
+                    cascadeGen={boardCascadeGen}
                     resolveTechnicianAccent={(memberId, fullName) => {
                       if (memberId) {
                         const byId = systemTechnicians.find((t) => t.id === memberId);
