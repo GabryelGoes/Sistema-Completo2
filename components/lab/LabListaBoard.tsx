@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Car, Check, CheckCircle2, ChevronDown, Package, RefreshCw, User } from 'lucide-react';
+import { Car, Check, CheckCircle2, ChevronDown, Clock, Package, RefreshCw, User } from 'lucide-react';
 import type { TrelloCard } from '../../types';
 import { parsePatioCardTitle } from '../../utils/patioCardTitle';
 import { isLabModuleFromPatio } from '../../utils/externalRepair';
@@ -14,6 +14,10 @@ import { storageThumbnailUrl } from '../../utils/storageThumbnailUrl';
 import { capitalizeFirst } from '../../utils/personNameFormat';
 import { LAB_BENCH_FIRST_SLOT, LAB_BENCH_LAST_SLOT } from '../../constants/labBench';
 import { useDeviceTypeContext } from '../ui/DeviceTypeContext';
+import { MercosulPlateMockup } from '../ui/MercosulPlateMockup';
+import { VehicleBrandLogo } from '../ui/VehicleBrandLogo';
+import { MechanicIcon } from '../ui/MechanicIcon';
+import { technicianAccentTextClass } from '../patio/ArchivedHistoryListaBoard';
 
 export type LabListaUiLocation = 'oficina' | 'laboratorio';
 
@@ -46,7 +50,56 @@ type LabListaBoardProps = {
   canDeliver?: boolean;
   archivingId?: string | null;
   onDeliver?: (card: TrelloCard) => void;
+  blurPlates?: boolean;
+  resolveTechnicianAccent?: (memberId: string | null | undefined, fullName: string) => string | null;
 };
+
+function formatListaWaitLabel(sinceIso: string | null | undefined, nowMs: number): string | null {
+  if (!sinceIso) return null;
+  const start = new Date(sinceIso).getTime();
+  if (!Number.isFinite(start)) return null;
+  const totalMin = Math.max(0, Math.floor((nowMs - start) / 60_000));
+  const totalH = Math.floor(totalMin / 60);
+  if (totalH < 24) {
+    const m = totalMin % 60;
+    return `${totalH}h ${String(m).padStart(2, '0')}m`;
+  }
+  const days = Math.floor(totalH / 24);
+  const remH = totalH % 24;
+  return remH > 0 ? `${days}d ${remH}h` : `${days}d`;
+}
+
+function ListaWaitChip({ sinceIso }: { sinceIso: string | null | undefined }) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!sinceIso) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, [sinceIso]);
+  const label = formatListaWaitLabel(sinceIso, nowMs);
+  if (!label) return null;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-100/95 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:bg-white/[0.08] dark:text-zinc-300">
+      <Clock className="h-3 w-3" strokeWidth={2.25} aria-hidden />
+      {label}
+    </span>
+  );
+}
+
+function technicianIconWrapClass(accent: string | null | undefined): string {
+  const c = (accent || '').toLowerCase().trim();
+  const map: Record<string, string> = {
+    blue: 'bg-blue-600 text-white',
+    emerald: 'bg-emerald-600 text-white',
+    violet: 'bg-violet-600 text-white',
+    amber: 'bg-amber-500 text-white',
+    rose: 'bg-rose-600 text-white',
+    cyan: 'bg-cyan-600 text-white',
+    orange: 'bg-orange-500 text-white',
+    zinc: 'bg-zinc-600 text-white',
+  };
+  return map[c] ?? 'bg-zinc-500 text-white';
+}
 
 function uiLocationFromKind(kind: LabLocationKind): LabListaUiLocation | null {
   if (kind === 'oficina') return 'oficina';
@@ -401,6 +454,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
   canDeliver = false,
   archivingId = null,
   onDeliver,
+  blurPlates = false,
+  resolveTechnicianAccent,
 }) => {
   const isPatioVariant = variant === 'patio';
   const { isTablet, isSmartphone } = useDeviceTypeContext();
@@ -484,6 +539,14 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     const plate = (titleParts.plateOrModule || '').trim() || '—';
     const technicianRaw = card.members?.[0]?.fullName?.trim() || '';
     const technician = technicianRaw ? capitalizeFirst(technicianRaw) : '—';
+    const technicianId = card.members?.[0]?.id ?? null;
+    const technicianAccent = technicianRaw
+      ? resolveTechnicianAccent?.(technicianId, technicianRaw) ?? null
+      : null;
+    const brand = (card.vehicleBrand || '').trim();
+    const color = (card.vehicleColor || '').trim();
+    const garantia = card.garantiaTag === true;
+    const waitSince = card.createdAt || card.dateLastActivity || null;
     const moduleId = (card.moduleIdentification || titleParts.plateOrModule || '').trim();
     const partLabel = labProductDisplayLabel(card.moduleKind, card.moduleProductOther);
     const photoRaw = getLabProductKindPhotoUrl(card.moduleKind);
@@ -515,6 +578,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
       customer,
       plate,
       technician,
+      technicianAccent,
+      brand,
+      color,
+      garantia,
+      waitSince,
       moduleId,
       partLabel,
       photoUrl,
@@ -606,6 +674,116 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         <ul className="flex flex-col gap-2.5">
           {cards.map((card, rowIndex) => {
             const m = buildRowModel(card, rowIndex);
+            if (isPatioVariant) {
+              return (
+                <li key={card.id}>
+                  <div
+                    role="link"
+                    tabIndex={0}
+                    onClick={(e) => openCardUnlessControl(e, card)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' && e.key !== ' ') return;
+                      if (e.target !== e.currentTarget) return;
+                      e.preventDefault();
+                      onOpenCard(card);
+                    }}
+                    className={`overflow-hidden rounded-[1.35rem] border bg-gradient-to-br from-white via-white to-zinc-50/90 shadow-[0_12px_32px_-20px_rgba(0,0,0,0.45)] transition-[transform,background-color] active:scale-[0.995] dark:from-[#1c1c1e] dark:via-[#1c1c1e] dark:to-[#161618] dark:shadow-none ${
+                      m.garantia
+                        ? 'border-red-200/90 dark:border-red-500/30'
+                        : 'border-zinc-200/75 dark:border-white/[0.1]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 px-3.5 pb-3 pt-3.5">
+                      <div className="flex h-[3.25rem] w-[3.25rem] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-[0_8px_18px_-12px_rgba(0,0,0,0.45)] ring-1 ring-zinc-200/90 dark:bg-zinc-900 dark:ring-white/12">
+                        {m.brand ? (
+                          <VehicleBrandLogo brand={m.brand} size="modalHero" className="scale-[1.08]" />
+                        ) : (
+                          <Car className="h-5 w-5 text-zinc-400" strokeWidth={1.8} aria-hidden />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 items-start justify-between gap-2.5">
+                          <div className="min-w-0">
+                            <h3 className="font-vehicle truncate text-[1.12rem] font-bold uppercase leading-[0.95] tracking-tight text-zinc-950 dark:text-white sm:text-[1.2rem]">
+                              {m.vehicle}
+                            </h3>
+                            {m.color ? (
+                              <p className="mt-1 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
+                                {m.color}
+                              </p>
+                            ) : null}
+                            {m.customer !== '—' ? (
+                              <p className="mt-0.5 truncate text-[12.5px] font-medium text-zinc-600 dark:text-zinc-300">
+                                {m.customer}
+                              </p>
+                            ) : null}
+                          </div>
+                          <MercosulPlateMockup
+                            plate={m.plate}
+                            blurPlates={blurPlates}
+                            size="list"
+                            bandMode={m.garantia ? 'garantia' : 'brasil'}
+                          />
+                        </div>
+                        <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex max-w-full items-center gap-1.5 rounded-2xl px-2 py-1 text-[12px] font-bold ${
+                              m.technician !== '—'
+                                ? 'bg-zinc-100/95 text-zinc-800 dark:bg-white/[0.08] dark:text-zinc-100'
+                                : 'bg-zinc-100/80 text-zinc-400 dark:bg-white/[0.05] dark:text-zinc-500'
+                            }`}
+                          >
+                            <span
+                              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xl shadow-md ${technicianIconWrapClass(
+                                m.technicianAccent
+                              )}`}
+                            >
+                              <MechanicIcon className="h-3.5 w-3.5 opacity-95 [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.35))]" />
+                            </span>
+                            <span
+                              className={`min-w-0 truncate ${
+                                m.technician !== '—'
+                                  ? technicianAccentTextClass(m.technicianAccent)
+                                  : ''
+                              }`}
+                            >
+                              {m.technician !== '—' ? m.technician : 'Sem técnico'}
+                            </span>
+                          </span>
+                          <ListaWaitChip sinceIso={m.waitSince} />
+                        </div>
+                      </div>
+                    </div>
+                    <div data-no-row-open className="border-t border-zinc-100/90 bg-zinc-50/60 px-3.5 py-2.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                      <ListaSuggestionPicker
+                        busy={m.busyStage}
+                        currentId={card.idList}
+                        ariaLabel={`Etapa: ${m.statusConfig.label}`}
+                        optionRoundedClass="rounded-2xl"
+                        menuMinWidth={200}
+                        options={stageOptions.map((s) => ({
+                          id: s.id,
+                          label: s.name,
+                          style: s.style,
+                        }))}
+                        triggerClassName={`inline-flex w-full min-h-[2.5rem] min-w-0 items-center gap-1 rounded-xl border-0 px-3 py-1.5 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
+                        triggerLabel={
+                          <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase leading-tight tracking-[0.03em] !text-inherit">
+                            {m.statusConfig.label}
+                          </span>
+                        }
+                        onPick={(stageId) => onChangeStage(card, stageId)}
+                        trailingAction={
+                          m.showDeliver
+                            ? renderDeliverAction(card, m.listNameLower, true)
+                            : null
+                        }
+                      />
+                    </div>
+                  </div>
+                </li>
+              );
+            }
             return (
               <li key={card.id}>
                 <div
@@ -624,13 +802,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       : 'items-stretch gap-3 px-3'
                   } ${m.isNewEntry ? 'ring-1 ring-[#FF3B30]/30 dark:ring-[#FF453A]/35' : ''}`}
                 >
-                  {/* Lab: miniatura + NOVO + Comp. Pátio: só texto (sem foto). */}
                   <div
                     className={`flex min-w-0 gap-2.5 ${
-                      isSmartphone ? 'items-start' : isPatioVariant ? 'w-full' : 'contents'
+                      isSmartphone ? 'items-start' : 'contents'
                     }`}
                   >
-                  {!isPatioVariant ? (
                   <div
                     className={`relative shrink-0 ${
                       isSmartphone
@@ -661,35 +837,25 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       </span>
                     ) : null}
                   </div>
-                  ) : null}
 
-                  {/* Título / cliente / veículo */}
-                  <div className={`min-w-0 flex-1 py-0.5 ${isSmartphone || isPatioVariant ? '' : 'self-center'}`}>
+                  <div className={`min-w-0 flex-1 py-0.5 ${isSmartphone ? '' : 'self-center'}`}>
                     <div className="truncate text-[15px] font-bold leading-tight tracking-[-0.02em] text-zinc-900 dark:text-white sm:text-[16px]">
-                      {isPatioVariant ? m.vehicle : m.partLabel}
+                      {m.partLabel}
                     </div>
                     <div className="mt-0.5 truncate text-[11.5px] leading-snug text-zinc-500 dark:text-zinc-400 sm:text-[12px]">
-                      {isPatioVariant ? m.plate : m.moduleId || '—'}
+                      {m.moduleId || '—'}
                     </div>
                     <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
                       <User className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={2} aria-hidden />
                       <span className="min-w-0 truncate">{m.customer}</span>
                     </div>
-                    {isPatioVariant ? (
-                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
-                        <User className="h-3.5 w-3.5 shrink-0 text-[#007AFF] dark:text-[#7ab8ff]" strokeWidth={2} aria-hidden />
-                        <span className="min-w-0 truncate">{m.technician}</span>
-                      </div>
-                    ) : (
-                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
-                        <Car className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={2} aria-hidden />
-                        <span className="min-w-0 truncate">{m.vehicle}</span>
-                      </div>
-                    )}
+                    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
+                      <Car className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={2} aria-hidden />
+                      <span className="min-w-0 truncate">{m.vehicle}</span>
+                    </div>
                   </div>
                   </div>
 
-                  {/* Origem + local + etapa (lab) / etapa (pátio) */}
                   <div
                     data-no-row-open
                     className={`flex flex-col justify-center gap-1.5 ${
@@ -698,34 +864,32 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                         : 'w-[15.25rem] shrink-0 self-stretch'
                     }`}
                   >
-                    {!isPatioVariant ? (
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        {m.fromPatio ? (
-                          <span className="inline-flex shrink-0 items-center rounded-full bg-[#F5D00B] px-2 py-1 text-[10px] font-bold leading-none text-black">
-                            Pátio
-                          </span>
-                        ) : (
-                          <span className="inline-flex shrink-0 items-center rounded-full bg-sky-200 px-2 py-1 text-[10px] font-bold leading-none text-sky-950 dark:bg-sky-300/90">
-                            Cliente
-                          </span>
-                        )}
-                        <span
-                          className="h-5 w-px shrink-0 bg-zinc-300 dark:bg-white/25"
-                          aria-hidden
-                        />
-                        <ListaSuggestionPicker
-                          busy={m.busyLoc}
-                          currentId={m.uiLoc}
-                          ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
-                          optionRoundedClass="rounded-xl"
-                          menuMinWidth={180}
-                          options={locationOptions}
-                          triggerClassName="inline-flex min-h-[2rem] min-w-0 flex-1 items-center gap-1 rounded-xl border-0 bg-zinc-100/95 px-1.5 py-1 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.1] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.14] dark:active:bg-white/[0.18]"
-                          triggerLabel={locationTriggerNode(m.uiLoc)}
-                          onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
-                        />
-                      </div>
-                    ) : null}
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {m.fromPatio ? (
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-[#F5D00B] px-2 py-1 text-[10px] font-bold leading-none text-black">
+                          Pátio
+                        </span>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-sky-200 px-2 py-1 text-[10px] font-bold leading-none text-sky-950 dark:bg-sky-300/90">
+                          Cliente
+                        </span>
+                      )}
+                      <span
+                        className="h-5 w-px shrink-0 bg-zinc-300 dark:bg-white/25"
+                        aria-hidden
+                      />
+                      <ListaSuggestionPicker
+                        busy={m.busyLoc}
+                        currentId={m.uiLoc}
+                        ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
+                        optionRoundedClass="rounded-xl"
+                        menuMinWidth={180}
+                        options={locationOptions}
+                        triggerClassName="inline-flex min-h-[2rem] min-w-0 flex-1 items-center gap-1 rounded-xl border-0 bg-zinc-100/95 px-1.5 py-1 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.1] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.14] dark:active:bg-white/[0.18]"
+                        triggerLabel={locationTriggerNode(m.uiLoc)}
+                        onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
+                      />
+                    </div>
                     <ListaSuggestionPicker
                       busy={m.busyStage}
                       currentId={card.idList}

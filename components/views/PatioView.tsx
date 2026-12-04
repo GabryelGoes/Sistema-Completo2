@@ -2623,6 +2623,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
         raw === 'standard'
           ? raw
           : defaultMode;
+      // Tablet/mobile: Trello e Por mecânico ficam exclusivos do PC.
+      if (!desktopShell && (mode === 'trello' || mode === 'by_mechanic')) {
+        mode = 'standard';
+      }
       setBoardLayoutMode(mode);
       setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, mode));
       setTrelloColStep(readTrelloColumnWidthStepIndex(patioZoomScope, mode));
@@ -2633,19 +2637,27 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setTrelloColStep(readTrelloColumnWidthStepIndex(patioZoomScope, defaultMode));
       setGridColStep(readGridColumnCountStepIndex(patioZoomScope, defaultMode));
     }
-  }, [boardLayoutStorageKey, patioZoomScope, isModuleMode]);
+  }, [boardLayoutStorageKey, patioZoomScope, isModuleMode, desktopShell]);
   const setBoardLayoutModePersist = React.useCallback(
     (mode: PatioBoardLayoutMode) => {
-      setBoardLayoutMode(mode);
-      setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, mode));
-      setTrelloColStep(readTrelloColumnWidthStepIndex(patioZoomScope, mode));
-      setGridColStep(readGridColumnCountStepIndex(patioZoomScope, mode));
+      const next =
+        !desktopShell && (mode === 'trello' || mode === 'by_mechanic') ? 'standard' : mode;
+      setBoardLayoutMode(next);
+      setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, next));
+      setTrelloColStep(readTrelloColumnWidthStepIndex(patioZoomScope, next));
+      setGridColStep(readGridColumnCountStepIndex(patioZoomScope, next));
       try {
-        localStorage.setItem(boardLayoutStorageKey, mode);
+        localStorage.setItem(boardLayoutStorageKey, next);
       } catch (_) {}
     },
-    [boardLayoutStorageKey, patioZoomScope]
+    [boardLayoutStorageKey, patioZoomScope, desktopShell]
   );
+  useEffect(() => {
+    if (desktopShell) return;
+    if (boardLayoutMode === 'trello' || boardLayoutMode === 'by_mechanic') {
+      setBoardLayoutModePersist('standard');
+    }
+  }, [desktopShell, boardLayoutMode, setBoardLayoutModePersist]);
   const handlePatioCardZoomStepChange = React.useCallback(
     (nextIndex: number) => {
       const saved = storeBoardCardZoomStepIndex(patioZoomScope, boardLayoutMode, nextIndex);
@@ -7785,27 +7797,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 </div>
               </div>
             )}
-            <BoardCardZoomMenuSection
-              scope={patioZoomScope}
-              modeLabel={
-                boardLayoutMode === 'lista'
-                  ? 'Lista'
-                  : boardLayoutMode === 'trello'
-                    ? 'Estilo Trello'
-                    : boardLayoutMode === 'by_mechanic'
-                      ? 'Por mecânico'
-                      : boardLayoutMode === 'recent_first'
-                        ? 'Recentes primeiro'
-                        : 'Padrão'
-              }
-              stepIndex={cardZoomStep}
-              onStepChange={handlePatioCardZoomStepChange}
-              trelloMode={isTrelloLikeBoardMode(boardLayoutMode)}
-              trelloColStepIndex={trelloColStep}
-              onTrelloColStepChange={handlePatioTrelloColStepChange}
-              gridColStepIndex={gridColStep}
-              onGridColStepChange={handlePatioGridColStepChange}
-            />
             <div className="border-b border-zinc-100 px-3 pb-2 dark:border-white/[0.07]">
               <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">Visualização do quadro</p>
               <div className="flex flex-col gap-1">
@@ -7817,11 +7808,25 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       title: 'Lista',
                       desc: isModuleMode
                         ? 'Tabela com localização e etapa clicáveis (padrão no PC)'
-                        : 'Tabela com veículo, cliente, técnico e etapa clicáveis',
+                        : 'Cartões com placa, marca, técnico e etapa',
                     },
                     { mode: 'standard' as const, icon: LayoutGrid, title: 'Padrão', desc: 'Grade na ordem das etapas do fluxo' },
-                    { mode: 'trello' as const, icon: Columns3, title: 'Estilo Trello', desc: 'Colunas por etapa — arraste o cartão para mudar a fase' },
-                    { mode: 'by_mechanic' as const, icon: Users, title: 'Por mecânico', desc: 'Colunas por técnico atribuído' },
+                    ...(desktopShell
+                      ? ([
+                          {
+                            mode: 'trello' as const,
+                            icon: Columns3,
+                            title: 'Estilo Trello',
+                            desc: 'Colunas por etapa — arraste o cartão para mudar a fase',
+                          },
+                          {
+                            mode: 'by_mechanic' as const,
+                            icon: Users,
+                            title: 'Por mecânico',
+                            desc: 'Colunas por técnico atribuído',
+                          },
+                        ] as const)
+                      : []),
                     { mode: 'recent_first' as const, icon: SortDesc, title: 'Recentes primeiro', desc: 'Mesma grade, OS alteradas recentemente no topo' },
                   ] as const
                 ).map(({ mode, icon: Icon, title, desc }) => (
@@ -7994,6 +7999,27 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 </span>
               </button>
             </div>
+            <BoardCardZoomMenuSection
+              scope={patioZoomScope}
+              modeLabel={
+                boardLayoutMode === 'lista'
+                  ? 'Lista'
+                  : boardLayoutMode === 'trello'
+                    ? 'Estilo Trello'
+                    : boardLayoutMode === 'by_mechanic'
+                      ? 'Por mecânico'
+                      : boardLayoutMode === 'recent_first'
+                        ? 'Recentes primeiro'
+                        : 'Padrão'
+              }
+              stepIndex={cardZoomStep}
+              onStepChange={handlePatioCardZoomStepChange}
+              trelloMode={isTrelloLikeBoardMode(boardLayoutMode)}
+              trelloColStepIndex={trelloColStep}
+              onTrelloColStepChange={handlePatioTrelloColStepChange}
+              gridColStepIndex={gridColStep}
+              onGridColStepChange={handlePatioGridColStepChange}
+            />
             </>
   );
 
@@ -8010,7 +8036,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 ref={patioHeaderToolsPopoverRef}
                 role="menu"
                 aria-label="Mais opções"
-                className="max-h-[min(72vh,calc(100dvh-5rem))] w-full max-w-[22rem] overflow-y-auto overscroll-contain rounded-[1.35rem] border border-zinc-200/90 bg-white py-2 text-zinc-900 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.45)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100"
+                className="patio-mais-modal-scroll max-h-[min(72vh,calc(100dvh-5rem))] w-full max-w-[22rem] overflow-y-auto overscroll-contain rounded-[1.35rem] border border-zinc-200/90 bg-white py-2 text-zinc-900 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.45)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100"
                 onClick={(e) => e.stopPropagation()}
               >
                 {patioHeaderToolsMenuInner}
@@ -9039,6 +9065,26 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     onDeliver={(card) => {
                       void handleDeliverVehicle(card.id);
                     }}
+                    blurPlates={blurPlates}
+                    resolveTechnicianAccent={(memberId, fullName) => {
+                      if (memberId) {
+                        const byId = systemTechnicians.find((t) => t.id === memberId);
+                        if (byId?.accent_color) return byId.accent_color;
+                      }
+                      const normalized = fullName
+                        .toLowerCase()
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '');
+                      const byName = systemTechnicians.find((t) => {
+                        const dn = (t.display_name || '')
+                          .toLowerCase()
+                          .normalize('NFD')
+                          .replace(/[\u0300-\u036f]/g, '');
+                        const un = (t.username || '').toLowerCase();
+                        return (dn && normalized.includes(dn)) || (un && normalized.includes(un));
+                      });
+                      return byName?.accent_color ?? null;
+                    }}
                   />
                 )
               : boardLayoutMode === 'trello'
@@ -9216,14 +9262,16 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
               <div className="shrink-0 border-b border-zinc-200/70 bg-white px-4 pb-3.5 pt-4 dark:border-white/[0.07] dark:bg-zinc-950/20 sm:px-6 sm:pt-5">
                 <div className={`flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-3 ${desktopShell ? 'pr-10' : ''}`}>
-                  <div className="flex min-w-0 items-center gap-2.5 sm:shrink-0">
-                    <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
-                      {patioOrLabModuleIcon}
-                    </IosAccentIconSquircle>
-                    <h2 className="min-w-0 text-[18px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[20px]">
-                      {isModuleMode ? 'Histórico de módulos' : 'Histórico de veículos'}
-                    </h2>
-                  </div>
+                  {desktopShell || isModuleMode ? (
+                    <div className="flex min-w-0 items-center gap-2.5 sm:shrink-0">
+                      <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
+                        {patioOrLabModuleIcon}
+                      </IosAccentIconSquircle>
+                      <h2 className="min-w-0 text-[18px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[20px]">
+                        {isModuleMode ? 'Histórico de módulos' : 'Histórico de veículos'}
+                      </h2>
+                    </div>
+                  ) : null}
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <div className="relative min-w-0 flex-1">
                       <input
@@ -9262,6 +9310,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     cards={archivedCards}
                     isModuleMode={isModuleMode}
                     blurPlates={blurPlates}
+                    garantiaOnPlate={!desktopShell && !isModuleMode}
                     onOpenCard={handleOpenHistoryCardDetails}
                     resolveTechnicianAccent={(memberId, fullName) => {
                       if (memberId) {
