@@ -191,6 +191,13 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
     }
   }, [newLabProductKind, newLabProductOther, otherProductKindId]);
 
+  /** Após envio bem-sucedido o pai zera a seleção — fecha o painel de arquivos. */
+  useEffect(() => {
+    if (selectedPatioAttachmentPaths.length === 0) {
+      setPatioFilesPanelOpen(false);
+    }
+  }, [selectedPatioAttachmentPaths.length]);
+
   const handleSelectListedItem = (value: string) => {
     setManualProductName(false);
     onLabProductKindChange(value);
