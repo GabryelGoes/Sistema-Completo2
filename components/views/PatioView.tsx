@@ -8239,44 +8239,44 @@ export const PatioView: React.FC<PatioViewProps> = ({
         ) : null}
       </div>
 
-      {/* Tablet/mobile: dock fixa no viewport (portal no body — só na aba ativa do KeepAlive). */}
+      {/* Tablet/mobile: dock estilo Apple (material translúcido + blur) — só na aba ativa. */}
       {!desktopShell && patioPortalsVisible && typeof document !== 'undefined'
         ? createPortal(
             <nav
-              className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-4 pb-[max(0.4rem,env(safe-area-inset-bottom))]"
               aria-label={isModuleMode ? 'Ações do laboratório' : 'Ações do pátio'}
             >
-              <div className="pointer-events-auto flex w-full max-w-[22rem] items-end gap-0.5 rounded-[1.35rem] border border-zinc-300/90 bg-white/95 px-1.5 py-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.35),0_0_0_1px_rgba(0,0,0,0.04)] backdrop-blur-xl dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_14px_36px_-12px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.08)]">
+              <div className="pointer-events-auto flex w-full max-w-[21.5rem] items-end gap-0.5 rounded-[1.85rem] border border-white/55 bg-white/72 px-1.5 py-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.28),0_2px_10px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.12] dark:bg-zinc-900/68 dark:shadow-[0_14px_44px_-14px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]">
                 <button
                   type="button"
                   onClick={() => {
                     setReminderSaveError(null);
                     setIsRemindersOpen(true);
                   }}
-                  className="relative flex min-h-[2.65rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-zinc-800 transition-colors hover:bg-zinc-100 active:scale-[0.97] dark:text-zinc-100 dark:hover:bg-white/[0.08]"
+                  className="relative flex min-h-[3rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.15rem] px-0.5 py-1 text-[#1C1C1E] transition-colors hover:bg-black/[0.04] active:scale-[0.96] dark:text-zinc-100 dark:hover:bg-white/[0.08]"
                 >
                   {remindersBadgeCount > 0 ? (
-                    <span className="pointer-events-none absolute right-1 top-0.5 inline-flex min-h-[0.9rem] min-w-[0.9rem] items-center justify-center rounded-full bg-red-500 px-1 text-[8px] font-bold leading-none text-white">
+                    <span className="pointer-events-none absolute right-1.5 top-0.5 inline-flex min-h-[1rem] min-w-[1rem] items-center justify-center rounded-full bg-[#FF3B30] px-1 text-[8px] font-bold leading-none text-white ring-2 ring-white/90 dark:ring-zinc-900/80">
                       {remindersBadgeCount > 99 ? '99+' : remindersBadgeCount}
                     </span>
                   ) : null}
-                  <ReminderIcon className="h-4 w-4" strokeWidth={1.9} />
-                  <span className="max-w-full truncate text-[9px] font-semibold tracking-tight">
+                  <ReminderIcon className="h-[1.15rem] w-[1.15rem] text-[#007AFF] dark:text-[#0A84FF]" strokeWidth={1.85} />
+                  <span className="max-w-full truncate text-[10px] font-medium tracking-[-0.01em] text-[#3A3A3C] dark:text-zinc-300">
                     Lembretes
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsHistoryOpen(true)}
-                  className="flex min-h-[2.65rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-zinc-800 transition-colors hover:bg-zinc-100 active:scale-[0.97] dark:text-zinc-100 dark:hover:bg-white/[0.08]"
+                  className="flex min-h-[3rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.15rem] px-0.5 py-1 text-[#1C1C1E] transition-colors hover:bg-black/[0.04] active:scale-[0.96] dark:text-zinc-100 dark:hover:bg-white/[0.08]"
                   title={
                     isModuleMode
                       ? 'Consultar histórico de módulos arquivados'
                       : 'Consultar histórico de veículos arquivados'
                   }
                 >
-                  <History className="h-4 w-4" strokeWidth={2} />
-                  <span className="max-w-full truncate text-[9px] font-semibold tracking-tight">
+                  <History className="h-[1.15rem] w-[1.15rem] text-[#007AFF] dark:text-[#0A84FF]" strokeWidth={1.9} />
+                  <span className="max-w-full truncate text-[10px] font-medium tracking-[-0.01em] text-[#3A3A3C] dark:text-zinc-300">
                     Histórico
                   </span>
                 </button>
@@ -8285,12 +8285,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   onClick={() =>
                     onCreateRegistration?.(isModuleMode ? 'module' : 'vehicle')
                   }
-                  className={`flex min-h-[2.85rem] min-w-[4.6rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1.5 text-white shadow-[0_6px_16px_-8px_rgba(0,122,255,0.7)] transition-[filter,transform] hover:brightness-110 active:scale-[0.97] ${
-                    isModuleMode ? 'bg-[#A855F7]' : 'bg-[#007AFF]'
+                  className={`-mt-2.5 mb-0.5 flex h-[3.35rem] w-[3.35rem] shrink-0 flex-col items-center justify-center rounded-[1.2rem] text-white shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[filter,transform] hover:brightness-110 active:scale-[0.94] ${
+                    isModuleMode
+                      ? 'bg-[#AF52DE] shadow-[0_8px_20px_-6px_rgba(175,82,222,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                      : 'bg-[#007AFF]'
                   }`}
+                  aria-label="Criar OS"
                 >
-                  <Plus className="h-4 w-4" strokeWidth={2.75} aria-hidden />
-                  <span className="text-[10px] font-bold tracking-tight">Criar OS</span>
+                  <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden />
                 </button>
                 <div className="relative min-w-0 flex-1">
                   <button
@@ -8300,10 +8302,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     aria-expanded={isPatioHeaderToolsOpen}
                     aria-haspopup="menu"
                     aria-label="Mais opções"
-                    className="flex min-h-[2.65rem] w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-zinc-800 transition-colors hover:bg-zinc-100 active:scale-[0.97] dark:text-zinc-100 dark:hover:bg-white/[0.08]"
+                    className="flex min-h-[3rem] w-full flex-col items-center justify-center gap-0.5 rounded-[1.15rem] px-0.5 py-1 text-[#1C1C1E] transition-colors hover:bg-black/[0.04] active:scale-[0.96] dark:text-zinc-100 dark:hover:bg-white/[0.08]"
                   >
-                    <MoreHorizontal className="h-4 w-4" strokeWidth={2.2} aria-hidden />
-                    <span className="max-w-full truncate text-[9px] font-semibold tracking-tight">
+                    <MoreHorizontal className="h-[1.15rem] w-[1.15rem] text-[#007AFF] dark:text-[#0A84FF]" strokeWidth={2.1} aria-hidden />
+                    <span className="max-w-full truncate text-[10px] font-medium tracking-[-0.01em] text-[#3A3A3C] dark:text-zinc-300">
                       Mais
                     </span>
                   </button>

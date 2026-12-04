@@ -13,6 +13,11 @@ import { resolveLabLocation, type LabLocationKind } from '../../utils/labLocatio
 import { storageThumbnailUrl } from '../../utils/storageThumbnailUrl';
 import { capitalizeFirst, firstTwoNames } from '../../utils/personNameFormat';
 import { LAB_BENCH_FIRST_SLOT, LAB_BENCH_LAST_SLOT } from '../../constants/labBench';
+import {
+  getPatioBoardCardRadiusClass,
+  patioBoardGlassCardShadow,
+  vehicleCardTitleShadow,
+} from '../../utils/patioBoardGlassCard';
 import { useDeviceTypeContext } from '../ui/DeviceTypeContext';
 import { MercosulPlateMockup } from '../ui/MercosulPlateMockup';
 import { VehicleBrandLogo } from '../ui/VehicleBrandLogo';
@@ -687,6 +692,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
             if (isPatioVariant) {
               const vehicleTitle = firstTwoNames(m.vehicle) || m.vehicle;
               const techFirst = m.technician !== '—' ? firstTwoNames(m.technician) : 'Sem técnico';
+              const listaCardRadius = getPatioBoardCardRadiusClass(false, false);
               return (
                 <li key={card.id}>
                   <div
@@ -699,10 +705,10 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       e.preventDefault();
                       onOpenCard(card);
                     }}
-                    className={`overflow-hidden rounded-[1.25rem] border bg-white shadow-[0_10px_28px_-18px_rgba(0,0,0,0.4)] transition-[transform,background-color] active:scale-[0.995] dark:bg-[#1c1c1e] dark:shadow-none ${
+                    className={`overflow-hidden bg-white transition-[transform,background-color] active:scale-[0.995] dark:bg-zinc-900 ${listaCardRadius} ${patioBoardGlassCardShadow} ${
                       m.garantia
-                        ? 'border-red-200/90 dark:border-red-500/30'
-                        : 'border-zinc-200/80 dark:border-white/[0.1]'
+                        ? 'border-2 border-red-500/70 dark:border-red-400/65'
+                        : 'border-0'
                     }`}
                   >
                     <div className="flex items-center gap-2 px-3.5 pb-3 pt-3.5">
@@ -710,7 +716,9 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                         <div className="flex min-w-0 items-start gap-2.5">
                           <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 items-center gap-2">
-                              <h3 className="font-vehicle min-w-0 truncate text-[1.05rem] font-bold uppercase leading-[0.95] tracking-tight text-zinc-950 dark:text-white sm:text-[1.12rem]">
+                              <h3
+                                className={`font-vehicle min-w-0 truncate text-[1.22rem] font-bold uppercase leading-[0.92] tracking-tight text-zinc-900 dark:text-white sm:text-[1.32rem] ${vehicleCardTitleShadow}`}
+                              >
                                 {vehicleTitle}
                               </h3>
                               {m.brand ? (
@@ -718,7 +726,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                               ) : null}
                             </div>
                             {m.color ? (
-                              <p className="mt-1 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
+                              <p className="mt-1 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400/75 dark:text-zinc-500/85">
                                 {m.color}
                               </p>
                             ) : null}
@@ -750,36 +758,16 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
 
                     <div
                       data-no-row-open
-                      className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,0.85fr)] items-stretch border-t border-zinc-200/80 dark:border-white/[0.08]"
+                      className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.35fr)] items-stretch border-t border-zinc-200/60 dark:border-white/[0.08]"
                     >
-                      <div className="min-w-0 border-r border-zinc-200/80 px-2 py-2 dark:border-white/[0.08]">
-                        <ListaSuggestionPicker
-                          busy={m.busyStage}
-                          currentId={card.idList}
-                          ariaLabel={`Etapa: ${m.statusConfig.label}`}
-                          optionRoundedClass="rounded-2xl"
-                          menuMinWidth={200}
-                          hideChevron
-                          options={stageOptions.map((s) => ({
-                            id: s.id,
-                            label: s.name,
-                            style: s.style,
-                          }))}
-                          triggerClassName={`inline-flex w-full min-h-[2.15rem] min-w-0 items-center justify-center rounded-full border-0 px-2.5 py-1.5 text-center shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
-                          triggerLabel={
-                            <span className="min-w-0 truncate text-[10.5px] font-semibold leading-tight tracking-tight !text-inherit">
-                              {m.statusConfig.label}
-                            </span>
-                          }
-                          onPick={(stageId) => onChangeStage(card, stageId)}
-                          trailingAction={
-                            m.showDeliver
-                              ? renderDeliverAction(card, m.listNameLower, true)
-                              : null
-                          }
+                      <div className="flex min-w-0 items-center justify-center border-r border-zinc-200/60 px-2 py-2 dark:border-white/[0.08]">
+                        <ListaWaitChip
+                          sinceIso={m.waitSince}
+                          showIcon
+                          className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11.5px] dark:bg-white/[0.08]"
                         />
                       </div>
-                      <div className="flex min-w-0 items-center justify-center border-r border-zinc-200/80 px-2 py-2 dark:border-white/[0.08]">
+                      <div className="flex min-w-0 items-center justify-center border-r border-zinc-200/60 px-2 py-2 dark:border-white/[0.08]">
                         <span
                           className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-1 text-[11.5px] font-semibold ${
                             m.technician !== '—'
@@ -805,11 +793,31 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                           </span>
                         </span>
                       </div>
-                      <div className="flex min-w-0 items-center justify-center px-2 py-2">
-                        <ListaWaitChip
-                          sinceIso={m.waitSince}
-                          showIcon
-                          className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11.5px] dark:bg-white/[0.08]"
+                      <div className="min-w-0 px-2 py-2">
+                        <ListaSuggestionPicker
+                          busy={m.busyStage}
+                          currentId={card.idList}
+                          ariaLabel={`Etapa: ${m.statusConfig.label}`}
+                          optionRoundedClass="rounded-2xl"
+                          menuMinWidth={200}
+                          hideChevron
+                          options={stageOptions.map((s) => ({
+                            id: s.id,
+                            label: s.name,
+                            style: s.style,
+                          }))}
+                          triggerClassName={`inline-flex w-full min-h-[2.15rem] min-w-0 items-center justify-center rounded-full border-0 px-2.5 py-1.5 text-center shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
+                          triggerLabel={
+                            <span className="min-w-0 truncate text-[10.5px] font-semibold leading-tight tracking-tight !text-inherit">
+                              {m.statusConfig.label}
+                            </span>
+                          }
+                          onPick={(stageId) => onChangeStage(card, stageId)}
+                          trailingAction={
+                            m.showDeliver
+                              ? renderDeliverAction(card, m.listNameLower, true)
+                              : null
+                          }
                         />
                       </div>
                     </div>
