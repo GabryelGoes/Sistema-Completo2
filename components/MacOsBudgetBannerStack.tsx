@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Minus, Trash2 } from 'lucide-react';
 import type { Notification } from '../services/apiService';
 import { findDesktopNotificationsBellTarget } from '../utils/macGenieMinimize';
 import {
@@ -281,7 +280,6 @@ export function budgetBannerToCardModel(item: MacOsBudgetBannerItem): MacOsNotif
 type BannerCardProps = {
   item: MacOsBudgetBannerItem;
   theme: 'dark' | 'light';
-  onDismiss: (id: string) => void;
   onActivate: (item: MacOsBudgetBannerItem) => void;
   cardRef?: (el: HTMLDivElement | null) => void;
   hiddenForGenie?: boolean;
@@ -327,9 +325,10 @@ export type MacOsBudgetBannerStackProps = {
   items: MacOsBudgetBannerItem[];
   /** Ignorado: banners do canto usam sempre o visual escuro. */
   theme?: 'dark' | 'light';
-  onDismiss: (id: string) => void;
-  onDismissAll: () => void;
-  /** Após animação genie: move para a central de notificações. */
+  /**
+   * Remove o banner da tela e guarda na central do sino.
+   * Usado pelo X de cada card e por “Limpar todas”.
+   */
   onMinimize: (items: MacOsBudgetBannerItem[]) => void;
   onActivate: (item: MacOsBudgetBannerItem) => void;
   /**
@@ -339,12 +338,10 @@ export type MacOsBudgetBannerStackProps = {
   genieOrigin?: GenieOrigin;
 };
 
-/** Banners estilo macOS (canto superior direito) — sempre visual escuro; limpar tudo e minimizar (genie → sino). */
+/** Banners estilo macOS (canto superior direito) — X e “Limpar todas” só tiram da tela (vão para o sino). */
 export function MacOsBudgetBannerStack({
   items,
   theme: _theme,
-  onDismiss,
-  onDismissAll,
   onMinimize,
   onActivate,
   genieOrigin: genieOriginProp,
@@ -370,17 +367,6 @@ export function MacOsBudgetBannerStack({
   const visible = items.slice(0, MAX_VISIBLE);
   if (visible.length === 0) return null;
 
-  /** Ícones só — cores chapadas (sem transparência / blur). ~20% menores que h-8. */
-  const toolbarBtnBase =
-    'pointer-events-auto inline-flex h-[1.6rem] w-[1.6rem] shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-white transition-[background-color,border-color,color,transform] duration-150 disabled:opacity-50 active:scale-[0.96]';
-  const toolbarMinimizeBtn = `${toolbarBtnBase} hover:border-amber-500 hover:bg-amber-500 hover:text-zinc-950`;
-  const toolbarClearBtn = `${toolbarBtnBase} hover:border-red-600 hover:bg-red-600 hover:text-white`;
-
-  const handleClearAll = () => {
-    if (minimizing || busyIds.size > 0) return;
-    onDismissAll();
-  };
-
   const resolveBellOrigin = (): GenieOrigin => {
     if (genieOriginProp) return genieOriginProp;
     const bell = findDesktopNotificationsBellTarget();
@@ -402,6 +388,7 @@ export function MacOsBudgetBannerStack({
     });
   };
 
+  /** X: some para o sino e permanece na central. */
   const handleDismissOne = async (item: MacOsBudgetBannerItem, el: HTMLDivElement | null) => {
     if (minimizing || busyIds.has(item.id)) return;
     setBusyIds((prev) => new Set(prev).add(item.id));
@@ -417,7 +404,7 @@ export function MacOsBudgetBannerStack({
         });
       }
     } finally {
-      onDismiss(item.id);
+      onMinimize([item]);
       setBusyIds((prev) => {
         const next = new Set(prev);
         next.delete(item.id);
@@ -426,7 +413,8 @@ export function MacOsBudgetBannerStack({
     }
   };
 
-  const handleMinimize = async () => {
+  /** Limpar todas: some da tela, mantém na central do sino. */
+  const handleClearFromScreen = async () => {
     if (minimizing || visible.length === 0 || busyIds.size > 0) return;
     setMinimizing(true);
     const snapshot = [...visible];
@@ -452,36 +440,11 @@ export function MacOsBudgetBannerStack({
       aria-live="polite"
       data-budget-banner-theme={bannerTheme}
     >
-      {/* Toolbar à esquerda da pilha (não à direita / não cobre o X). */}
-      <div className="pointer-events-none sticky top-0 z-10 mr-auto flex w-fit max-w-full shrink-0 flex-wrap items-center justify-start gap-1 self-start pb-0.5">
-        <button
-          type="button"
-          disabled={minimizing || busyIds.size > 0}
-          onClick={() => void handleMinimize()}
-          className={toolbarMinimizeBtn}
-          title="Minimizar"
-          aria-label="Minimizar"
-        >
-          <Minus className="h-[11px] w-[11px]" strokeWidth={2.75} aria-hidden />
-        </button>
-        <button
-          type="button"
-          disabled={minimizing || busyIds.size > 0}
-          onClick={handleClearAll}
-          className={toolbarClearBtn}
-          title="Limpar tudo"
-          aria-label="Limpar tudo"
-        >
-          <Trash2 className="h-[11px] w-[11px]" strokeWidth={2.35} aria-hidden />
-        </button>
-      </div>
-
       {visible.map((item) => (
         <BannerCard
           key={item.id}
           item={item}
           theme={bannerTheme}
-          onDismiss={onDismiss}
           onActivate={onActivate}
           cardRef={(el) => setCardRef(item.id, el)}
           hiddenForGenie={genieHiddenIds.has(item.id)}
@@ -489,6 +452,17 @@ export function MacOsBudgetBannerStack({
           onDismissRequest={(it, el) => void handleDismissOne(it, el)}
         />
       ))}
+
+      <button
+        type="button"
+        disabled={minimizing || busyIds.size > 0}
+        onClick={() => void handleClearFromScreen()}
+        className="pointer-events-auto mt-0.5 inline-flex w-full items-center justify-center rounded-full border border-white/15 bg-zinc-900/90 px-3 py-2 text-[12px] font-semibold tracking-tight text-zinc-100 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-[background-color,transform,opacity] hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-50"
+        title="Limpar todas da tela (permanecem no sino)"
+        aria-label="Limpar todas as notificações da tela"
+      >
+        Limpar todas
+      </button>
     </div>,
     document.body
   );

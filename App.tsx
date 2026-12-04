@@ -2690,8 +2690,6 @@ export default function App() {
           <MacOsBudgetBannerStack
             items={budgetBannerItems}
             theme={theme}
-            onDismiss={(id) => setBudgetBannerItems((prev) => prev.filter((x) => x.id !== id))}
-            onDismissAll={clearAllSystemBanners}
             onMinimize={handleMinimizeBudgetBanners}
             onActivate={(item) => openBudgetFromBanner(item)}
           />
@@ -3111,8 +3109,6 @@ export default function App() {
         <MacOsBudgetBannerStack
           items={budgetBannerItems}
           theme={theme}
-          onDismiss={(id) => setBudgetBannerItems((prev) => prev.filter((x) => x.id !== id))}
-          onDismissAll={clearAllSystemBanners}
           onMinimize={handleMinimizeBudgetBanners}
           onActivate={(item) => openBudgetFromBanner(item)}
         />
