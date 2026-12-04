@@ -2609,8 +2609,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
     }
   }, [isModuleMode, patioZoomScope, boardLayoutMode]);
 
-  /** module-v2: novo padrão “Lista” no laboratório (PC) sem herdar o “standard” antigo. */
-  const boardLayoutStorageKey = `patio-board-layout-${isModuleMode ? 'module-v2' : 'vehicle'}`;
+  /**
+   * Preferência por escopo (Pátio vs Lab) e por superfície (PC vs touch).
+   * Touch do Pátio: padrão = grade. Touch/PC do Lab: padrão = lista.
+   */
+  const boardLayoutStorageKey = isModuleMode
+    ? desktopShell
+      ? 'patio-board-layout-module-v2'
+      : 'patio-board-layout-module-touch-v1'
+    : desktopShell
+      ? 'patio-board-layout-vehicle'
+      : 'patio-board-layout-vehicle-touch-v1';
   useEffect(() => {
     const defaultMode: PatioBoardLayoutMode = isModuleMode ? 'lista' : 'standard';
     try {
@@ -2625,7 +2634,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
           : defaultMode;
       // Tablet/mobile: Trello e Por mecânico ficam exclusivos do PC.
       if (!desktopShell && (mode === 'trello' || mode === 'by_mechanic')) {
-        mode = 'standard';
+        mode = isModuleMode ? 'lista' : 'standard';
       }
       setBoardLayoutMode(mode);
       setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, mode));
@@ -2641,7 +2650,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const setBoardLayoutModePersist = React.useCallback(
     (mode: PatioBoardLayoutMode) => {
       const next =
-        !desktopShell && (mode === 'trello' || mode === 'by_mechanic') ? 'standard' : mode;
+        !desktopShell && (mode === 'trello' || mode === 'by_mechanic')
+          ? isModuleMode
+            ? 'lista'
+            : 'standard'
+          : mode;
       setBoardLayoutMode(next);
       setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, next));
       setTrelloColStep(readTrelloColumnWidthStepIndex(patioZoomScope, next));
@@ -2650,14 +2663,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
         localStorage.setItem(boardLayoutStorageKey, next);
       } catch (_) {}
     },
-    [boardLayoutStorageKey, patioZoomScope, desktopShell]
+    [boardLayoutStorageKey, patioZoomScope, desktopShell, isModuleMode]
   );
   useEffect(() => {
     if (desktopShell) return;
     if (boardLayoutMode === 'trello' || boardLayoutMode === 'by_mechanic') {
-      setBoardLayoutModePersist('standard');
+      setBoardLayoutModePersist(isModuleMode ? 'lista' : 'standard');
     }
-  }, [desktopShell, boardLayoutMode, setBoardLayoutModePersist]);
+  }, [desktopShell, boardLayoutMode, setBoardLayoutModePersist, isModuleMode]);
   const handlePatioCardZoomStepChange = React.useCallback(
     (nextIndex: number) => {
       const saved = storeBoardCardZoomStepIndex(patioZoomScope, boardLayoutMode, nextIndex);
@@ -7802,15 +7815,37 @@ export const PatioView: React.FC<PatioViewProps> = ({
               <div className="flex flex-col gap-1">
                 {(
                   [
-                    {
-                      mode: 'lista' as const,
-                      icon: List,
-                      title: 'Lista',
-                      desc: isModuleMode
-                        ? 'Tabela com localização e etapa clicáveis (padrão no PC)'
-                        : 'Cartões com placa, marca, técnico e etapa',
-                    },
-                    { mode: 'standard' as const, icon: LayoutGrid, title: 'Padrão', desc: 'Grade na ordem das etapas do fluxo' },
+                    ...(isModuleMode
+                      ? ([
+                          {
+                            mode: 'lista' as const,
+                            icon: List,
+                            title: 'Lista',
+                            desc: 'Tabela com localização e etapa clicáveis (padrão no Lab)',
+                          },
+                          {
+                            mode: 'standard' as const,
+                            icon: LayoutGrid,
+                            title: 'Padrão',
+                            desc: 'Grade na ordem das etapas do fluxo',
+                          },
+                        ] as const)
+                      : ([
+                          {
+                            mode: 'standard' as const,
+                            icon: LayoutGrid,
+                            title: 'Padrão',
+                            desc: desktopShell
+                              ? 'Grade na ordem das etapas do fluxo'
+                              : 'Grade na ordem das etapas (norma no tablet/celular)',
+                          },
+                          {
+                            mode: 'lista' as const,
+                            icon: List,
+                            title: 'Lista',
+                            desc: 'Cartões com placa, marca, técnico e etapa',
+                          },
+                        ] as const)),
                     ...(desktopShell
                       ? ([
                           {
