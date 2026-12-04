@@ -8281,7 +8281,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-4 pb-[max(0.4rem,env(safe-area-inset-bottom))]"
               aria-label={isModuleMode ? 'Ações do laboratório' : 'Ações do pátio'}
             >
-              <div className="pointer-events-auto flex w-full max-w-[21.5rem] items-end gap-0.5 rounded-[1.85rem] border border-white/55 bg-white/72 px-1.5 py-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.28),0_2px_10px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.12] dark:bg-zinc-900/68 dark:shadow-[0_14px_44px_-14px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]">
+              <div className="pointer-events-auto flex w-full max-w-[21.5rem] items-center gap-0.5 rounded-[1.85rem] border border-white/55 bg-white/72 px-1.5 py-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.28),0_2px_10px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.12] dark:bg-zinc-900/68 dark:shadow-[0_14px_44px_-14px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -8320,7 +8320,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   onClick={() =>
                     onCreateRegistration?.(isModuleMode ? 'module' : 'vehicle')
                   }
-                  className={`-mt-2.5 mb-0.5 flex h-[3.35rem] w-[3.35rem] shrink-0 flex-col items-center justify-center rounded-[1.2rem] text-white shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[filter,transform] hover:brightness-110 active:scale-[0.94] ${
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.2rem] text-white shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[filter,transform] hover:brightness-110 active:scale-[0.94] ${
                     isModuleMode
                       ? 'bg-[#AF52DE] shadow-[0_8px_20px_-6px_rgba(175,82,222,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
                       : 'bg-[#007AFF]'
