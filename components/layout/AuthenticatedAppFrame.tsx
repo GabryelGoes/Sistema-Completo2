@@ -193,7 +193,7 @@ function TouchModuleFrame({
         onOpenSettings={onOpenSettings}
         onOpenProfileEditor={onOpenProfileEditor}
         onLogout={onLogout}
-        rdaHeaderControl={rdaHeaderControl}
+        rdaHeaderControl={null}
         notificationCenter={notificationCenter}
         onBack={showBack ? onBackFromOverlay : undefined}
         backLabel={overlayBackLabel}

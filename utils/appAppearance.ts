@@ -23,14 +23,16 @@ export const COLORFUL_TAB_ACCENTS: Record<NavigationTabId, string> = {
   agenda: '#DC2626',
   patio: '#F5D00B',
   laboratorio: '#7C3AED',
-  orcamentos: '#D4D4D4',
-  relatorios: '#0284C7',
+  /** Azul do ícone Orçamentos (iOS). */
+  orcamentos: '#007AFF',
+  /** Azul-violeta do ícone Relatórios. */
+  relatorios: '#5B5FC7',
   boletim_erros: '#D97706',
   radar_qualidade: '#E11D48',
 };
 
 /** Módulos com fundo claro na barra superior → texto e ícones escuros. */
-const TOPBAR_DARK_TEXT_TABS = new Set<NavigationTabId>(['home', 'patio', 'orcamentos']);
+const TOPBAR_DARK_TEXT_TABS = new Set<NavigationTabId>(['home', 'patio']);
 
 /** Cor de destaque do módulo (barra superior no modo PC, etc.). */
 export function moduleAccentColor(tab: NavigationTabId): string {
