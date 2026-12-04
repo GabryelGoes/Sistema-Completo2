@@ -33,7 +33,10 @@ type SharedHeroProps = {
   toolsMenu: React.ReactNode;
 };
 
-export type PatioOsModalTouchVehicleStickyHeaderProps = SharedHeroProps;
+export type PatioOsModalTouchVehicleStickyHeaderProps = SharedHeroProps & {
+  /** Voltar / ⋯ já estão na ModuleTopbar — esconde a fileira de chrome do hero. */
+  chromeInTopbar?: boolean;
+};
 
 export type PatioOsModalTouchVehicleScrollDetailsProps = {
   customerName?: string | null;
@@ -86,6 +89,7 @@ export function PatioOsModalTouchVehicleStickyHeader({
   onToggleToolsMenu,
   toolsMenuRef,
   toolsMenu,
+  chromeInTopbar = false,
 }: PatioOsModalTouchVehicleStickyHeaderProps) {
   const meta = metaParts([brand, year, fuel, color]);
   const plateText = (plate || '—').trim() || '—';
@@ -97,32 +101,34 @@ export function PatioOsModalTouchVehicleStickyHeader({
         aria-hidden
       />
       <div className="relative px-3.5 pb-3 pt-2 sm:px-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className={`${chromeBtn} w-9`}
-            aria-label="Voltar"
-          >
-            <ChevronLeft className="h-5 w-5" strokeWidth={2.4} aria-hidden />
-          </button>
-          <div className="flex items-center gap-1.5">
-            <div className="relative" ref={toolsMenuRef}>
-              <button
-                type="button"
-                onClick={onToggleToolsMenu}
-                className={`${chromeBtn} w-9`}
-                aria-expanded={toolsMenuOpen}
-                aria-haspopup="menu"
-                aria-label="Mais opções"
-                title="Mais opções"
-              >
-                <MoreHorizontal className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-              </button>
-              {toolsMenu}
+        {!chromeInTopbar ? (
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className={`${chromeBtn} w-9`}
+              aria-label="Voltar"
+            >
+              <ChevronLeft className="h-5 w-5" strokeWidth={2.4} aria-hidden />
+            </button>
+            <div className="flex items-center gap-1.5">
+              <div className="relative" ref={toolsMenuRef}>
+                <button
+                  type="button"
+                  onClick={onToggleToolsMenu}
+                  className={`${chromeBtn} w-9`}
+                  aria-expanded={toolsMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="Mais opções"
+                  title="Mais opções"
+                >
+                  <MoreHorizontal className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+                </button>
+                {toolsMenu}
+              </div>
             </div>
           </div>
-        </div>
+        ) : null}
 
         <div className="flex min-w-0 items-start gap-3 sm:gap-3.5">
           <div className="flex h-[3.35rem] w-[3.35rem] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_6px_20px_-10px_rgba(0,0,0,0.35)] ring-1 ring-slate-200/80 dark:ring-white/20 sm:h-[3.75rem] sm:w-[3.75rem]">

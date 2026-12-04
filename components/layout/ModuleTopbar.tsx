@@ -1,7 +1,8 @@
 import React from 'react';
-import { Settings, X } from 'lucide-react';
+import { ChevronLeft, Settings, X } from 'lucide-react';
 import { NotificationCenter, type NotificationCenterProps } from '../NotificationCenter';
 import { DesktopShellAccountMenu } from './DesktopShellAccountMenu';
+import { useOptionalTouchModuleChrome } from './TouchModuleChromeContext';
 
 export type ModuleTopbarProps = {
   title: string;
@@ -43,7 +44,15 @@ export function ModuleTopbar({
   backLabel = 'Fechar',
 }: ModuleTopbarProps) {
   const isTouch = variant === 'touch';
+  const touchChrome = useOptionalTouchModuleChrome()?.chrome ?? null;
   const topbarStyle = { '--desktop-topbar-accent': accent } as React.CSSProperties;
+
+  const effectiveOnBack = touchChrome?.onBack ?? onBack;
+  const effectiveBackLabel = touchChrome?.backLabel ?? backLabel;
+  const backMode = touchChrome?.backMode ?? 'close';
+  const effectiveTitle = touchChrome?.title?.trim() || title;
+  const showCount = !touchChrome?.title && !!countLabel;
+  const centerSlot = isTouch ? touchChrome?.centerSlot : null;
 
   return (
     <header
@@ -51,27 +60,37 @@ export function ModuleTopbar({
       style={topbarStyle}
       data-accent-tone={tone}
       data-module-topbar-variant={variant}
+      data-touch-chrome={touchChrome ? backMode : undefined}
       aria-label="Página atual"
     >
-      {isTouch && onBack ? (
+      {isTouch && effectiveOnBack ? (
         <button
           type="button"
           className="desktop-shell-topbar-btn module-topbar-back"
-          onClick={onBack}
-          aria-label={backLabel}
-          title={backLabel}
+          onClick={effectiveOnBack}
+          aria-label={effectiveBackLabel}
+          title={effectiveBackLabel}
         >
-          <X className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+          {backMode === 'back' ? (
+            <ChevronLeft className="h-5 w-5" strokeWidth={2.4} aria-hidden />
+          ) : (
+            <X className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+          )}
         </button>
       ) : null}
       <h1 className="desktop-shell-topbar-title">
-        <span className="desktop-shell-topbar-title-text">{title}</span>
-        {countLabel ? (
+        <span className="desktop-shell-topbar-title-text">{effectiveTitle}</span>
+        {showCount ? (
           <span className="desktop-shell-topbar-count" aria-label={countLabel}>
             {countLabel}
           </span>
         ) : null}
       </h1>
+      {centerSlot ? (
+        <div className="module-topbar-center pointer-events-auto absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 pt-[env(safe-area-inset-top,0px)]">
+          {centerSlot}
+        </div>
+      ) : null}
       <div className="desktop-shell-topbar-actions">
         <span
           className={`max-w-[9rem] truncate text-[11px] font-medium xl:max-w-[10rem] ${

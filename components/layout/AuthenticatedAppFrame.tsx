@@ -4,6 +4,7 @@ import { OverlayPageNavBar } from '../ui/OverlayPageNavBar';
 import { DesktopShellProvider } from '../ui/DesktopShellContext';
 import { DesktopAppShell } from './DesktopAppShell';
 import { ModuleTopbar } from './ModuleTopbar';
+import { TouchModuleChromeProvider } from './TouchModuleChromeContext';
 import type { NotificationCenterProps } from '../NotificationCenter';
 import type { DesktopSidebarAccess, DesktopSidebarActionId } from '../../utils/desktopShellNav';
 import {
@@ -176,29 +177,31 @@ function TouchModuleFrame({
   const showBack = currentTab !== 'home' || !!shellOverlayTopbar;
 
   return (
-    <div
-      className="relative flex h-full min-h-0 flex-col overflow-hidden bg-light-page font-sans text-zinc-900 transition-colors duration-300 dark:bg-black dark:text-white"
-    >
-      <div className="pointer-events-none fixed left-1/2 top-0 z-0 h-[420px] w-[min(800px,100vw)] -translate-x-1/2 rounded-full bg-brand-yellow/8" />
-      {/* OverlayPageNavBar legado desligado: fechar fica na ModuleTopbar. */}
-      <OverlayPageNavBar visible={false} onBack={onBackFromOverlay} label={overlayBackLabel} />
-      <ModuleTopbar
-        variant="touch"
-        title={pageTitle}
-        countLabel={shellOverlayTopbar ? undefined : topbarCountLabel}
-        accent={topbarAccent}
-        tone={topbarTone}
-        displayName={displayName}
-        photoUrl={photoUrl}
-        onOpenSettings={onOpenSettings}
-        onOpenProfileEditor={onOpenProfileEditor}
-        onLogout={onLogout}
-        rdaHeaderControl={null}
-        notificationCenter={notificationCenter}
-        onBack={showBack ? onBackFromOverlay : undefined}
-        backLabel={overlayBackLabel}
-      />
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
-    </div>
+    <TouchModuleChromeProvider>
+      <div
+        className="relative flex h-full min-h-0 flex-col overflow-hidden bg-light-page font-sans text-zinc-900 transition-colors duration-300 dark:bg-black dark:text-white"
+      >
+        <div className="pointer-events-none fixed left-1/2 top-0 z-0 h-[420px] w-[min(800px,100vw)] -translate-x-1/2 rounded-full bg-brand-yellow/8" />
+        {/* OverlayPageNavBar legado desligado: fechar fica na ModuleTopbar. */}
+        <OverlayPageNavBar visible={false} onBack={onBackFromOverlay} label={overlayBackLabel} />
+        <ModuleTopbar
+          variant="touch"
+          title={pageTitle}
+          countLabel={shellOverlayTopbar ? undefined : topbarCountLabel}
+          accent={topbarAccent}
+          tone={topbarTone}
+          displayName={displayName}
+          photoUrl={photoUrl}
+          onOpenSettings={onOpenSettings}
+          onOpenProfileEditor={onOpenProfileEditor}
+          onLogout={onLogout}
+          rdaHeaderControl={null}
+          notificationCenter={notificationCenter}
+          onBack={showBack ? onBackFromOverlay : undefined}
+          backLabel={overlayBackLabel}
+        />
+        <main className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
+      </div>
+    </TouchModuleChromeProvider>
   );
 }

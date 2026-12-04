@@ -624,12 +624,13 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       : 'items-stretch gap-3 px-3'
                   } ${m.isNewEntry ? 'ring-1 ring-[#FF3B30]/30 dark:ring-[#FF453A]/35' : ''}`}
                 >
-                  {/* Miniatura + NOVO + Comp. — no phone fica na mesma fileira do texto */}
+                  {/* Lab: miniatura + NOVO + Comp. Pátio: só texto (sem foto). */}
                   <div
                     className={`flex min-w-0 gap-2.5 ${
-                      isSmartphone ? 'items-start' : 'contents'
+                      isSmartphone ? 'items-start' : isPatioVariant ? 'w-full' : 'contents'
                     }`}
                   >
+                  {!isPatioVariant ? (
                   <div
                     className={`relative shrink-0 ${
                       isSmartphone
@@ -638,15 +639,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                     }`}
                   >
                     <div className="flex h-full w-full overflow-hidden rounded-[0.85rem] border border-zinc-200/90 bg-white dark:border-white/[0.12] dark:bg-white">
-                      {!isPatioVariant && m.photoUrl ? (
+                      {m.photoUrl ? (
                         <img src={m.photoUrl} alt="" className="h-full w-full object-cover" />
                       ) : (
                         <span className="flex h-full w-full items-center justify-center text-zinc-400">
-                          {isPatioVariant ? (
-                            <Car className="h-7 w-7" strokeWidth={1.7} aria-hidden />
-                          ) : (
-                            <Package className="h-7 w-7" strokeWidth={1.7} aria-hidden />
-                          )}
+                          <Package className="h-7 w-7" strokeWidth={1.7} aria-hidden />
                         </span>
                       )}
                     </div>
@@ -658,15 +655,16 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                         NOVO
                       </span>
                     ) : null}
-                    {!isPatioVariant && m.compLabel ? (
+                    {m.compLabel ? (
                       <span className="pointer-events-none absolute bottom-1 left-1 z-10 inline-flex min-w-[1.35rem] items-center justify-center rounded-md bg-white px-1 py-0.5 text-[11px] font-black tabular-nums leading-none text-zinc-950 shadow-sm ring-1 ring-black/10">
                         {m.compLabel}
                       </span>
                     ) : null}
                   </div>
+                  ) : null}
 
                   {/* Título / cliente / veículo */}
-                  <div className={`min-w-0 flex-1 py-0.5 ${isSmartphone ? '' : 'self-center'}`}>
+                  <div className={`min-w-0 flex-1 py-0.5 ${isSmartphone || isPatioVariant ? '' : 'self-center'}`}>
                     <div className="truncate text-[15px] font-bold leading-tight tracking-[-0.02em] text-zinc-900 dark:text-white sm:text-[16px]">
                       {isPatioVariant ? m.vehicle : m.partLabel}
                     </div>

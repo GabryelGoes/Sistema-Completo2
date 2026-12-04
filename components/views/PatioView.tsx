@@ -139,6 +139,7 @@ import { useDeviceTypeContext } from '../ui/DeviceTypeContext';
 import { useDesktopShellLayout } from '../ui/DesktopShellContext';
 import { useDragScroll } from '../../hooks/useDragScroll';
 import { desktopShellViewportOverlayClass } from '../../utils/desktopShellOverlay';
+import { useTouchModuleChrome } from '../layout/TouchModuleChromeContext';
 import {
   brazilianPlatesMatch,
   normalizeBrazilianPlate,
@@ -2348,6 +2349,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const patioTrelloColumnRem = trelloColumnWidthRemFromStep(trelloColStep);
   const { isDesktop, isTablet, isSmartphone, viewportWidth } = useDeviceTypeContext();
   const desktopShell = useDesktopShellLayout();
+  const { setChrome: setTouchModuleChrome } = useTouchModuleChrome();
 
   // PR-A: instrumentação DEV do quadro (sem PII). Ativar com ?patioPerf=1 ou localStorage patio_perf_dev=1.
   useEffect(() => {
@@ -2930,6 +2932,67 @@ export const PatioView: React.FC<PatioViewProps> = ({
   useEffect(() => {
     if (!selectedCard) setIsLabOsToolsOpen(false);
   }, [selectedCard?.id]);
+
+  /** Tablet/mobile: Voltar/⋯ na ModuleTopbar enquanto OS ou Histórico estão em tela cheia. */
+  useEffect(() => {
+    if (desktopShell) {
+      setTouchModuleChrome(null);
+      return;
+    }
+    if (selectedCard && patioPortalsVisible) {
+      const osTitle = isModuleMode
+        ? labProductDisplayLabel(
+            selectedCard.moduleKind,
+            selectedCard.moduleProductOther
+          ) || 'Peça'
+        : parsePatioCardTitle(selectedCard.name).vehicle || 'Veículo';
+      setTouchModuleChrome({
+        backMode: 'back',
+        backLabel: 'Voltar',
+        onBack: () => closePatioPrimaryOverlays(),
+        title: osTitle,
+        centerSlot: (
+          <button
+            type="button"
+            className="desktop-shell-topbar-btn"
+            onClick={() => setIsLabOsToolsOpen((o) => !o)}
+            aria-expanded={isLabOsToolsOpen}
+            aria-haspopup="menu"
+            aria-label="Mais opções"
+            title="Mais opções"
+          >
+            <MoreHorizontal className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+          </button>
+        ),
+      });
+      return () => setTouchModuleChrome(null);
+    }
+    if (historyHubActive) {
+      setTouchModuleChrome({
+        backMode: 'back',
+        backLabel: 'Voltar',
+        onBack: () => requestCloseHistoryHub(),
+        title: isModuleMode ? 'Histórico' : 'Histórico',
+      });
+      return () => setTouchModuleChrome(null);
+    }
+    setTouchModuleChrome(null);
+    return () => setTouchModuleChrome(null);
+  }, [
+    desktopShell,
+    selectedCard,
+    selectedCard?.id,
+    selectedCard?.name,
+    selectedCard?.moduleKind,
+    selectedCard?.moduleProductOther,
+    patioPortalsVisible,
+    historyHubActive,
+    isModuleMode,
+    isLabOsToolsOpen,
+    closePatioPrimaryOverlays,
+    requestCloseHistoryHub,
+    setTouchModuleChrome,
+  ]);
 
   /**
    * PC: ao rolar os cards da coluna esquerda, o chrome encolhe com animação
@@ -7597,15 +7660,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
     </span>
   );
 
-  const patioHeaderToolsMenu =
-    isPatioHeaderToolsOpen && typeof document !== 'undefined'
-      ? createPortal(
-          <div
-            ref={patioHeaderToolsPopoverRef}
-            role="menu"
-            style={patioToolsPopoverStyle}
-            className="max-h-[min(70vh,calc(100dvh-5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200/90 bg-white py-2 text-zinc-900 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[0_16px_48px_-12px_rgba(0,0,0,0.55)]"
-          >
+  const patioHeaderToolsMenuInner = (
+            <>
             {isModuleMode && (
               <div className="border-b border-zinc-100 px-3 pb-2 dark:border-white/[0.07]">
                 <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">Bancada</p>
@@ -7938,7 +7994,38 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 </span>
               </button>
             </div>
-          </div>,
+            </>
+  );
+
+  const patioHeaderToolsMenu =
+    isPatioHeaderToolsOpen && typeof document !== 'undefined'
+      ? createPortal(
+          !desktopShell ? (
+            <div
+              className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[6px] animate-in fade-in duration-150"
+              role="presentation"
+              onClick={() => setIsPatioHeaderToolsOpen(false)}
+            >
+              <div
+                ref={patioHeaderToolsPopoverRef}
+                role="menu"
+                aria-label="Mais opções"
+                className="max-h-[min(72vh,calc(100dvh-5rem))] w-full max-w-[22rem] overflow-y-auto overscroll-contain rounded-[1.35rem] border border-zinc-200/90 bg-white py-2 text-zinc-900 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.45)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {patioHeaderToolsMenuInner}
+              </div>
+            </div>
+          ) : (
+            <div
+              ref={patioHeaderToolsPopoverRef}
+              role="menu"
+              style={patioToolsPopoverStyle}
+              className="max-h-[min(70vh,calc(100dvh-5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200/90 bg-white py-2 text-zinc-900 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[0_16px_48px_-12px_rgba(0,0,0,0.55)]"
+            >
+              {patioHeaderToolsMenuInner}
+            </div>
+          ),
           document.body
         )
       : null;
@@ -9111,22 +9198,24 @@ export const PatioView: React.FC<PatioViewProps> = ({
           <div className={withModalExitOverlayClass(patioHistoryModalOverlayClass, historyHubExiting)}>
             <div
               className={`${patioHistoryVm.shell} ${archivedHistoryModalShell} ${modalWpAppAnimClass(historyHubExiting)}${
-                isSmartphone
+                desktopShell && isSmartphone
                   ? ' !h-auto max-h-[min(78vh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2.5rem))] max-w-[24rem] origin-center scale-[0.92]'
                   : ''
               }`}
             >
-              <button
-                type="button"
-                onClick={requestCloseHistoryHub}
-                className={`${patioHistoryVm.closeBtn} !h-9 !w-9 !top-4 !right-4 sm:!top-5 sm:!right-5`}
-                aria-label="Fechar"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              {desktopShell ? (
+                <button
+                  type="button"
+                  onClick={requestCloseHistoryHub}
+                  className={`${patioHistoryVm.closeBtn} !h-9 !w-9 !top-4 !right-4 sm:!top-5 sm:!right-5`}
+                  aria-label="Fechar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : null}
 
-              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-4 pb-3.5 pt-5 dark:border-white/[0.07] dark:bg-zinc-950/20 sm:px-6 sm:pt-6">
-                <div className="flex min-w-0 flex-col gap-3 pr-10 sm:flex-row sm:items-center sm:gap-3">
+              <div className="shrink-0 border-b border-zinc-200/70 bg-white px-4 pb-3.5 pt-4 dark:border-white/[0.07] dark:bg-zinc-950/20 sm:px-6 sm:pt-5">
+                <div className={`flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-3 ${desktopShell ? 'pr-10' : ''}`}>
                   <div className="flex min-w-0 items-center gap-2.5 sm:shrink-0">
                     <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
                       {patioOrLabModuleIcon}
@@ -10165,104 +10254,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 agendaTag={!!selectedCard.agendaTag}
                 onClose={closeVehicleOrBudgetPeek}
                 onOpenFicha={handleJumpToCustomerNameEdit}
+                chromeInTopbar={!desktopShell}
                 toolsMenuOpen={isLabOsToolsOpen}
                 onToggleToolsMenu={() => setIsLabOsToolsOpen((o) => !o)}
                 toolsMenuRef={labOsToolsMenuRef}
-                toolsMenu={
-                  isLabOsToolsOpen ? (
-                    <div
-                      role="menu"
-                      className="absolute right-0 top-full z-30 mt-1.5 w-[min(17.5rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-zinc-200/90 bg-white py-1.5 text-zinc-900 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[0_16px_48px_-12px_rgba(0,0,0,0.55)]"
-                    >
-                      {!loadingDetails ? (
-                        <>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08]"
-                            onClick={() => {
-                              setIsLabOsToolsOpen(false);
-                              handleOpenPatioKeyLabel();
-                            }}
-                          >
-                            <Tag className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} aria-hidden />
-                            Etiqueta de Chaves
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08]"
-                            onClick={() => {
-                              setIsLabOsToolsOpen(false);
-                              handleOpenPatioPecasLabel();
-                            }}
-                          >
-                            <Tag className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" strokeWidth={2.25} aria-hidden />
-                            Etiqueta de Peças
-                          </button>
-                        </>
-                      ) : null}
-                      {can('canEditFicha') ? (
-                        selectedCard.garantiaTag ? (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            disabled={removingGarantiaId === selectedCard.id}
-                            className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-500/10"
-                            onClick={() => {
-                              setIsLabOsToolsOpen(false);
-                              void handleRemoveGarantia();
-                            }}
-                          >
-                            {removingGarantiaId === selectedCard.id ? (
-                              <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
-                            ) : (
-                              <Tag className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
-                            )}
-                            Remover garantia
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            disabled={removingGarantiaId === selectedCard.id}
-                            className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 disabled:opacity-50 dark:hover:bg-white/[0.08]"
-                            onClick={() => {
-                              setIsLabOsToolsOpen(false);
-                              void handleAddGarantia();
-                            }}
-                          >
-                            {removingGarantiaId === selectedCard.id ? (
-                              <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-red-500" aria-hidden />
-                            ) : (
-                              <Tag className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.25} aria-hidden />
-                            )}
-                            Marcar como garantia
-                          </button>
-                        )
-                      ) : null}
-                      {can('canDeleteCards') ? (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="flex w-full items-center gap-3 border-t border-zinc-100 px-3 py-2.5 text-left text-[14px] font-semibold text-red-600 transition-colors hover:bg-red-50 dark:border-white/[0.07] dark:text-red-300 dark:hover:bg-red-500/10"
-                          onClick={() => {
-                            setIsLabOsToolsOpen(false);
-                            setDeleteVehicleError(null);
-                            setDeleteVehiclePassword('');
-                            setDeleteVehiclePasswordReadonly(true);
-                            setIsDeleteVehicleOpen(true);
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
-                          Excluir veículo
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null
-                }
+                toolsMenu={null}
               />
-              ) : !isPatioPcModal ? (
+              ) : !isPatioPcModal && desktopShell ? (
               <div className="z-20 shrink-0 border-b border-slate-200/70 bg-white px-3 pb-2.5 pt-[max(0.55rem,env(safe-area-inset-top))] dark:border-white/[0.08] dark:bg-zinc-950 sm:px-5">
                 <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3">
                   <button
@@ -10417,6 +10415,201 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 </div>
               </div>
               ) : null}
+
+              {/* Touch: menu ⋯ da OS no centro (acionado pela ModuleTopbar). */}
+              {!desktopShell && isLabOsToolsOpen && selectedCard && typeof document !== 'undefined'
+                ? createPortal(
+                    <div
+                      className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[6px] animate-in fade-in duration-150"
+                      role="presentation"
+                      onClick={() => setIsLabOsToolsOpen(false)}
+                    >
+                      <div
+                        role="menu"
+                        aria-label="Mais opções da OS"
+                        className="w-full max-w-[22rem] overflow-hidden rounded-[1.35rem] border border-zinc-200/90 bg-white py-1.5 text-zinc-900 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.45)] dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {isModuleMode ? (
+                          <>
+                            {serviceOrderDetail && !loadingDetails ? (
+                              <>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08]"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    handleOpenLabOsLabel();
+                                  }}
+                                >
+                                  <Tag className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} aria-hidden />
+                                  Etiqueta OS
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08]"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    handlePrintLabModuleFicha();
+                                  }}
+                                >
+                                  <Printer className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" strokeWidth={2.25} aria-hidden />
+                                  Imprimir ficha
+                                </button>
+                              </>
+                            ) : null}
+                            {can('canEditFicha') ? (
+                              selectedCard.garantiaTag ? (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={removingGarantiaId === selectedCard.id}
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-500/10"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    void handleRemoveGarantia();
+                                  }}
+                                >
+                                  {removingGarantiaId === selectedCard.id ? (
+                                    <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+                                  ) : (
+                                    <Tag className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
+                                  )}
+                                  Remover garantia
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={removingGarantiaId === selectedCard.id}
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 disabled:opacity-50 dark:hover:bg-white/[0.08]"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    void handleAddGarantia();
+                                  }}
+                                >
+                                  {removingGarantiaId === selectedCard.id ? (
+                                    <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-red-500" aria-hidden />
+                                  ) : (
+                                    <Tag className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.25} aria-hidden />
+                                  )}
+                                  Marcar como garantia
+                                </button>
+                              )
+                            ) : null}
+                            {can('canDeleteCards') ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="flex w-full items-center gap-3 border-t border-zinc-100 px-3 py-2.5 text-left text-[14px] font-semibold text-red-600 transition-colors hover:bg-red-50 dark:border-white/[0.07] dark:text-red-300 dark:hover:bg-red-500/10"
+                                onClick={() => {
+                                  setIsLabOsToolsOpen(false);
+                                  setDeleteVehicleError(null);
+                                  setDeleteVehiclePassword('');
+                                  setDeleteVehiclePasswordReadonly(true);
+                                  setIsDeleteVehicleOpen(true);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
+                                Excluir peça
+                              </button>
+                            ) : null}
+                          </>
+                        ) : (
+                          <>
+                            {!loadingDetails ? (
+                              <>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08]"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    handleOpenPatioKeyLabel();
+                                  }}
+                                >
+                                  <Tag className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} aria-hidden />
+                                  Etiqueta de Chaves
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08]"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    handleOpenPatioPecasLabel();
+                                  }}
+                                >
+                                  <Tag className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" strokeWidth={2.25} aria-hidden />
+                                  Etiqueta de Peças
+                                </button>
+                              </>
+                            ) : null}
+                            {can('canEditFicha') ? (
+                              selectedCard.garantiaTag ? (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={removingGarantiaId === selectedCard.id}
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-500/10"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    void handleRemoveGarantia();
+                                  }}
+                                >
+                                  {removingGarantiaId === selectedCard.id ? (
+                                    <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+                                  ) : (
+                                    <Tag className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
+                                  )}
+                                  Remover garantia
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={removingGarantiaId === selectedCard.id}
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 disabled:opacity-50 dark:hover:bg-white/[0.08]"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    void handleAddGarantia();
+                                  }}
+                                >
+                                  {removingGarantiaId === selectedCard.id ? (
+                                    <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-red-500" aria-hidden />
+                                  ) : (
+                                    <Tag className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.25} aria-hidden />
+                                  )}
+                                  Marcar como garantia
+                                </button>
+                              )
+                            ) : null}
+                            {can('canDeleteCards') ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="flex w-full items-center gap-3 border-t border-zinc-100 px-3 py-2.5 text-left text-[14px] font-semibold text-red-600 transition-colors hover:bg-red-50 dark:border-white/[0.07] dark:text-red-300 dark:hover:bg-red-500/10"
+                                onClick={() => {
+                                  setIsLabOsToolsOpen(false);
+                                  setDeleteVehicleError(null);
+                                  setDeleteVehiclePassword('');
+                                  setDeleteVehiclePasswordReadonly(true);
+                                  setIsDeleteVehicleOpen(true);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
+                                Excluir veículo
+                              </button>
+                            ) : null}
+                          </>
+                        )}
+                      </div>
+                    </div>,
+                    document.body
+                  )
+                : null}
 
               {can('canDeleteCards') && isDeleteVehicleOpen && (
                 <div
