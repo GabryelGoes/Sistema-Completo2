@@ -5998,14 +5998,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
           selectedCard.id
         );
       }
+      // Novo envio: limpa campos e arquivos como se nada tivesse sido preenchido.
+      setNewLabServiceMode("manual");
       setNewLabManualLabel("");
       setNewLabBudgetRef("");
       setNewLabServiceDetails("");
       setNewLabServiceGarantia(false);
-      if (!overrideServiceLabel) {
-        setNewLabProductKind("");
-        setNewLabProductOther("");
-      }
+      setNewLabProductKind("");
+      setNewLabProductOther("");
+      setSelectedPatioOriginAttachmentPaths([]);
     } catch (err: any) {
       alert(err?.message ?? "Não foi possível criar o serviço no laboratório.");
     } finally {
