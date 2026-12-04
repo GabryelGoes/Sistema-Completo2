@@ -96,7 +96,7 @@ export function PatioOsModalTouchVehicleStickyHeader({
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_70%_at_12%_-10%,rgba(0,122,255,0.10),transparent_55%),radial-gradient(ellipse_70%_55%_at_95%_10%,rgba(245,208,11,0.08),transparent_50%)] dark:bg-[radial-gradient(ellipse_90%_70%_at_12%_-10%,rgba(0,122,255,0.18),transparent_55%)]"
         aria-hidden
       />
-      <div className="relative px-3.5 pb-3 pt-[max(0.45rem,env(safe-area-inset-top))] sm:px-5">
+      <div className="relative px-3.5 pb-3 pt-2 sm:px-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <button
             type="button"
@@ -107,14 +107,6 @@ export function PatioOsModalTouchVehicleStickyHeader({
             <ChevronLeft className="h-5 w-5" strokeWidth={2.4} aria-hidden />
           </button>
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onOpenFicha}
-              className={`${chromeBtn} gap-1.5 px-3 text-[12px] font-semibold`}
-            >
-              <FileText className="h-3.5 w-3.5 text-[#007AFF] dark:text-[#7ab8ff]" strokeWidth={2.25} aria-hidden />
-              Abrir ficha
-            </button>
             <div className="relative" ref={toolsMenuRef}>
               <button
                 type="button"

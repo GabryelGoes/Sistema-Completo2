@@ -209,9 +209,9 @@ export function getPatioVehicleModalLayout(
     return {
       mode: 'tabletPortrait',
       overlay:
-        'fixed inset-0 z-[100] flex flex-col overscroll-none touch-pan-y bg-[#F2F2F7] dark:bg-[#0b0d12] animate-in fade-in duration-200 p-0',
+        'fixed inset-x-0 bottom-0 top-[var(--touch-module-topbar-offset,calc(2.75rem+env(safe-area-inset-top,0px)))] z-[100] flex flex-col overscroll-none touch-pan-y bg-[#F2F2F7] dark:bg-[#0b0d12] animate-in fade-in duration-200 p-0',
       shell:
-        'relative flex h-[100dvh] max-h-[100dvh] w-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-[#F2F2F7] pb-[env(safe-area-inset-bottom)] shadow-none dark:bg-[#0b0d12]',
+        'relative flex h-full max-h-full w-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-[#F2F2F7] pb-[env(safe-area-inset-bottom)] shadow-none dark:bg-[#0b0d12]',
       scroll:
         'patio-vm-scroll patio-vm-scroll--minimal min-h-0 flex-1 overflow-y-auto overscroll-none',
       // Hero sticky fica fora do scroll; aqui só meta + corpo.
@@ -250,12 +250,13 @@ export function getPatioVehicleModalLayout(
 
   if (!isPc) {
     // Celular: mesmo hero da referência; placa um pouco menor.
+    // Fica abaixo da ModuleTopbar colorida (faixa do módulo).
     return {
       mode: 'mobile',
       overlay:
-        'fixed inset-0 z-[100] flex flex-col overscroll-none touch-pan-y bg-[#F2F2F7] dark:bg-[#0b0d12] animate-in fade-in duration-200 p-0',
+        'fixed inset-x-0 bottom-0 top-[var(--touch-module-topbar-offset,calc(2.75rem+env(safe-area-inset-top,0px)))] z-[100] flex flex-col overscroll-none touch-pan-y bg-[#F2F2F7] dark:bg-[#0b0d12] animate-in fade-in duration-200 p-0',
       shell:
-        'relative flex h-[100dvh] max-h-[100dvh] w-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-[#F2F2F7] pb-[env(safe-area-inset-bottom)] shadow-none dark:bg-[#0b0d12]',
+        'relative flex h-full max-h-full w-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-[#F2F2F7] pb-[env(safe-area-inset-bottom)] shadow-none dark:bg-[#0b0d12]',
       scroll:
         'patio-vm-scroll patio-vm-scroll--minimal min-h-0 flex-1 overflow-y-auto overscroll-none',
       header: 'px-3.5 pb-2 pt-3 sm:px-4',

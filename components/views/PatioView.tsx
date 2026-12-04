@@ -2316,10 +2316,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
     isModuleMode ? 'lista' : 'standard'
   );
   const [locationChangingCardId, setLocationChangingCardId] = useState<string | null>(null);
-  const labListaSortStorageKey = 'lab-lista-sort-v1';
+  const labListaSortStorageKey = isModuleMode ? 'lab-lista-sort-v1' : 'patio-lista-sort-v1';
   const [labListaSortMode, setLabListaSortMode] = useState<LabListaSortMode>(() => {
     try {
-      const raw = localStorage.getItem(labListaSortStorageKey);
+      const raw = localStorage.getItem(isModuleMode ? 'lab-lista-sort-v1' : 'patio-lista-sort-v1');
       if (raw === 'oldest_first' || raw === 'by_stage' || raw === 'newest_first') return raw;
     } catch {
       /* ignore */
@@ -2333,7 +2333,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [labListaSortStorageKey]);
   const [cardZoomStep, setCardZoomStep] = useState(() =>
     readBoardCardZoomStepIndex(isModuleMode ? 'patio-module' : 'patio-vehicle', 'standard')
   );
@@ -2621,7 +2621,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
         raw === 'standard'
           ? raw
           : defaultMode;
-      if (!isModuleMode && mode === 'lista') mode = 'standard';
       setBoardLayoutMode(mode);
       setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, mode));
       setTrelloColStep(readTrelloColumnWidthStepIndex(patioZoomScope, mode));
@@ -2635,16 +2634,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
   }, [boardLayoutStorageKey, patioZoomScope, isModuleMode]);
   const setBoardLayoutModePersist = React.useCallback(
     (mode: PatioBoardLayoutMode) => {
-      const next = !isModuleMode && mode === 'lista' ? 'standard' : mode;
-      setBoardLayoutMode(next);
-      setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, next));
-      setTrelloColStep(readTrelloColumnWidthStepIndex(patioZoomScope, next));
-      setGridColStep(readGridColumnCountStepIndex(patioZoomScope, next));
+      setBoardLayoutMode(mode);
+      setCardZoomStep(readBoardCardZoomStepIndex(patioZoomScope, mode));
+      setTrelloColStep(readTrelloColumnWidthStepIndex(patioZoomScope, mode));
+      setGridColStep(readGridColumnCountStepIndex(patioZoomScope, mode));
       try {
-        localStorage.setItem(boardLayoutStorageKey, next);
+        localStorage.setItem(boardLayoutStorageKey, mode);
       } catch (_) {}
     },
-    [boardLayoutStorageKey, patioZoomScope, isModuleMode]
+    [boardLayoutStorageKey, patioZoomScope]
   );
   const handlePatioCardZoomStepChange = React.useCallback(
     (nextIndex: number) => {
@@ -7757,16 +7755,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
               <div className="flex flex-col gap-1">
                 {(
                   [
-                    ...(isModuleMode
-                      ? [
-                          {
-                            mode: 'lista' as const,
-                            icon: List,
-                            title: 'Lista',
-                            desc: 'Tabela com localização e etapa clicáveis (padrão no PC)',
-                          },
-                        ]
-                      : []),
+                    {
+                      mode: 'lista' as const,
+                      icon: List,
+                      title: 'Lista',
+                      desc: isModuleMode
+                        ? 'Tabela com localização e etapa clicáveis (padrão no PC)'
+                        : 'Tabela com veículo, cliente, técnico e etapa clicáveis',
+                    },
                     { mode: 'standard' as const, icon: LayoutGrid, title: 'Padrão', desc: 'Grade na ordem das etapas do fluxo' },
                     { mode: 'trello' as const, icon: Columns3, title: 'Estilo Trello', desc: 'Colunas por etapa — arraste o cartão para mudar a fase' },
                     { mode: 'by_mechanic' as const, icon: Users, title: 'Por mecânico', desc: 'Colunas por técnico atribuído' },
@@ -7805,7 +7801,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 ))}
               </div>
             </div>
-            {isModuleMode && boardLayoutMode === 'lista' ? (
+            {boardLayoutMode === 'lista' ? (
               <div className="border-b border-zinc-100 px-3 pb-2 dark:border-white/[0.07]">
                 <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
                   Ordem da lista
@@ -7952,7 +7948,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
    * No tablet/mobile a página inteira rola (senão overflow-hidden + bancada
    * esmagam a lista e o toque não consegue rolar).
    */
-  const labListaPinnedHeader = isModuleMode && boardLayoutMode === 'lista' && isPcLayout;
+  const labListaPinnedHeader = boardLayoutMode === 'lista' && isPcLayout;
 
   return (
     <PatioOsPcLayoutProvider value={isPatioPcModal && !!selectedCard}>
@@ -8130,78 +8126,81 @@ export const PatioView: React.FC<PatioViewProps> = ({
         ) : null}
       </div>
 
-      {/* Tablet/mobile: barra inferior flutuante (Lembretes / Histórico / Criar OS / Mais). */}
-      {!desktopShell ? (
-        <nav
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))]"
-          aria-label={isModuleMode ? 'Ações do laboratório' : 'Ações do pátio'}
-        >
-          <div className="pointer-events-auto flex w-full max-w-[26rem] items-end gap-1 rounded-[1.85rem] border border-white/[0.08] bg-[#1c1c1e]/95 px-2 py-2 shadow-[0_16px_48px_-16px_rgba(0,0,0,0.65)] backdrop-blur-xl dark:bg-black/90">
-            <button
-              type="button"
-              onClick={() => {
-                setReminderSaveError(null);
-                setIsRemindersOpen(true);
-              }}
-              className="relative flex min-h-[3.35rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-white transition-colors hover:bg-white/[0.06] active:scale-[0.97]"
+      {/* Tablet/mobile: dock fixa no viewport (portal no body — não rola com a página). */}
+      {!desktopShell && typeof document !== 'undefined'
+        ? createPortal(
+            <nav
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+              aria-label={isModuleMode ? 'Ações do laboratório' : 'Ações do pátio'}
             >
-              {remindersBadgeCount > 0 ? (
-                <span className="pointer-events-none absolute right-1.5 top-1 inline-flex min-h-[1rem] min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white">
-                  {remindersBadgeCount > 99 ? '99+' : remindersBadgeCount}
-                </span>
-              ) : null}
-              <ReminderIcon className="h-5 w-5 text-white" strokeWidth={1.9} />
-              <span className="max-w-full truncate text-[10px] font-semibold tracking-tight text-white/90">
-                Lembretes
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsHistoryOpen(true)}
-              className="flex min-h-[3.35rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-white transition-colors hover:bg-white/[0.06] active:scale-[0.97]"
-              title={
-                isModuleMode
-                  ? 'Consultar histórico de módulos arquivados'
-                  : 'Consultar histórico de veículos arquivados'
-              }
-            >
-              <History className="h-5 w-5 text-white" strokeWidth={2} />
-              <span className="max-w-full truncate text-[10px] font-semibold tracking-tight text-white/90">
-                Histórico
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onCreateRegistration?.(isModuleMode ? 'module' : 'vehicle')
-              }
-              className={`flex min-h-[3.6rem] min-w-[5.5rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-2 text-white shadow-[0_8px_20px_-10px_rgba(0,122,255,0.75)] transition-[filter,transform] hover:brightness-110 active:scale-[0.97] ${
-                isModuleMode ? 'bg-[#A855F7]' : 'bg-[#007AFF]'
-              }`}
-            >
-              <Plus className="h-5 w-5" strokeWidth={2.75} aria-hidden />
-              <span className="text-[11px] font-bold tracking-tight">Criar OS</span>
-            </button>
-            <div className="relative min-w-0 flex-1">
-              <button
-                type="button"
-                ref={patioHeaderToolsTriggerRef}
-                onClick={() => setIsPatioHeaderToolsOpen((o) => !o)}
-                aria-expanded={isPatioHeaderToolsOpen}
-                aria-haspopup="menu"
-                aria-label="Mais opções"
-                className="flex min-h-[3.35rem] w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-white transition-colors hover:bg-white/[0.06] active:scale-[0.97]"
-              >
-                <MoreHorizontal className="h-5 w-5 text-white" strokeWidth={2.2} aria-hidden />
-                <span className="max-w-full truncate text-[10px] font-semibold tracking-tight text-white/90">
-                  Mais
-                </span>
-              </button>
-              {patioHeaderToolsMenu}
-            </div>
-          </div>
-        </nav>
-      ) : null}
+              <div className="pointer-events-auto flex w-full max-w-[22rem] items-end gap-0.5 rounded-[1.35rem] border border-zinc-300/90 bg-white/95 px-1.5 py-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.35),0_0_0_1px_rgba(0,0,0,0.04)] backdrop-blur-xl dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_14px_36px_-12px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.08)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReminderSaveError(null);
+                    setIsRemindersOpen(true);
+                  }}
+                  className="relative flex min-h-[2.65rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-zinc-800 transition-colors hover:bg-zinc-100 active:scale-[0.97] dark:text-zinc-100 dark:hover:bg-white/[0.08]"
+                >
+                  {remindersBadgeCount > 0 ? (
+                    <span className="pointer-events-none absolute right-1 top-0.5 inline-flex min-h-[0.9rem] min-w-[0.9rem] items-center justify-center rounded-full bg-red-500 px-1 text-[8px] font-bold leading-none text-white">
+                      {remindersBadgeCount > 99 ? '99+' : remindersBadgeCount}
+                    </span>
+                  ) : null}
+                  <ReminderIcon className="h-4 w-4" strokeWidth={1.9} />
+                  <span className="max-w-full truncate text-[9px] font-semibold tracking-tight">
+                    Lembretes
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsHistoryOpen(true)}
+                  className="flex min-h-[2.65rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-zinc-800 transition-colors hover:bg-zinc-100 active:scale-[0.97] dark:text-zinc-100 dark:hover:bg-white/[0.08]"
+                  title={
+                    isModuleMode
+                      ? 'Consultar histórico de módulos arquivados'
+                      : 'Consultar histórico de veículos arquivados'
+                  }
+                >
+                  <History className="h-4 w-4" strokeWidth={2} />
+                  <span className="max-w-full truncate text-[9px] font-semibold tracking-tight">
+                    Histórico
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onCreateRegistration?.(isModuleMode ? 'module' : 'vehicle')
+                  }
+                  className={`flex min-h-[2.85rem] min-w-[4.6rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1.5 text-white shadow-[0_6px_16px_-8px_rgba(0,122,255,0.7)] transition-[filter,transform] hover:brightness-110 active:scale-[0.97] ${
+                    isModuleMode ? 'bg-[#A855F7]' : 'bg-[#007AFF]'
+                  }`}
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.75} aria-hidden />
+                  <span className="text-[10px] font-bold tracking-tight">Criar OS</span>
+                </button>
+                <div className="relative min-w-0 flex-1">
+                  <button
+                    type="button"
+                    ref={patioHeaderToolsTriggerRef}
+                    onClick={() => setIsPatioHeaderToolsOpen((o) => !o)}
+                    aria-expanded={isPatioHeaderToolsOpen}
+                    aria-haspopup="menu"
+                    aria-label="Mais opções"
+                    className="flex min-h-[2.65rem] w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-zinc-800 transition-colors hover:bg-zinc-100 active:scale-[0.97] dark:text-zinc-100 dark:hover:bg-white/[0.08]"
+                  >
+                    <MoreHorizontal className="h-4 w-4" strokeWidth={2.2} aria-hidden />
+                    <span className="max-w-full truncate text-[9px] font-semibold tracking-tight">
+                      Mais
+                    </span>
+                  </button>
+                  {patioHeaderToolsMenu}
+                </div>
+              </div>
+            </nav>,
+            document.body
+          )
+        : null}
 
       {/* Bancada do laboratório — painel visual (abre pelo menu ⋯) */}
       {isModuleMode && benchPanelOpen ? (
@@ -8906,9 +8905,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
               labListaPinnedHeader ? ' flex h-full min-h-0 flex-1 flex-col' : ''
             }`}
           >
-            {boardLayoutMode === 'lista' && isModuleMode
+            {boardLayoutMode === 'lista'
               ? (
                   <LabListaBoard
+                    variant={isModuleMode ? 'lab' : 'patio'}
                     cards={[...cards].sort((a, b) => {
                       const cardTime = (c: TrelloCard) => {
                         const created = c.createdAt ? new Date(c.createdAt).getTime() : NaN;
@@ -8943,6 +8943,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       void performStageChangeForCard(card, stageId);
                     }}
                     onChangeLocation={(card, target) => {
+                      if (!isModuleMode) return;
                       void handleListaLocationChange(card, target);
                     }}
                     fillHeight={labListaPinnedHeader}

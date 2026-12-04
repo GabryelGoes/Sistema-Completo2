@@ -231,6 +231,8 @@ export const RdaAssistantPanel: React.FC<Props> = ({
   };
 
   if (!visible) return null;
+  /** FAB e painel do assistente: exclusivos do PC. */
+  if (!isDesktopShell) return null;
 
   return (
     <>

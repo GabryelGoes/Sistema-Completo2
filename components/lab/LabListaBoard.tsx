@@ -29,6 +29,8 @@ export type LabListaStageOption = {
 };
 
 type LabListaBoardProps = {
+  /** `lab` = peças/localização; `patio` = veículos (mesma UX de tabela). */
+  variant?: 'lab' | 'patio';
   cards: TrelloCard[];
   getStatusConfig: (listName: string, listId?: string) => LabListaStageConfig;
   lists: { id: string; name: string }[];
@@ -385,6 +387,7 @@ function ListaSuggestionPicker({
 }
 
 export const LabListaBoard: React.FC<LabListaBoardProps> = ({
+  variant = 'lab',
   cards,
   getStatusConfig,
   lists,
@@ -399,6 +402,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
   archivingId = null,
   onDeliver,
 }) => {
+  const isPatioVariant = variant === 'patio';
   const { isTablet, isSmartphone } = useDeviceTypeContext();
   /** Tablet / smartphone: cards iguais à foto; desktop: tabela. */
   const useCardLayout = isTablet || isSmartphone;
@@ -477,6 +481,9 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     const customerRaw = titleParts.customer || '—';
     const customer =
       customerRaw === '—' ? customerRaw : capitalizeFirst(customerRaw);
+    const plate = (titleParts.plateOrModule || '').trim() || '—';
+    const technicianRaw = card.members?.[0]?.fullName?.trim() || '';
+    const technician = technicianRaw ? capitalizeFirst(technicianRaw) : '—';
     const moduleId = (card.moduleIdentification || titleParts.plateOrModule || '').trim();
     const partLabel = labProductDisplayLabel(card.moduleKind, card.moduleProductOther);
     const photoRaw = getLabProductKindPhotoUrl(card.moduleKind);
@@ -506,6 +513,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
       card,
       vehicle,
       customer,
+      plate,
+      technician,
       moduleId,
       partLabel,
       photoUrl,
@@ -551,9 +560,10 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         e.stopPropagation();
         if (archivingId === card.id) return;
         const notApproved = listNameLower.includes('não aprovado');
+        const unit = isPatioVariant ? 'veículo' : 'peça';
         const msg = notApproved
-          ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-          : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
+          ? `Confirmar entrega deste ${unit} não aprovado? Ele será arquivado e irá para o histórico.`
+          : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
         if (window.confirm(msg)) onDeliver?.(card);
       }}
       onKeyDown={(e) => {
@@ -562,9 +572,10 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         e.stopPropagation();
         if (archivingId === card.id) return;
         const notApproved = listNameLower.includes('não aprovado');
+        const unit = isPatioVariant ? 'veículo' : 'peça';
         const msg = notApproved
-          ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-          : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
+          ? `Confirmar entrega deste ${unit} não aprovado? Ele será arquivado e irá para o histórico.`
+          : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
         if (window.confirm(msg)) onDeliver?.(card);
       }}
       className={`inline-flex shrink-0 items-center rounded-full border border-emerald-500/70 bg-white/90 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 hover:text-emerald-800 ${
@@ -627,11 +638,15 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                     }`}
                   >
                     <div className="flex h-full w-full overflow-hidden rounded-[0.85rem] border border-zinc-200/90 bg-white dark:border-white/[0.12] dark:bg-white">
-                      {m.photoUrl ? (
+                      {!isPatioVariant && m.photoUrl ? (
                         <img src={m.photoUrl} alt="" className="h-full w-full object-cover" />
                       ) : (
                         <span className="flex h-full w-full items-center justify-center text-zinc-400">
-                          <Package className="h-7 w-7" strokeWidth={1.7} aria-hidden />
+                          {isPatioVariant ? (
+                            <Car className="h-7 w-7" strokeWidth={1.7} aria-hidden />
+                          ) : (
+                            <Package className="h-7 w-7" strokeWidth={1.7} aria-hidden />
+                          )}
                         </span>
                       )}
                     </div>
@@ -643,7 +658,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                         NOVO
                       </span>
                     ) : null}
-                    {m.compLabel ? (
+                    {!isPatioVariant && m.compLabel ? (
                       <span className="pointer-events-none absolute bottom-1 left-1 z-10 inline-flex min-w-[1.35rem] items-center justify-center rounded-md bg-white px-1 py-0.5 text-[11px] font-black tabular-nums leading-none text-zinc-950 shadow-sm ring-1 ring-black/10">
                         {m.compLabel}
                       </span>
@@ -653,23 +668,30 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                   {/* Título / cliente / veículo */}
                   <div className={`min-w-0 flex-1 py-0.5 ${isSmartphone ? '' : 'self-center'}`}>
                     <div className="truncate text-[15px] font-bold leading-tight tracking-[-0.02em] text-zinc-900 dark:text-white sm:text-[16px]">
-                      {m.partLabel}
+                      {isPatioVariant ? m.vehicle : m.partLabel}
                     </div>
                     <div className="mt-0.5 truncate text-[11.5px] leading-snug text-zinc-500 dark:text-zinc-400 sm:text-[12px]">
-                      {m.moduleId || '—'}
+                      {isPatioVariant ? m.plate : m.moduleId || '—'}
                     </div>
                     <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
                       <User className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={2} aria-hidden />
                       <span className="min-w-0 truncate">{m.customer}</span>
                     </div>
-                    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
-                      <Car className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={2} aria-hidden />
-                      <span className="min-w-0 truncate">{m.vehicle}</span>
-                    </div>
+                    {isPatioVariant ? (
+                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
+                        <User className="h-3.5 w-3.5 shrink-0 text-[#007AFF] dark:text-[#7ab8ff]" strokeWidth={2} aria-hidden />
+                        <span className="min-w-0 truncate">{m.technician}</span>
+                      </div>
+                    ) : (
+                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
+                        <Car className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" strokeWidth={2} aria-hidden />
+                        <span className="min-w-0 truncate">{m.vehicle}</span>
+                      </div>
+                    )}
                   </div>
                   </div>
 
-                  {/* Origem + local + etapa */}
+                  {/* Origem + local + etapa (lab) / etapa (pátio) */}
                   <div
                     data-no-row-open
                     className={`flex flex-col justify-center gap-1.5 ${
@@ -678,32 +700,34 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                         : 'w-[15.25rem] shrink-0 self-stretch'
                     }`}
                   >
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      {m.fromPatio ? (
-                        <span className="inline-flex shrink-0 items-center rounded-full bg-[#F5D00B] px-2 py-1 text-[10px] font-bold leading-none text-black">
-                          Pátio
-                        </span>
-                      ) : (
-                        <span className="inline-flex shrink-0 items-center rounded-full bg-sky-200 px-2 py-1 text-[10px] font-bold leading-none text-sky-950 dark:bg-sky-300/90">
-                          Cliente
-                        </span>
-                      )}
-                      <span
-                        className="h-5 w-px shrink-0 bg-zinc-300 dark:bg-white/25"
-                        aria-hidden
-                      />
-                      <ListaSuggestionPicker
-                        busy={m.busyLoc}
-                        currentId={m.uiLoc}
-                        ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
-                        optionRoundedClass="rounded-xl"
-                        menuMinWidth={180}
-                        options={locationOptions}
-                        triggerClassName="inline-flex min-h-[2rem] min-w-0 flex-1 items-center gap-1 rounded-xl border-0 bg-zinc-100/95 px-1.5 py-1 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.1] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.14] dark:active:bg-white/[0.18]"
-                        triggerLabel={locationTriggerNode(m.uiLoc)}
-                        onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
-                      />
-                    </div>
+                    {!isPatioVariant ? (
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        {m.fromPatio ? (
+                          <span className="inline-flex shrink-0 items-center rounded-full bg-[#F5D00B] px-2 py-1 text-[10px] font-bold leading-none text-black">
+                            Pátio
+                          </span>
+                        ) : (
+                          <span className="inline-flex shrink-0 items-center rounded-full bg-sky-200 px-2 py-1 text-[10px] font-bold leading-none text-sky-950 dark:bg-sky-300/90">
+                            Cliente
+                          </span>
+                        )}
+                        <span
+                          className="h-5 w-px shrink-0 bg-zinc-300 dark:bg-white/25"
+                          aria-hidden
+                        />
+                        <ListaSuggestionPicker
+                          busy={m.busyLoc}
+                          currentId={m.uiLoc}
+                          ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
+                          optionRoundedClass="rounded-xl"
+                          menuMinWidth={180}
+                          options={locationOptions}
+                          triggerClassName="inline-flex min-h-[2rem] min-w-0 flex-1 items-center gap-1 rounded-xl border-0 bg-zinc-100/95 px-1.5 py-1 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.1] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.14] dark:active:bg-white/[0.18]"
+                          triggerLabel={locationTriggerNode(m.uiLoc)}
+                          onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
+                        />
+                      </div>
+                    ) : null}
                     <ListaSuggestionPicker
                       busy={m.busyStage}
                       currentId={card.idList}
@@ -740,14 +764,22 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
 
   const cellPad = 'px-3 py-3.5 sm:px-4';
   const headPad = 'px-3 py-3 text-[10px] tracking-[0.14em] sm:px-4';
-  const columns = [
-    { key: 'comp', label: 'Comp.', className: 'w-[4.5rem]' },
-    { key: 'peca', label: 'Peça', className: 'min-w-[15rem]' },
-    { key: 'origem', label: 'Origem', className: 'w-[8.5rem]' },
-    { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[13rem]' },
-    { key: 'local', label: 'Localização', className: 'min-w-[13.75rem] w-[13.75rem]' },
-    { key: 'etapa', label: 'Etapa', className: 'min-w-[18.5rem] pl-2 pr-3 text-right sm:pr-4' },
-  ];
+  const columns = isPatioVariant
+    ? [
+        { key: 'placa', label: 'Placa', className: 'w-[8.5rem]' },
+        { key: 'veiculo', label: 'Veículo', className: 'min-w-[14rem]' },
+        { key: 'cliente', label: 'Cliente', className: 'min-w-[12rem]' },
+        { key: 'tecnico', label: 'Técnico', className: 'min-w-[11rem]' },
+        { key: 'etapa', label: 'Etapa', className: 'min-w-[18.5rem] pl-2 pr-3 text-right sm:pr-4' },
+      ]
+    : [
+        { key: 'comp', label: 'Comp.', className: 'w-[4.5rem]' },
+        { key: 'peca', label: 'Peça', className: 'min-w-[15rem]' },
+        { key: 'origem', label: 'Origem', className: 'w-[8.5rem]' },
+        { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[13rem]' },
+        { key: 'local', label: 'Localização', className: 'min-w-[13.75rem] w-[13.75rem]' },
+        { key: 'etapa', label: 'Etapa', className: 'min-w-[18.5rem] pl-2 pr-3 text-right sm:pr-4' },
+      ];
 
   return (
     <div
@@ -759,7 +791,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
           : 'min-w-0 overflow-x-auto overscroll-x-contain pb-8 [-webkit-overflow-scrolling:touch]'
       }`}
     >
-      <table className="w-full min-w-[72rem] border-collapse text-left">
+      <table
+        className={`w-full border-collapse text-left ${
+          isPatioVariant ? 'min-w-[56rem]' : 'min-w-[72rem]'
+        }`}
+      >
         <thead className="sticky top-0 z-20">
           <tr className="border-b border-zinc-200/80 dark:border-white/[0.08]">
             {columns.map((col) => (
@@ -797,82 +833,109 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       : 'bg-white dark:bg-white/[0.035]'
                 }`}
               >
-                <td className={cellPad}>
-                  {m.compLabel ? (
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-950 bg-zinc-950 text-[13px] font-black tabular-nums leading-none text-white shadow-sm dark:border-white dark:bg-white dark:text-zinc-950">
-                      {m.compLabel}
-                    </span>
-                  ) : (
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-100 text-[11px] font-bold text-zinc-400 dark:border-white/[0.14] dark:bg-zinc-900 dark:text-zinc-500">
-                      —
-                    </span>
-                  )}
-                </td>
-                <td className={cellPad}>
-                  <div className="flex max-w-[20rem] items-center gap-3 text-left">
-                    <span className="relative h-12 w-12 shrink-0">
-                      <span className="relative flex h-12 w-12 overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-100 dark:border-white/[0.1] dark:bg-zinc-900">
-                        {m.photoUrl ? (
-                          <img src={m.photoUrl} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <span className="flex h-full w-full items-center justify-center text-zinc-400 dark:text-zinc-600">
-                            <Package className="h-5 w-5" strokeWidth={1.8} aria-hidden />
-                          </span>
-                        )}
+                {isPatioVariant ? (
+                  <>
+                    <td className={cellPad}>
+                      <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-1 font-mono text-[12px] font-bold tracking-wide text-zinc-800 dark:bg-white/[0.08] dark:text-zinc-100">
+                        {m.plate}
                       </span>
-                      {m.isNewEntry ? (
-                        <span
-                          className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 inline-flex items-center rounded-md bg-[#FF3B30] px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-[0.06em] text-white shadow-[0_4px_10px_-2px_rgba(255,59,48,0.55)] ring-2 ring-white dark:bg-[#FF453A] dark:ring-zinc-950"
-                          title="Entrada nas últimas 24 horas"
-                        >
-                          Novo
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="min-w-0">
+                    </td>
+                    <td className={cellPad}>
                       <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
-                        {m.partLabel}
+                        {m.vehicle}
                       </span>
-                      <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
-                        {m.moduleId || '—'}
+                    </td>
+                    <td className={cellPad}>
+                      <span className="block truncate text-[14px] font-medium text-zinc-700 dark:text-zinc-200">
+                        {m.customer}
                       </span>
-                    </span>
-                  </div>
-                </td>
-                <td className={cellPad}>
-                  {m.fromPatio ? (
-                    <span className="inline-flex items-center rounded-md bg-[#F5D00B] px-2.5 py-1 text-[11px] font-bold text-black">
-                      Pátio
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center rounded-md bg-sky-200 px-2.5 py-1 text-[11px] font-bold text-sky-950 dark:bg-sky-300/90 dark:text-sky-950">
-                      Cliente
-                    </span>
-                  )}
-                </td>
-                <td className={cellPad}>
-                  <div className="max-w-[18rem] text-left">
-                    <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
-                      {m.vehicle}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
-                      {m.customer}
-                    </span>
-                  </div>
-                </td>
-                <td className={`relative ${cellPad}`}>
-                  <ListaSuggestionPicker
-                    busy={m.busyLoc}
-                    currentId={m.uiLoc}
-                    ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
-                    optionRoundedClass="rounded-xl"
-                    menuMinWidth={200}
-                    options={locationOptions}
-                    triggerClassName="inline-flex w-full min-h-[2.75rem] items-center gap-2 rounded-[0.9rem] border-0 bg-zinc-100/90 px-2.5 py-1.5 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
-                    triggerLabel={locationTriggerNode(m.uiLoc)}
-                    onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
-                  />
-                </td>
+                    </td>
+                    <td className={cellPad}>
+                      <span className="block truncate text-[14px] font-medium text-zinc-700 dark:text-zinc-200">
+                        {m.technician}
+                      </span>
+                    </td>
+                  </>
+                ) : (
+                  <>
+                    <td className={cellPad}>
+                      {m.compLabel ? (
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-950 bg-zinc-950 text-[13px] font-black tabular-nums leading-none text-white shadow-sm dark:border-white dark:bg-white dark:text-zinc-950">
+                          {m.compLabel}
+                        </span>
+                      ) : (
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-100 text-[11px] font-bold text-zinc-400 dark:border-white/[0.14] dark:bg-zinc-900 dark:text-zinc-500">
+                          —
+                        </span>
+                      )}
+                    </td>
+                    <td className={cellPad}>
+                      <div className="flex max-w-[20rem] items-center gap-3 text-left">
+                        <span className="relative h-12 w-12 shrink-0">
+                          <span className="relative flex h-12 w-12 overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-100 dark:border-white/[0.1] dark:bg-zinc-900">
+                            {m.photoUrl ? (
+                              <img src={m.photoUrl} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <span className="flex h-full w-full items-center justify-center text-zinc-400 dark:text-zinc-600">
+                                <Package className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+                              </span>
+                            )}
+                          </span>
+                          {m.isNewEntry ? (
+                            <span
+                              className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 inline-flex items-center rounded-md bg-[#FF3B30] px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-[0.06em] text-white shadow-[0_4px_10px_-2px_rgba(255,59,48,0.55)] ring-2 ring-white dark:bg-[#FF453A] dark:ring-zinc-950"
+                              title="Entrada nas últimas 24 horas"
+                            >
+                              Novo
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
+                            {m.partLabel}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
+                            {m.moduleId || '—'}
+                          </span>
+                        </span>
+                      </div>
+                    </td>
+                    <td className={cellPad}>
+                      {m.fromPatio ? (
+                        <span className="inline-flex items-center rounded-md bg-[#F5D00B] px-2.5 py-1 text-[11px] font-bold text-black">
+                          Pátio
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center rounded-md bg-sky-200 px-2.5 py-1 text-[11px] font-bold text-sky-950 dark:bg-sky-300/90 dark:text-sky-950">
+                          Cliente
+                        </span>
+                      )}
+                    </td>
+                    <td className={cellPad}>
+                      <div className="max-w-[18rem] text-left">
+                        <span className="block truncate text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-zinc-900 dark:text-white sm:text-[16px]">
+                          {m.vehicle}
+                        </span>
+                        <span className="mt-0.5 block truncate text-[12px] text-zinc-500 dark:text-zinc-400">
+                          {m.customer}
+                        </span>
+                      </div>
+                    </td>
+                    <td className={`relative ${cellPad}`}>
+                      <ListaSuggestionPicker
+                        busy={m.busyLoc}
+                        currentId={m.uiLoc}
+                        ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
+                        optionRoundedClass="rounded-xl"
+                        menuMinWidth={200}
+                        options={locationOptions}
+                        triggerClassName="inline-flex w-full min-h-[2.75rem] items-center gap-2 rounded-[0.9rem] border-0 bg-zinc-100/90 px-2.5 py-1.5 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
+                        triggerLabel={locationTriggerNode(m.uiLoc)}
+                        onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
+                      />
+                    </td>
+                  </>
+                )}
                 <td className="relative py-3.5 pl-2 pr-3 text-right sm:pr-4">
                   <ListaSuggestionPicker
                     busy={m.busyStage}
