@@ -439,6 +439,28 @@ html[data-touch-module-topbar='true'] {
   flex-shrink: 0;
 }
 
+/* Modal “Mais” da dock touch: barra de rolagem discreta */
+.patio-mais-modal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(113, 113, 122, 0.35) transparent;
+}
+.patio-mais-modal-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.patio-mais-modal-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.patio-mais-modal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.35);
+  border-radius: 999px;
+}
+html.dark .patio-mais-modal-scroll {
+  scrollbar-color: rgba(161, 161, 170, 0.35) transparent;
+}
+html.dark .patio-mais-modal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.35);
+}
+
 /* Fundos claros (Resumo, Pátio, Orçamentos): texto escuro */
 .module-topbar[data-accent-tone='dark'],
 .desktop-shell-topbar[data-accent-tone='dark'] {

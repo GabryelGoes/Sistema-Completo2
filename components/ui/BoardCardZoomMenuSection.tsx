@@ -122,7 +122,7 @@ export function BoardCardZoomMenuSection({
   const gridCols = showGridCols ? gridColumnCountFromStep(gridColStepIndex!) : 0;
 
   return (
-    <div className="space-y-3 border-b border-zinc-100 px-3 pb-2.5 dark:border-white/[0.07]">
+    <div className="space-y-3 border-t border-zinc-100 px-3 pb-2.5 pt-2.5 dark:border-white/[0.07]">
       <p className="text-[11px] font-medium leading-snug text-zinc-500 dark:text-zinc-400">
         Modo <span className="font-semibold text-zinc-700 dark:text-zinc-200">{modeLabel}</span> — salvo neste
         dispositivo

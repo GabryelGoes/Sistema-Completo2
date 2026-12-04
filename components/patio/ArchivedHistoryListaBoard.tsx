@@ -49,6 +49,10 @@ export type ArchivedHistoryListaBoardProps = {
   cards: BoardCard[];
   isModuleMode: boolean;
   blurPlates?: boolean;
+  /**
+   * Tablet/mobile (veículos): sem coluna do selo; placa Mercosul vermelha com “GARANTIA”.
+   */
+  garantiaOnPlate?: boolean;
   onOpenCard: (card: BoardCard) => void;
   /** Accent color do técnico (ex.: blue, emerald) a partir do member id / nome. */
   resolveTechnicianAccent?: (memberId: string | null | undefined, fullName: string) => string | null;
@@ -68,6 +72,7 @@ export function ArchivedHistoryListaBoard({
   cards,
   isModuleMode,
   blurPlates = false,
+  garantiaOnPlate = false,
   onOpenCard,
   resolveTechnicianAccent,
   banner,
@@ -86,6 +91,8 @@ export function ArchivedHistoryListaBoard({
     [cards]
   );
 
+  const hideGarantiaColumn = garantiaOnPlate && !isModuleMode;
+
   const columns = isModuleMode
     ? [
         { key: 'os', label: 'OS', className: 'w-[5%]' },
@@ -98,11 +105,13 @@ export function ArchivedHistoryListaBoard({
       ]
     : [
         { key: 'os', label: 'OS', className: 'w-[5%]' },
-        { key: 'veiculo', label: 'Veículo', className: 'min-w-0 w-[24%]' },
-        { key: 'cliente', label: 'Cliente', className: 'min-w-0 w-[20%]' },
-        { key: 'tech', label: 'Técnico', className: 'min-w-0 w-[14%]' },
+        { key: 'veiculo', label: 'Veículo', className: hideGarantiaColumn ? 'min-w-0 w-[28%]' : 'min-w-0 w-[24%]' },
+        { key: 'cliente', label: 'Cliente', className: hideGarantiaColumn ? 'min-w-0 w-[22%]' : 'min-w-0 w-[20%]' },
+        { key: 'tech', label: 'Técnico', className: hideGarantiaColumn ? 'min-w-0 w-[18%]' : 'min-w-0 w-[14%]' },
         { key: 'arch', label: 'Arquivado', className: 'w-[10%]' },
-        { key: 'tag', label: '', className: 'w-[6.5rem] text-center' },
+        ...(hideGarantiaColumn
+          ? []
+          : [{ key: 'tag', label: '', className: 'w-[6.5rem] text-center' }]),
         { key: 'placa', label: 'Placa', className: 'w-[7.5rem]' },
       ];
 
@@ -213,13 +222,15 @@ export function ArchivedHistoryListaBoard({
                     </span>
                   </td>
 
-                  <td className={`${cellPad} text-center`}>
-                    {garantia ? (
-                      <span className="inline-flex justify-center">
-                        <GarantiaBadge />
-                      </span>
-                    ) : null}
-                  </td>
+                  {!hideGarantiaColumn ? (
+                    <td className={`${cellPad} text-center`}>
+                      {garantia ? (
+                        <span className="inline-flex justify-center">
+                          <GarantiaBadge />
+                        </span>
+                      ) : null}
+                    </td>
+                  ) : null}
 
                   {isModuleMode ? (
                     <td className={`min-w-0 ${cellPad}`}>
@@ -235,6 +246,7 @@ export function ArchivedHistoryListaBoard({
                             plate={plateOrModule}
                             blurPlates={blurPlates}
                             size="list"
+                            bandMode={hideGarantiaColumn && garantia ? 'garantia' : 'brasil'}
                           />
                         </div>
                       ) : (

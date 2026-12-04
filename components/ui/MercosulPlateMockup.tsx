@@ -20,9 +20,15 @@ export function MercosulPlateMockup(props: {
   blurPlates?: boolean;
   size: MercosulPlateMockupSize;
   selectable?: boolean;
+  /**
+   * `garantia`: faixa vermelha com texto GARANTIA (no lugar de BRASIL).
+   * Usado no histórico / lista touch quando a OS é de garantia.
+   */
+  bandMode?: 'brasil' | 'garantia';
 }) {
-  const { plate, blurPlates = false, size, selectable = false } = props;
+  const { plate, blurPlates = false, size, selectable = false, bandMode = 'brasil' } = props;
   const display = (plate || '—').trim() || '—';
+  const isGarantiaBand = bandMode === 'garantia';
 
   const isList = size === 'list';
   const isCompact = size === 'cardCompact';
@@ -89,12 +95,24 @@ export function MercosulPlateMockup(props: {
       <div className="pointer-events-none absolute inset-[1.25px] z-10 rounded-[2px] border border-black/20" />
 
       <div
-        className={`relative z-[1] flex min-h-0 items-center justify-between bg-[#003399] ${
-          isList || isCompact || isModalMobile ? 'px-1.5' : 'px-2 sm:px-2.5'
-        }`}
+        className={`relative z-[1] flex min-h-0 items-center justify-between ${
+          isGarantiaBand ? 'bg-[#C8102E]' : 'bg-[#003399]'
+        } ${isList || isCompact || isModalMobile ? 'px-1.5' : 'px-2 sm:px-2.5'}`}
       >
-        <span className={`font-semibold uppercase leading-none text-white ${bandText}`}>BRASIL</span>
-        <BrazilFlagIcon width={flagW} height={flagH} className="shrink-0 rounded-[1px]" />
+        <span
+          className={`font-semibold uppercase leading-none text-white ${bandText} ${
+            isGarantiaBand && isList ? '!tracking-[0.08em]' : ''
+          }`}
+        >
+          {isGarantiaBand ? 'GARANTIA' : 'BRASIL'}
+        </span>
+        {isGarantiaBand ? (
+          <span className="shrink-0 rounded-[1px] px-0.5 text-[5px] font-black uppercase tracking-wide text-white/95">
+            OS
+          </span>
+        ) : (
+          <BrazilFlagIcon width={flagW} height={flagH} className="shrink-0 rounded-[1px]" />
+        )}
       </div>
 
       <div
