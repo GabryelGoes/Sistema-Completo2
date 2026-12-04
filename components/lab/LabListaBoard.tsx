@@ -14,6 +14,7 @@ import { storageThumbnailUrl } from '../../utils/storageThumbnailUrl';
 import { capitalizeFirst, firstTwoNames } from '../../utils/personNameFormat';
 import { LAB_BENCH_FIRST_SLOT, LAB_BENCH_LAST_SLOT } from '../../constants/labBench';
 import { vehicleCardTitleShadow } from '../../utils/patioBoardGlassCard';
+import { getPatioBoardModelTitleClass } from '../../utils/patioBoardModelTitle';
 import { useDeviceTypeContext } from '../ui/DeviceTypeContext';
 import { MercosulPlateMockup } from '../ui/MercosulPlateMockup';
 import { VehicleBrandLogo } from '../ui/VehicleBrandLogo';
@@ -722,6 +723,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
               const techFirst =
                 m.technician !== '—' ? firstTwoNames(m.technician) : null;
               const hasTech = !!techFirst;
+              const hasBrandLogo = Boolean(m.brand);
+              const hasColor = Boolean(m.color);
               return (
                 <li
                   key={`${card.id}-g${cascadeGen}`}
@@ -738,7 +741,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       e.preventDefault();
                       onOpenCard(card);
                     }}
-                    className={`flex min-w-0 gap-2.5 rounded-[1.15rem] border border-zinc-200/80 bg-white px-2.5 py-2.5 shadow-[0_8px_22px_-16px_rgba(0,0,0,0.35)] transition-colors hover:bg-zinc-50 active:bg-zinc-100/80 dark:border-white/[0.1] dark:bg-[#1c1c1e] dark:shadow-none dark:hover:bg-[#232326] dark:active:bg-[#2a2a2e] ${
+                    className={`relative flex min-w-0 gap-2.5 rounded-[1.15rem] border border-zinc-200/80 bg-white px-2.5 pb-2.5 pt-2.5 shadow-[0_8px_22px_-16px_rgba(0,0,0,0.35)] transition-colors hover:bg-zinc-50 active:bg-zinc-100/80 dark:border-white/[0.1] dark:bg-zinc-900 dark:shadow-none dark:hover:bg-zinc-900 dark:active:bg-zinc-800/90 ${
                       isSmartphone ? 'flex-col' : 'items-stretch gap-3 px-3'
                     } ${
                       m.garantia
@@ -746,27 +749,37 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                         : ''
                     }`}
                   >
-                    <div
-                      className={`flex min-w-0 flex-1 flex-col justify-between gap-2 ${
-                        isSmartphone ? 'min-h-[4.5rem]' : 'self-stretch py-0.5'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 items-start gap-2">
-                          <h3
-                            className={`font-vehicle min-w-0 flex-1 truncate text-[15px] font-bold uppercase leading-tight tracking-[-0.02em] text-zinc-900 dark:text-white sm:text-[16px] ${vehicleCardTitleShadow}`}
+                    {(hasBrandLogo || hasColor) ? (
+                      <div className="pointer-events-none absolute right-2.5 top-2.5 z-20 flex max-w-[46%] items-start justify-end gap-2">
+                        {hasColor ? (
+                          <p
+                            className="min-w-0 flex-1 truncate pt-1 text-right text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400/75 dark:text-zinc-500/85"
+                            title={`Cor: ${m.color}`}
                           >
-                            {vehicleTitle}
-                          </h3>
-                          {m.brand ? (
-                            <VehicleBrandLogo brand={m.brand} size="card" className="shrink-0 scale-90" />
-                          ) : null}
-                        </div>
-                        {m.color ? (
-                          <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400/80 dark:text-zinc-500/90">
                             {m.color}
                           </p>
                         ) : null}
+                        {hasBrandLogo ? (
+                          <VehicleBrandLogo
+                            brand={m.brand}
+                            size="card"
+                            className="shrink-0"
+                          />
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    <div
+                      className={`flex min-w-0 flex-1 flex-col justify-between gap-2 ${
+                        isSmartphone ? 'min-h-[5.25rem]' : 'self-stretch py-0.5'
+                      } ${hasBrandLogo || hasColor ? 'pr-[6.5rem]' : ''}`}
+                    >
+                      <div className="min-w-0">
+                        <h3
+                          className={`font-vehicle min-w-0 font-bold uppercase leading-[0.9] tracking-tight text-zinc-900 break-words dark:text-white portrait:inline-block portrait:w-full portrait:origin-top-left portrait:scale-[0.85] ${getPatioBoardModelTitleClass(vehicleTitle, false, true)} ${vehicleCardTitleShadow}`}
+                        >
+                          {vehicleTitle}
+                        </h3>
                         <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-snug text-zinc-600 dark:text-zinc-300 sm:text-[12px]">
                           <User
                             className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500"
@@ -783,7 +796,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                           <MercosulPlateMockup
                             plate={m.plate}
                             blurPlates={blurPlates}
-                            size="list"
+                            size="cardGrid"
                             bandMode={m.garantia ? 'garantia' : 'brasil'}
                           />
                         ) : (
@@ -794,11 +807,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
 
                     <div
                       data-no-row-open
-                      className={`flex flex-col justify-center gap-1.5 ${
+                      className={`flex flex-col justify-end gap-1.5 ${
                         isSmartphone
                           ? 'w-full'
                           : 'w-[15.25rem] shrink-0 self-stretch'
-                      }`}
+                      } ${hasBrandLogo || hasColor ? (isSmartphone ? 'pt-1' : 'pt-10') : ''}`}
                     >
                       <div className="flex min-w-0 items-center gap-1.5">
                         {m.waitSince ? (
