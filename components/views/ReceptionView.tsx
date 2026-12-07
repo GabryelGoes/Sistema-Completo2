@@ -1499,7 +1499,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
   const loadVehicleHistory = useCallback(async (term = '') => {
     setHistoryLoading(true);
     try {
-      const rows = await getServiceOrders('CANCELLED', receptionMode);
+      const rows = await getServiceOrders('CANCELLED', receptionMode, { limit: 100 });
       const t = normalizeSearchText(term.trim());
       const filtered = t
         ? rows.filter((o) =>

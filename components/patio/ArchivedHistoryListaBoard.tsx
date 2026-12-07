@@ -64,6 +64,8 @@ export type ArchivedHistoryListaBoardProps = {
   banner?: React.ReactNode;
   /** Classe extra no root (ex.: flex-1 min-h-0 para sticky no scroll interno). */
   className?: string;
+  /** Cascata de entrada (mesmo padrão da lista do Pátio/Lab). */
+  cascadeGen?: number;
 };
 
 /**
@@ -80,6 +82,7 @@ export function ArchivedHistoryListaBoard({
   resolveTechnicianAccent,
   banner,
   className = '',
+  cascadeGen = 0,
 }: ArchivedHistoryListaBoardProps) {
   const { isTablet, isSmartphone } = useDeviceTypeContext();
   const isTouchLayout = isTablet || isSmartphone;
@@ -88,6 +91,15 @@ export function ArchivedHistoryListaBoard({
   /** Tablet/mobile: sem coluna de técnico. */
   const hideTechColumn = isTouchLayout;
   const hideGarantiaColumn = garantiaOnPlate && !isModuleMode;
+  const cascadeActive = cascadeGen > 0;
+  const cascadeStepMs = isSmartphone ? 28 : 36;
+  const cascadeStyleForIndex = (index: number): React.CSSProperties | undefined =>
+    cascadeActive
+      ? ({
+          animationDelay: `${Math.min(Math.max(index, 0), 18) * cascadeStepMs}ms`,
+        } as React.CSSProperties)
+      : undefined;
+  const cascadeClass = cascadeActive ? 'animate-patio-board-card-in' : '';
 
   const sorted = useMemo(
     () =>
@@ -199,16 +211,17 @@ export function ArchivedHistoryListaBoard({
 
               return (
                 <tr
-                  key={card.id}
+                  key={`${card.id}-g${cascadeGen}`}
                   role="link"
                   tabIndex={0}
+                  style={cascadeStyleForIndex(rowIndex)}
                   onClick={() => onOpenCard(card)}
                   onKeyDown={(e) => {
                     if (e.key !== 'Enter' && e.key !== ' ') return;
                     e.preventDefault();
                     onOpenCard(card);
                   }}
-                  className={`group cursor-pointer border-b border-zinc-100/90 transition-colors last:border-b-0 hover:bg-zinc-200/60 dark:border-white/[0.05] dark:hover:bg-white/[0.1] ${
+                  className={`group cursor-pointer border-b border-zinc-100/90 transition-colors last:border-b-0 hover:bg-zinc-200/60 dark:border-white/[0.05] dark:hover:bg-white/[0.1] ${cascadeClass} ${
                     garantia
                       ? isStripe
                         ? 'bg-red-50/90 dark:bg-red-950/25'

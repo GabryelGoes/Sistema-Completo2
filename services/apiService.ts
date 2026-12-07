@@ -1898,11 +1898,17 @@ export async function saveReceptionIntakeForExistingCustomer(
 
 export async function getServiceOrders(
   status?: string,
-  orderType?: ServiceOrderType
+  orderType?: ServiceOrderType,
+  opts?: { limit?: number }
 ): Promise<ServiceOrderListItem[]> {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
   if (orderType === "vehicle" || orderType === "module") params.set("orderType", orderType);
+  const limit =
+    typeof opts?.limit === "number" && Number.isFinite(opts.limit)
+      ? Math.max(1, Math.min(500, Math.floor(opts.limit)))
+      : null;
+  if (limit != null) params.set("limit", String(limit));
   const url = `${API_BASE}/service-orders${params.toString() ? `?${params.toString()}` : ""}`;
   const response = await fetch(url);
   if (!response.ok) {
