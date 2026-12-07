@@ -135,13 +135,14 @@ export function MacOsNotificationCard({
   const dropShadow = isDark
     ? 'shadow-[0_2px_6px_rgba(0,0,0,0.28),0_12px_28px_rgba(0,0,0,0.38)]'
     : 'shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.08),0_14px_28px_rgba(0,0,0,0.12)]';
-  const meta = isDark ? 'text-white/75' : 'text-zinc-500';
+  // Modo claro: só tons escuros (nunca branco / zinc claro).
+  const meta = isDark ? 'text-white/75' : 'text-zinc-700';
   const titleCls = isDark ? 'text-white' : 'text-zinc-900';
-  const bodyCls = isDark ? 'text-white/90' : 'text-zinc-600';
-  const timeCls = isDark ? 'text-white/60' : 'text-zinc-400';
+  const bodyCls = isDark ? 'text-white/90' : 'text-zinc-800';
+  const timeCls = isDark ? 'text-white/60' : 'text-zinc-600';
   const closeBtn = isDark
     ? 'bg-white/[0.12] text-white hover:bg-white/20 hover:text-white'
-    : 'bg-black/[0.06] text-zinc-600 hover:bg-black/10 hover:text-zinc-900';
+    : 'bg-black/[0.08] text-zinc-800 hover:bg-black/12 hover:text-zinc-950';
 
   return (
     <div
@@ -211,7 +212,7 @@ export function MacOsNotificationCard({
               <AccentIcon kind={model.icon} />
             </span>
           </div>
-          <div className="min-w-0 flex-1 pt-0.5">
+          <div className="min-w-0 flex-1 pt-0.5" data-macos-notif-copy="">
             <div className="flex items-baseline gap-2">
               <p className={`truncate text-[12px] font-semibold tracking-tight ${meta}`}>{author}</p>
               {model.timeLabel ? (

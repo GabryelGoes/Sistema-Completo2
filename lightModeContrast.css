@@ -66,24 +66,55 @@ html.light [data-media-overlay] .text-white\/80 {
   color: #ffffff !important;
 }
 
-/* Banners do canto (sempre fundo escuro): não herdar o texto preto forçado do modo claro */
-html.light [data-budget-banner-theme],
-html.light [data-budget-banner-theme] .text-white,
-html.light [data-budget-banner-theme] .text-zinc-200,
-html.light [data-budget-banner-theme] .text-zinc-300,
-html.light [data-budget-banner-theme] .text-zinc-400,
-html.light [data-budget-banner-theme] .text-zinc-500 {
+/*
+ * Banners do canto:
+ * - theme=dark → texto claro (vidro escuro)
+ * - theme=light → texto escuro legível (vidro claro); NUNCA branco
+ */
+html.light [data-budget-banner-theme='dark'],
+html.light [data-budget-banner-theme='dark'] .text-white,
+html.light [data-budget-banner-theme='dark'] .text-zinc-200,
+html.light [data-budget-banner-theme='dark'] .text-zinc-300,
+html.light [data-budget-banner-theme='dark'] .text-zinc-400,
+html.light [data-budget-banner-theme='dark'] .text-zinc-500 {
   color: #ffffff !important;
 }
 
-html.light [data-budget-banner-theme] .text-white\/90 {
+html.light [data-budget-banner-theme='dark'] .text-white\/90 {
   color: rgb(255 255 255 / 0.9) !important;
 }
-html.light [data-budget-banner-theme] .text-white\/75 {
+html.light [data-budget-banner-theme='dark'] .text-white\/75 {
   color: rgb(255 255 255 / 0.75) !important;
 }
-html.light [data-budget-banner-theme] .text-white\/60 {
+html.light [data-budget-banner-theme='dark'] .text-white\/60 {
   color: rgb(255 255 255 / 0.6) !important;
+}
+
+/*
+ * Banner claro: tipografia escura. Não mexe em .text-white de avatar/ícone
+ * (ficam sobre fundo colorido).
+ */
+html.light [data-budget-banner-theme='light'] {
+  color: rgb(24 24 27);
+}
+html.light [data-budget-banner-theme='light'] .text-zinc-900,
+html.light [data-budget-banner-theme='light'] .text-zinc-800,
+html.light [data-budget-banner-theme='light'] .text-zinc-700 {
+  color: rgb(24 24 27) !important;
+}
+html.light [data-budget-banner-theme='light'] .text-zinc-600,
+html.light [data-budget-banner-theme='light'] .text-zinc-500 {
+  color: rgb(63 63 70) !important;
+}
+html.light [data-budget-banner-theme='light'] .text-zinc-400 {
+  color: rgb(82 82 91) !important;
+}
+/* Se alguma classe clara vazar no corpo do card, força contraste. */
+html.light [data-budget-banner-theme='light'] [data-macos-notif-copy] .text-white,
+html.light [data-budget-banner-theme='light'] [data-macos-notif-copy] .text-white\/90,
+html.light [data-budget-banner-theme='light'] [data-macos-notif-copy] .text-white\/75,
+html.light [data-budget-banner-theme='light'] [data-macos-notif-copy] .text-white\/60 {
+  color: rgb(24 24 27) !important;
 }
 
 /* Materiais: translucência reduzida / contraste alto */
