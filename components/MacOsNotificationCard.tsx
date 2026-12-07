@@ -126,15 +126,15 @@ export function MacOsNotificationCard({
     setPhotoFailed(false);
   }, [photoUrl]);
 
-  // Vidro macOS opaco o bastante para ler o texto; clip por overflow+radius (sem mask).
-  // No tema escuro: usar text-white/* (não text-zinc-*) — o CSS do modo claro força
+  // Vidro macOS/iOS: no claro, fundo leitoso + sombra suave (como Central de Notificações).
+  // No tema escuro: text-white/* (não text-zinc-*) — o CSS do modo claro força
   // text-zinc-400/500/600/700 para preto e quebrava os banners escuros.
   const glassBg = isDark
     ? 'border-white/[0.12] bg-zinc-900/95 text-white'
-    : 'border-black/[0.06] bg-white/95 text-zinc-900';
+    : 'border-black/[0.08] bg-white/78 text-zinc-900';
   const dropShadow = isDark
-    ? 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.18)] drop-shadow-[0_8px_28px_rgba(0,0,0,0.32)]'
-    : 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.04)] drop-shadow-[0_8px_28px_rgba(0,0,0,0.10)]';
+    ? 'shadow-[0_1px_2px_rgba(0,0,0,0.22),0_10px_28px_-6px_rgba(0,0,0,0.45)]'
+    : 'shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_14px_rgba(0,0,0,0.10),0_12px_32px_-8px_rgba(0,0,0,0.14)]';
   const meta = isDark ? 'text-white/75' : 'text-zinc-500';
   const titleCls = isDark ? 'text-white' : 'text-zinc-900';
   const bodyCls = isDark ? 'text-white/90' : 'text-zinc-600';
@@ -146,7 +146,7 @@ export function MacOsNotificationCard({
   return (
     <div
       ref={cardRef}
-      className={`relative w-full rounded-[18px] ${dropShadow} transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`relative w-full rounded-[22px] ${dropShadow} transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         leaving ? 'translate-x-[110%] opacity-0' : 'translate-x-0 opacity-100'
       } ${hidden || busy ? 'pointer-events-none' : ''} ${hidden ? 'opacity-0' : ''}`}
       aria-hidden={hidden || undefined}
@@ -166,12 +166,16 @@ export function MacOsNotificationCard({
             onActivate();
           }
         }}
-        className={`group relative isolate overflow-hidden rounded-[18px] border backdrop-blur-2xl outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 ${glassBg} ${
+        className={`group relative isolate overflow-hidden rounded-[22px] border backdrop-blur-2xl outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 ${glassBg} ${
           onActivate ? 'cursor-pointer' : ''
         }`}
         style={{
-          WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-          backdropFilter: 'blur(40px) saturate(180%)',
+          WebkitBackdropFilter: isDark
+            ? 'blur(40px) saturate(180%)'
+            : 'blur(48px) saturate(200%)',
+          backdropFilter: isDark
+            ? 'blur(40px) saturate(180%)'
+            : 'blur(48px) saturate(200%)',
           // Ajuda o Chromium a clipar o blur no raio, sem mask (mask deixava o card “oco”).
           transform: 'translateZ(0)',
         }}

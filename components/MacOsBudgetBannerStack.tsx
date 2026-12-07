@@ -323,7 +323,7 @@ function BannerCard({
 
 export type MacOsBudgetBannerStackProps = {
   items: MacOsBudgetBannerItem[];
-  /** Ignorado: banners do canto usam sempre o visual escuro. */
+  /** Segue o tema do app: claro = vidro iOS + sombra; escuro = vidro escuro. */
   theme?: 'dark' | 'light';
   /**
    * Remove o banner da tela e guarda na central do sino.
@@ -338,10 +338,10 @@ export type MacOsBudgetBannerStackProps = {
   genieOrigin?: GenieOrigin;
 };
 
-/** Banners estilo macOS (canto superior direito) — X e “Limpar todas” (só com 2+) tiram da tela (vão para o sino). */
+/** Banners estilo macOS/iOS (canto superior direito) — X e “Limpar todas” (só com 2+) tiram da tela (vão para o sino). */
 export function MacOsBudgetBannerStack({
   items,
-  theme: _theme,
+  theme = 'light',
   onMinimize,
   onActivate,
   genieOrigin: genieOriginProp,
@@ -350,8 +350,8 @@ export function MacOsBudgetBannerStack({
   const [minimizing, setMinimizing] = useState(false);
   const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
   const [genieHiddenIds, setGenieHiddenIds] = useState<Set<string>>(() => new Set());
-  /** Banners do canto: sempre o visual do modo escuro (fundo escuro), em qualquer tema do app. */
-  const bannerTheme = 'dark' as const;
+  const bannerTheme = theme === 'dark' ? 'dark' : 'light';
+  const isDarkBanner = bannerTheme === 'dark';
 
   const setCardRef = useCallback((id: string, el: HTMLDivElement | null) => {
     if (el) cardElsRef.current.set(id, el);
@@ -436,7 +436,7 @@ export function MacOsBudgetBannerStack({
 
   return createPortal(
     <div
-      className="dark pointer-events-none fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[100050] flex max-h-[calc(100dvh-1.5rem)] w-[min(380px,calc(100vw-1.5rem))] origin-top-right scale-[0.85] flex-col items-start gap-2 overflow-y-auto overscroll-contain sm:right-5 sm:top-4"
+      className={`${isDarkBanner ? 'dark' : ''} pointer-events-none fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[100050] flex max-h-[calc(100dvh-1.5rem)] w-[min(380px,calc(100vw-1.5rem))] origin-top-right scale-[0.85] flex-col items-start gap-2.5 overflow-y-auto overscroll-contain sm:right-5 sm:top-4`}
       aria-live="polite"
       data-budget-banner-theme={bannerTheme}
     >
@@ -458,7 +458,11 @@ export function MacOsBudgetBannerStack({
           type="button"
           disabled={minimizing || busyIds.size > 0}
           onClick={() => void handleClearFromScreen()}
-          className="pointer-events-auto mt-0.5 inline-flex w-full items-center justify-center rounded-full border border-white/15 bg-zinc-900/90 px-3 py-2 text-[12px] font-semibold tracking-tight text-zinc-100 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-[background-color,transform,opacity] hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-50"
+          className={`pointer-events-auto mt-0.5 inline-flex w-full items-center justify-center rounded-full border px-3 py-2 text-[12px] font-semibold tracking-tight backdrop-blur-xl transition-[background-color,transform,opacity] active:scale-[0.98] disabled:opacity-50 ${
+            isDarkBanner
+              ? 'border-white/15 bg-zinc-900/90 text-zinc-100 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)] hover:bg-zinc-800'
+              : 'border-black/[0.08] bg-white/80 text-zinc-800 shadow-[0_4px_16px_rgba(0,0,0,0.10),0_10px_28px_-10px_rgba(0,0,0,0.14)] hover:bg-white/95'
+          }`}
           title="Limpar todas da tela (permanecem no sino)"
           aria-label="Limpar todas as notificações da tela"
         >
