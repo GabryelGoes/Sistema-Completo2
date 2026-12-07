@@ -258,6 +258,8 @@ import { LAB_BENCH_SLOT_COUNT, statusUsesBench } from '../../constants/labBench'
 import LabBenchPanel from '../lab/LabBenchPanel';
 import { LabListaBoard, type LabListaUiLocation } from '../lab/LabListaBoard';
 import { ArchivedHistoryListaBoard } from '../patio/ArchivedHistoryListaBoard';
+import { PatioBoardSkeleton } from '../skeletons/PatioBoardSkeleton';
+import { ArchivedHistorySkeleton } from '../skeletons/ArchivedHistorySkeleton';
 import { LabBenchQueueModal } from '../lab/LabBenchQueueModal';
 import { LabExternalRepairModal } from '../lab/LabExternalRepairModal';
 import { PatioOsModalPcTabBar, type PatioOsModalPcTab } from '../patio/PatioOsModalPcTabBar';
@@ -7558,37 +7560,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   if (initialLoading) {
     return (
-      <div
-        className="relative flex min-h-[70vh] w-full flex-col items-center justify-center gap-5 px-4 py-16"
-        role="status"
-        aria-live="polite"
-        aria-busy="true"
-        aria-label="Carregando"
-      >
-        {onClosePage && !desktopShell ? (
-          <button
-            type="button"
-            onClick={onClosePage}
-            className="absolute left-3 top-[max(0.65rem,env(safe-area-inset-top))] z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border-0 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 active:scale-[0.97] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 sm:left-4 sm:h-10 sm:w-10"
-            aria-label="Fechar"
-            title="Fechar"
-          >
-            <X className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.25} />
-          </button>
-        ) : null}
-        <div
-          className="flex h-[4.5rem] w-[4.5rem] items-center justify-center overflow-hidden rounded-[1.15rem] border-0 bg-zinc-100 dark:bg-zinc-900/70"
-          aria-hidden
-        >
-          <img
-            src={isModuleMode ? '/icons/laboratorio-ios.png' : '/icons/patio-ios.png'}
-            alt=""
-            className="h-[3.25rem] w-[3.25rem] object-cover opacity-[0.92]"
-          />
-        </div>
-        <Loader2 className="h-6 w-6 text-zinc-400 animate-spin dark:text-zinc-500" strokeWidth={2} aria-hidden />
-
-      </div>
+      <PatioBoardSkeleton
+        isModuleMode={isModuleMode}
+        onClosePage={onClosePage}
+        desktopShell={desktopShell}
+      />
     );
   }
 
@@ -9307,21 +9283,18 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleSearchHistory()}
-                      disabled={isLoadingHistory}
+                      disabled={isLoadingHistory && archivedCards.length === 0}
                       className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[#007AFF]/60 bg-[#007AFF] px-4 text-[13px] font-semibold text-white shadow-sm transition-transform active:scale-[0.98] disabled:opacity-45 sm:px-5"
                     >
-                      {isLoadingHistory ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Buscar'}
+                      Buscar
                     </button>
                   </div>
                 </div>
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col bg-white px-3 py-4 dark:bg-zinc-950/25 sm:px-5 sm:py-5 lg:px-6">
-                {isLoadingHistory ? (
-                  <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-3 text-zinc-500 dark:text-zinc-400">
-                    <RefreshCw className="h-8 w-8 animate-spin text-[#007AFF] dark:text-[#7ab8ff]" />
-                    <p className="text-[15px]">Buscando no arquivo…</p>
-                  </div>
+                {isLoadingHistory && archivedCards.length === 0 ? (
+                  <ArchivedHistorySkeleton rows={10} variant="table" />
                 ) : archivedCards.length > 0 ? (
                   <ArchivedHistoryListaBoard
                     className="min-h-0 flex-1"

@@ -22,6 +22,7 @@ import { ptBR } from 'date-fns/locale';
 import { DeleteServiceOrderModal } from '../DeleteServiceOrderModal';
 import { ReportServiceOrderDetailModal } from '../ReportServiceOrderDetailModal';
 import { FinalizedVehicleServicesReportBlock } from '../reports/FinalizedVehicleServicesReportBlock';
+import { ReportsSkeleton } from '../skeletons/ReportsSkeleton';
 import { getServiceOrders, getTechnicianServicesReport, deleteTechnicianServiceReportLine, type ServiceOrderListItem, type TechnicianServiceReportItem } from '../../services/apiService';
 import { getStageConfig, getStageStyle, CANCELLED_STATUS } from '../../constants/serviceOrderStages';
 import {
@@ -641,10 +642,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
 
       <section className={`${shell} min-h-[320px] p-4 md:p-6`}>
         {loading && !rawOrders ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-20 text-zinc-500">
-            <RefreshCw className="h-10 w-10 animate-spin text-sky-500" />
-            <p className="text-[15px] font-medium">Carregando base da oficina…</p>
-          </div>
+          <ReportsSkeleton />
         ) : activeSection === 'entradas' ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

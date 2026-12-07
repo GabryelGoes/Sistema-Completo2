@@ -706,6 +706,63 @@ tr.animate-patio-board-card-in {
   letter-spacing: 0.1em;
 }
 
+/* Skeleton Shimmer — carregamento estilo iOS (neutro, L→R). */
+@keyframes skeleton-shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: rgb(228 228 231 / 0.92); /* zinc-200 */
+  isolation: isolate;
+}
+
+html.dark .skeleton-shimmer,
+.dark .skeleton-shimmer {
+  background-color: rgb(255 255 255 / 0.08);
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.55) 45%,
+    rgb(255 255 255 / 0.75) 55%,
+    transparent 100%
+  );
+  animation: skeleton-shimmer-sweep 1.35s ease-in-out infinite;
+  pointer-events: none;
+}
+
+html.dark .skeleton-shimmer::after,
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.06) 42%,
+    rgb(255 255 255 / 0.14) 50%,
+    rgb(255 255 255 / 0.06) 58%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after {
+    animation: none !important;
+    opacity: 0;
+  }
+}
+
 /* Impressão / «Salvar como PDF» a partir do Centro de relatórios */
 @media print {
   @page {

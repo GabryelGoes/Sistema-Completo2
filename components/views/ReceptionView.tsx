@@ -40,6 +40,7 @@ import {
 import { BrazilFlagIcon } from '../ui/BrazilFlagIcon';
 import { StorageThumbImg } from '../ui/StorageThumbImg';
 import { ModalPortal } from '../ui/ModalPortal';
+import { ArchivedHistorySkeleton } from '../skeletons/ArchivedHistorySkeleton';
 import { PdfViewerModal } from '../PdfViewerModal';
 import { Lightbox } from '../Lightbox';
 import { useServiceOrderLiveSync } from '../../hooks/useServiceOrderLiveSync';
@@ -2825,18 +2826,17 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                 <button
                   type="button"
                   onClick={() => loadVehicleHistory(historySearch)}
-                  className="flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-2xl border border-[#007AFF]/60 bg-[#007AFF] px-4 font-semibold text-white shadow-[0_10px_26px_-8px_rgba(37,99,235,0.3),0_4px_14px_-6px_rgba(37,99,235,0.2)] transition-all hover:brightness-110 active:scale-[0.98] dark:shadow-lg dark:shadow-blue-500/25"
+                  disabled={historyLoading && archivedOrders.length === 0}
+                  className="flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-2xl border border-[#007AFF]/60 bg-[#007AFF] px-4 font-semibold text-white shadow-[0_10px_26px_-8px_rgba(37,99,235,0.3),0_4px_14px_-6px_rgba(37,99,235,0.2)] transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-45 dark:shadow-lg dark:shadow-blue-500/25"
+                  aria-label="Buscar"
                 >
-                  <RefreshCw className={`w-4 h-4 ${historyLoading ? 'animate-spin' : ''}`} />
+                  <Search className="w-4 h-4" strokeWidth={2.25} aria-hidden />
                 </button>
               </div>
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-none bg-white pb-[max(1rem,env(safe-area-inset-bottom))] dark:bg-zinc-950/25 custom-scrollbar">
-              {historyLoading ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-16 text-zinc-500">
-                  <RefreshCw className="h-8 w-8 animate-spin text-[#007AFF] dark:text-[#7ab8ff]" />
-                  <p>Carregando arquivados...</p>
-                </div>
+              {historyLoading && archivedOrders.length === 0 ? (
+                <ArchivedHistorySkeleton rows={6} variant="cards" />
               ) : archivedOrders.length === 0 ? (
                 <div className="py-16 text-center text-zinc-500">
                   {receptionMode === 'module' ? 'Nenhuma peça arquivada encontrada.' : 'Nenhum veículo arquivado encontrado.'}
