@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Sparkles, Undo2 } from 'lucide-react';
+import { Sparkles, Undo2 } from 'lucide-react';
 import {
   improveTextWithAi,
   type AiImproveTextKind,
 } from '../../services/apiService';
 
+import { DynamicPill } from './DynamicPill';
 type AiImproveTextButtonProps = {
   value: string;
   onChange: (next: string) => void;
@@ -108,7 +109,7 @@ export function AiImproveTextButton({
         aria-label="Melhorar texto com IA"
       >
         {busy ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          <DynamicPill size="compact" />
         ) : (
           <Sparkles className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
         )}

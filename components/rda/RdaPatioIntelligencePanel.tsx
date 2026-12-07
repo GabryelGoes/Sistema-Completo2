@@ -8,6 +8,7 @@ import {
 import { AjustesPcOpsEyebrow } from '../ajustes/AjustesPcOpsEyebrow';
 import { RdaSettingsChildShell } from './RdaSettingsChildShell';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type Props = {
   isOpen: boolean;
   onClose: () => void;
@@ -82,7 +83,7 @@ export const RdaPatioIntelligencePanel: React.FC<Props> = ({
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 dark:border-zinc-700"
             aria-label="Atualizar"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-4 w-4" />}
           </button>
         </div>
       </header>

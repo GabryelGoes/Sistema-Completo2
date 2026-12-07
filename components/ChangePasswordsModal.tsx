@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { KeyRound, Loader2, Check, Trash2, Eye, EyeOff, Package, X, Lock } from 'lucide-react';
+import { KeyRound, Check, Trash2, Eye, EyeOff, Package, X, Lock } from 'lucide-react';
 import { iosModalShell, iosModalClose, iosModalInsetCard, iosInput, resolveIosModalOverlayClass } from './ui/iosModalStyles';
 import { ModalPortal } from './ui/ModalPortal';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
@@ -10,6 +10,7 @@ import { LOGIN_PASSWORD_MIN_LENGTH } from '../utils/loginPasswordPolicy';
 import { ajustesPcChildClass } from './ajustes/AjustesPcLayoutContext';
 import { formatApiFailureMessage } from '../utils/apiHttpError';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface ChangePasswordsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -307,7 +308,7 @@ export const ChangePasswordsModal: React.FC<ChangePasswordsModalProps> = ({
                 disabled={savingAdmin || adminPasswordBlockReason !== null}
                 className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-semibold text-[15px] flex items-center justify-center gap-2"
               >
-                {savingAdmin ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+                {savingAdmin ? <DynamicPill /> : <Check className="w-5 h-5" />}
                 Salvar senha da Gerência
               </button>
             </form>
@@ -334,7 +335,7 @@ export const ChangePasswordsModal: React.FC<ChangePasswordsModalProps> = ({
             </p>
             {loadingSettings ? (
               <div className="flex items-center gap-2 text-zinc-500 text-sm py-4">
-                <Loader2 className="w-4 h-4 animate-spin" /> Carregando...
+                <DynamicPill size="compact" /> Carregando...
               </div>
             ) : allowSecretWrites ? (
               <form onSubmit={handleSavePin} className="space-y-3">
@@ -363,7 +364,7 @@ export const ChangePasswordsModal: React.FC<ChangePasswordsModalProps> = ({
                   disabled={savingPin || patioPin.length < 4}
                   className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold text-[15px] flex items-center justify-center gap-2"
                 >
-                  {savingPin ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+                  {savingPin ? <DynamicPill /> : <Check className="w-5 h-5" />}
                   Salvar PIN
                 </button>
               </form>
@@ -409,7 +410,7 @@ export const ChangePasswordsModal: React.FC<ChangePasswordsModalProps> = ({
                 disabled={savingVehicleDelete || !vehicleDeletePassword.trim() || vehicleDeletePassword !== vehicleDeleteConfirm}
                 className="w-full py-3 rounded-xl bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white font-semibold text-[15px] flex items-center justify-center gap-2"
               >
-                {savingVehicleDelete ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+                {savingVehicleDelete ? <DynamicPill /> : <Check className="w-5 h-5" />}
                 Salvar senha de exclusão
               </button>
             </form>
@@ -459,7 +460,7 @@ export const ChangePasswordsModal: React.FC<ChangePasswordsModalProps> = ({
                 }
                 className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-semibold text-[15px] flex items-center justify-center gap-2"
               >
-                {savingStockGuard ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+                {savingStockGuard ? <DynamicPill /> : <Check className="w-5 h-5" />}
                 Salvar proteção do estoque
               </button>
             </form>

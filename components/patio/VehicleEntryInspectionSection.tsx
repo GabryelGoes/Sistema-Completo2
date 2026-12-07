@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import {
   getVehicleEntryInspection,
   type VehicleEntryInspectionDto,
@@ -7,6 +7,7 @@ import {
 import { ENTRY_STATUS_LABELS } from '../../utils/vehicleEntryInspection';
 import { uiOsModalCardSectionTitle, uiOsModalSectionAppIcon } from '../ui/appTypography';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type VehicleEntryInspectionSectionProps = {
   serviceOrderId: string;
   insetCardClass: string;
@@ -81,7 +82,7 @@ export const VehicleEntryInspectionSection: React.FC<VehicleEntryInspectionSecti
       <div className="space-y-3 px-3 py-3 sm:px-4">
         {loading ? (
           <div className="flex items-center gap-2 text-[12px] text-zinc-500">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Carregando…
+            <DynamicPill size="compact" /> Carregando…
           </div>
         ) : null}
 

@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  CalendarDays,
-  Check,
-  ChevronRight,
-  Loader2,
-  MapPin,
-  Tag,
-  Truck,
-  User,
-  X,
-} from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, MapPin, Tag, Truck, User, X } from 'lucide-react';
 import {
   getServiceOrderById,
   updateServiceOrderStatus,
@@ -46,6 +36,7 @@ import {
   useModalExitPresence,
 } from '../hooks/useModalExitAnimation';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type LabOsScanQuickModalProps = {
   serviceOrderId: string | null;
   /** Muda a cada scan para forçar reload mesmo com o mesmo id. */
@@ -298,7 +289,7 @@ export function LabOsScanQuickModal({
             <div className="relative min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 custom-scrollbar sm:px-6">
               {loading ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-12 text-zinc-500">
-                  <Loader2 className="h-6 w-6 animate-spin text-[#007AFF]" />
+                  <DynamicPill />
                   <p className="text-[13px]">Buscando dados da OS…</p>
                 </div>
               ) : error && !detail ? (
@@ -374,7 +365,7 @@ export function LabOsScanQuickModal({
                       {stageLabel}
                     </span>
                     {savingStage ? (
-                      <Loader2 className="h-5 w-5 shrink-0 animate-spin opacity-90" />
+                      <DynamicPill className="shrink-0" />
                     ) : (
                       <ChevronRight className="h-5 w-5 shrink-0 opacity-90 transition-transform group-hover:translate-x-0.5" />
                     )}
@@ -454,7 +445,7 @@ export function LabOsScanQuickModal({
                 <p className={iosLabel}>Etapas</p>
                 {savingStage ? (
                   <p className="mb-3 flex items-center gap-2 text-[13px] font-medium text-[#007AFF] dark:text-[#64B5FF]">
-                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
+                    <DynamicPill size="compact" />
                     Atualizando etapa…
                   </p>
                 ) : null}

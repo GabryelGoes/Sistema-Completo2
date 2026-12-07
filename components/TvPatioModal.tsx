@@ -1,25 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import {
-  Loader2,
-  Trash2,
-  Plus,
-  ImagePlus,
-  Sparkles,
-  ChevronRight,
-  Eye,
-  ListVideo,
-  Pencil,
-  ChevronUp,
-  ChevronDown,
-  Save,
-  Pin,
-  Bell,
-  Volume2,
-  Clock,
-  CloudUpload,
-  Film,
-  HardDrive,
-} from 'lucide-react';
+import { Trash2, Plus, ImagePlus, Sparkles, ChevronRight, Eye, ListVideo, Pencil, ChevronUp, ChevronDown, Save, Pin, Bell, Volume2, Clock, CloudUpload, Film, HardDrive } from 'lucide-react';
 import type { TvMediaObjectFit, TvMediaItem, TvScope, TvSlide, TvSlideType } from '../services/apiService';
 import {
   getTvManage,
@@ -64,6 +44,7 @@ import { mediaPlaylistForSave, normalizeMediaPlaylist } from '../utils/tvSlideVi
 import type { TvVideoLayoutMode } from '../utils/tvVideoSettings';
 import { DEFAULT_TV_VIDEO_SETTINGS } from '../utils/tvVideoSettings';
 
+import { DynamicPill } from './ui/DynamicPill';
 function videoUrlLabel(url: string): string {
   if (isLocalVideoMediaUrl(url)) return localVideoMediaFileName(url);
   try {
@@ -227,7 +208,7 @@ function TvVideoMediaBlock({
         }`}
       >
         <span className="inline-flex items-center gap-2">
-          {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <HardDrive className="w-5 h-5" />}
+          {uploading ? <DynamicPill /> : <HardDrive className="w-5 h-5" />}
           {uploading ? 'Configurando vídeo…' : 'Adicionar vídeo do computador'}
         </span>
         <span className="text-[11px] font-normal text-emerald-800/85">Um clique por vídeo · sem limite de tamanho</span>
@@ -256,7 +237,7 @@ function TvVideoMediaBlock({
               uploading ? 'pointer-events-none opacity-50' : 'cursor-pointer'
             }`}
           >
-            {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <CloudUpload className="w-5 h-5" />}
+            {uploading ? <DynamicPill /> : <CloudUpload className="w-5 h-5" />}
             Enviar para a nuvem
           </label>
           <input
@@ -287,7 +268,7 @@ function TvVideoMediaBlock({
                     className={`shrink-0 rounded-lg p-2 text-red-500 hover:bg-red-50 disabled:opacity-40 ${tvMediaPress}`}
                     title="Excluir da biblioteca"
                   >
-                    {deletingId === v.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                    {deletingId === v.id ? <DynamicPill size="compact" /> : <Trash2 className="h-4 w-4" />}
                   </button>
                 </li>
               ))}
@@ -1920,7 +1901,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   >
                     {chimeSaving ? (
                       <span className="inline-flex items-center justify-center gap-2">
-                        <Loader2 className="h-5 w-5 animate-spin" />
+                        <DynamicPill />
                         Salvando…
                       </span>
                     ) : (
@@ -2108,7 +2089,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                               className={hub.btnDashed}
                             >
                               {uploading ? (
-                                <Loader2 className="w-5 h-5 animate-spin" />
+                                <DynamicPill />
                               ) : (
                                 <ImagePlus className="w-5 h-5 text-[#007AFF]" />
                               )}
@@ -2474,7 +2455,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                                       className={hub.btnDashedCompact}
                                     >
                                       {uploading ? (
-                                        <Loader2 className="w-5 h-5 animate-spin" />
+                                        <DynamicPill />
                                       ) : (
                                         <ImagePlus className="w-5 h-5 text-[#007AFF]" />
                                       )}

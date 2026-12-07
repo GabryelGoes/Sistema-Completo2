@@ -34,6 +34,7 @@ import {
 } from '../qualityRadar/ManagerialPanels';
 import { WeeklyReviewPanel } from '../qualityRadar/WeeklyReviewPanel';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type PeriodPreset = 'month' | 'quarter' | 'year';
 
 function periodBounds(preset: PeriodPreset): { from: string; to: string } {
@@ -354,7 +355,7 @@ export const QualityRadarView: React.FC<{ authSession?: AuthSession | null }> = 
               disabled={loading}
               className={hub.btnSecondary}
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-4 w-4" />}
               Atualizar
             </button>
             <div className="flex flex-wrap gap-1 rounded-xl border border-zinc-200 bg-[#FAFAFA] p-1 dark:border-zinc-800 dark:bg-zinc-950">

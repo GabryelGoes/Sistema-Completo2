@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Minus, PackagePlus, Plus, Search, X } from 'lucide-react';
+import { Minus, PackagePlus, Plus, Search, X } from 'lucide-react';
 import type { WorkshopPart } from '../../services/apiService';
 import { getWorkshopParts } from '../../services/apiService';
 import {
@@ -18,6 +18,7 @@ import {
 } from '../ui/iosModalStyles';
 import { patioOsSecModalPcClass, usePatioOsPcLayout } from './PatioOsPcLayoutContext';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type VehicleOsStockManualAddPopoverProps = {
   open: boolean;
   onClose: () => void;
@@ -224,7 +225,7 @@ export const VehicleOsStockManualAddPopover: React.FC<VehicleOsStockManualAddPop
 
             {catalogLoading ? (
               <div className="flex items-center justify-center gap-2 py-6 text-[13px] text-zinc-500">
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <DynamicPill size="compact" />
                 Carregando estoque…
               </div>
             ) : query.trim() ? (
@@ -330,7 +331,7 @@ export const VehicleOsStockManualAddPopover: React.FC<VehicleOsStockManualAddPop
                     className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#007AFF] px-3 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[#0066d6] disabled:opacity-50"
                   >
                     {busy ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <DynamicPill size="compact" />
                     ) : (
                       <PackagePlus className="h-3.5 w-3.5" strokeWidth={2.4} />
                     )}

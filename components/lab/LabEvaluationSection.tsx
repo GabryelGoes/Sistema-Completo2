@@ -1,18 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import {
-  Camera,
-  CheckCircle2,
-  ClipboardCheck,
-  ImagePlus,
-  Loader2,
-  OctagonX,
-  Paperclip,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Camera, CheckCircle2, ClipboardCheck, ImagePlus, OctagonX, Paperclip, Plus, Trash2, X } from 'lucide-react';
 import { uiOsModalCardSectionTitle, uiOsModalSectionIconWrap } from '../ui/appTypography';
 import {
   getLabQuickServices,
@@ -31,6 +20,7 @@ import { getWorkshopParts, type WorkshopPart } from '../../services/apiService';
 import { parseSuggestedValueInput, formatSuggestedValueBrl } from '../../utils/budgetServiceFields';
 import type { BudgetPartFields } from '../../utils/budgetPartStock';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type LabEvaluationServiceDraft = {
   id: string;
   description: string;
@@ -342,7 +332,7 @@ export const LabEvaluationSection: React.FC<LabEvaluationSectionProps> = ({
                 disabled={deleting || saving}
                 className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-500/35 bg-white/70 px-3 py-2.5 text-[13px] font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-55 dark:border-red-400/30 dark:bg-zinc-950/40 dark:text-red-300 dark:hover:bg-red-500/15"
               >
-                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {deleting ? <DynamicPill size="compact" /> : <Trash2 className="h-4 w-4" />}
                 Excluir avaliação e orçamentos vinculados
               </button>
             ) : null}
@@ -508,7 +498,7 @@ export const LabEvaluationSection: React.FC<LabEvaluationSectionProps> = ({
               disabled={formBusy || serviceDrafts.length === 0}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3.5 text-[14px] font-bold text-white shadow-md shadow-violet-500/25 transition hover:brightness-105 disabled:opacity-55"
             >
-              {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+              {saving ? <DynamicPill /> : null}
               Enviar avaliação para orçamento
             </button>
 
@@ -645,7 +635,7 @@ export const LabEvaluationSection: React.FC<LabEvaluationSectionProps> = ({
                       disabled={unrepairSaving || !unrepairReason.trim()}
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#9A6434] px-4 py-3 text-[14px] font-bold text-white transition hover:brightness-110 disabled:opacity-55"
                     >
-                      {unrepairSaving ? <Loader2 className="h-5 w-5 animate-spin" /> : <OctagonX className="h-5 w-5" />}
+                      {unrepairSaving ? <DynamicPill /> : <OctagonX className="h-5 w-5" />}
                       Confirmar sem conserto
                     </button>
                   </div>

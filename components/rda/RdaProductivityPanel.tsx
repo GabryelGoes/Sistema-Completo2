@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, Loader2, Plus, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Check, Plus, RefreshCw } from 'lucide-react';
 import {
   createRdaProductivityTask,
   fetchRdaProductivityPeople,
@@ -16,6 +16,7 @@ import {
 import { AjustesPcOpsEyebrow } from '../ajustes/AjustesPcOpsEyebrow';
 import { RdaSettingsChildShell } from './RdaSettingsChildShell';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type Props = {
   isOpen: boolean;
   onClose: () => void;
@@ -223,7 +224,7 @@ export const RdaProductivityPanel: React.FC<Props> = ({
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 dark:border-zinc-700"
             aria-label="Atualizar"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-4 w-4" />}
           </button>
         </div>
       </header>
@@ -307,7 +308,7 @@ export const RdaProductivityPanel: React.FC<Props> = ({
               onClick={() => void createTask()}
               className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-[12px] font-semibold text-white disabled:opacity-40 dark:bg-amber-500 dark:text-zinc-900"
             >
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+              {busy ? <DynamicPill size="compact" /> : <Check className="h-3.5 w-3.5" />}
               Criar
             </button>
           </div>
@@ -358,7 +359,7 @@ export const RdaProductivityPanel: React.FC<Props> = ({
         <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
           {loading && tasks.length === 0 ? (
             <div className="flex justify-center py-10 text-zinc-500">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <DynamicPill />
             </div>
           ) : tasks.length === 0 ? (
             <p className="py-8 text-center text-[13px] text-zinc-500">Nenhuma tarefa neste filtro.</p>

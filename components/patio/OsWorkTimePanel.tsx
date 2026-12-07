@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Clock3, Pause, Play, Square, Loader2 } from 'lucide-react';
+import { ChevronDown, Clock3, Pause, Play, Square } from 'lucide-react';
 import {
   finishRdaWorkSession,
   getMyActiveRdaWorkSession,
@@ -28,6 +28,7 @@ import {
 } from '../../services/rdaIntelligence/workSessions/stageRules';
 import { OS_GENERAL_SERVICE_LINE_ID } from '../../utils/budgetServiceLineId';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type Props = {
   serviceOrderId: string;
   technicianUserId: string;
@@ -219,7 +220,7 @@ export const OsWorkTimePanel: React.FC<Props> = ({
         className={`mb-4 rounded-2xl border border-zinc-200 bg-white px-4 py-4 dark:border-zinc-800 dark:bg-zinc-900 ${className}`.trim()}
       >
         <div className="flex items-center gap-2 text-[13px] text-zinc-500">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <DynamicPill size="compact" />
           Carregando controle de tempo…
         </div>
       </div>
@@ -469,7 +470,7 @@ export const OsWorkTimePanel: React.FC<Props> = ({
                 }
                 className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#F5D00B] px-4 text-[14px] font-semibold text-zinc-900 disabled:opacity-50 sm:flex-none"
               >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+                {busy ? <DynamicPill size="compact" /> : <Play className="h-4 w-4" />}
                 {allowedKind ? `Iniciar ${timeKindLabel(allowedKind).toLowerCase()}` : 'Iniciar'}
               </button>
             ) : null}
@@ -510,7 +511,7 @@ export const OsWorkTimePanel: React.FC<Props> = ({
                 }
                 className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 text-[14px] font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900 sm:flex-none"
               >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+                {busy ? <DynamicPill size="compact" /> : <Play className="h-4 w-4" />}
                 Retomar
               </button>
             ) : null}
@@ -537,7 +538,7 @@ export const OsWorkTimePanel: React.FC<Props> = ({
                 }}
                 className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 text-[14px] font-semibold text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 sm:flex-none"
               >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-4 w-4" />}
+                {busy ? <DynamicPill size="compact" /> : <Square className="h-4 w-4" />}
                 Finalizar
               </button>
             ) : null}

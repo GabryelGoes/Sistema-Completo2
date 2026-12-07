@@ -1,14 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Bluetooth,
-  BluetoothConnected,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  Printer,
-  Tag,
-  X,
-} from 'lucide-react';
+import { Bluetooth, BluetoothConnected, ChevronLeft, ChevronRight, Printer, Tag, X } from 'lucide-react';
 import {
   NIIMBOT_MODEL_LABEL,
   NIIMBOT_SIZE_LABEL,
@@ -39,6 +30,7 @@ import { useBrowserBackLayer } from './ui/BackNavigationContext';
 import { NiimbotBleConnectControls } from './NiimbotBleConnectControls';
 import { estoquePcPrintClass, useEstoquePcLayout } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type NiimbotAbsModuleLabelPrintModalProps = {
   open: boolean;
   /** Uma ou mais unidades — com várias, imprime em sequência (#1, #2…). */
@@ -308,7 +300,7 @@ export function NiimbotAbsModuleLabelPrintModal({
     </div>
   ) : buildingPreview ? (
     <div className="flex items-center justify-center gap-2 rounded-xl bg-zinc-100 py-10 text-[13px] text-zinc-500 dark:bg-white/[0.04]">
-      <Loader2 className="h-4 w-4 animate-spin" />
+      <DynamicPill size="compact" />
       Montando prévia…
     </div>
   ) : null;
@@ -402,7 +394,7 @@ export function NiimbotAbsModuleLabelPrintModal({
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-3 text-[15px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
           >
             {printing ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <DynamicPill />
             ) : (
               <Printer className="h-5 w-5" />
             )}
@@ -424,7 +416,7 @@ export function NiimbotAbsModuleLabelPrintModal({
           disabled={printing || unsupported || !previewUrl}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-3 text-[15px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
         >
-          {printing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Printer className="h-5 w-5" />}
+          {printing ? <DynamicPill /> : <Printer className="h-5 w-5" />}
           {printing ? 'Imprimindo…' : copies > 1 ? `Imprimir ${copies} etiquetas` : 'Imprimir'}
         </button>
       )}

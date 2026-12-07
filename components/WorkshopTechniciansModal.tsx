@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, Users, Plus, Pencil, Trash2, Check, Loader2, Camera, ImagePlus } from 'lucide-react';
+import { X, Users, Plus, Pencil, Trash2, Check, Camera, ImagePlus } from 'lucide-react';
 import {
   getWorkshopTechnicians,
   createWorkshopTechnician,
@@ -13,6 +13,7 @@ import { useRegisterModalOpen } from './ui/ModalLayerContext';
 import { PROFILE_PHOTO_EDITOR_Z } from './ui/iosModalStyles';
 
 
+import { DynamicPill } from './ui/DynamicPill';
 function capitalizeFirst(str: string): string {
   if (!str || !str.trim()) return str;
   return str.trim().split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
@@ -263,14 +264,14 @@ export const WorkshopTechniciansModal: React.FC<WorkshopTechniciansModalProps> =
                   disabled={!newSlug.trim() || !newName.trim() || adding}
                   className="ml-auto shrink-0 w-10 h-10 rounded-xl bg-violet-500 hover:bg-violet-600 disabled:opacity-50 disabled:pointer-events-none text-white flex items-center justify-center transition-colors"
                 >
-                  {adding ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                  {adding ? <DynamicPill /> : <Plus className="w-5 h-5" />}
                 </button>
               </div>
             </div>
 
             {loading ? (
               <div className="flex justify-center py-12 text-zinc-500 dark:text-zinc-400">
-                <Loader2 className="w-8 h-8 animate-spin" />
+                <DynamicPill size="lg" />
               </div>
             ) : technicians.length === 0 ? (
               <div className="py-10 px-4 text-center">
@@ -294,7 +295,7 @@ export const WorkshopTechniciansModal: React.FC<WorkshopTechniciansModalProps> =
                           title="Foto (arquivo ou câmera)"
                         >
                           {uploadingPhotoId === t.id ? (
-                            <Loader2 className="relative z-[1] w-5 h-5 animate-spin text-violet-500" />
+                            <DynamicPill />
                           ) : t.photo_url ? (
                             <img
                               src={t.photo_url}
@@ -353,7 +354,7 @@ export const WorkshopTechniciansModal: React.FC<WorkshopTechniciansModalProps> =
                             title="Adicionar ou alterar foto (arquivo ou câmera)"
                           >
                             {uploadingPhotoId === t.id ? (
-                              <Loader2 className="relative z-[1] w-5 h-5 animate-spin text-violet-500" />
+                              <DynamicPill />
                             ) : t.photo_url ? (
                               <img
                                 src={t.photo_url}

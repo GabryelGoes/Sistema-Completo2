@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { patioOsSecModalPcClass, usePatioOsPcLayout } from './PatioOsPcLayoutContext';
-import { Loader2 } from 'lucide-react';
+;
 
+import { DynamicPill } from '../ui/DynamicPill';
 type PatioGarantiaTagBadgeProps = {
   /** Permite clicar e pedir confirmação para retirar. */
   canRemove?: boolean;
@@ -113,7 +114,7 @@ export function PatioGarantiaTagBadge({
           setOpen((v) => !v);
         }}
       >
-        {removing ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : 'Garantia'}
+        {removing ? <DynamicPill size="compact" /> : 'Garantia'}
       </button>
       {open && pos
         ? createPortal(

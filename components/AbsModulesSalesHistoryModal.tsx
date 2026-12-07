@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, ShoppingBag, X } from 'lucide-react';
+import { ShoppingBag, X } from 'lucide-react';
 import {
   getWorkshopAbsModulesSales,
   type WorkshopAbsModuleMovementListItem,
@@ -18,6 +18,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type AbsModulesSalesHistoryModalProps = {
   open: boolean;
   onClose: () => void;
@@ -128,7 +129,7 @@ export function AbsModulesSalesHistoryModal({
           >
             {loading ? (
               <div className="flex justify-center py-16">
-                <Loader2 className="h-8 w-8 animate-spin text-sky-600" />
+                <DynamicPill size="lg" />
               </div>
             ) : error ? (
               <div className="rounded-2xl bg-red-50 px-4 py-3 text-[14px] text-red-800 dark:bg-red-950/40 dark:text-red-200">

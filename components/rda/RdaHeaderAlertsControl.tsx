@@ -1,17 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  Info,
-  Lightbulb,
-  Loader2,
-  Radar,
-  ShieldAlert,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Info, Lightbulb, Radar, ShieldAlert, Sparkles, X } from 'lucide-react';
 import {
   fetchRdaProactiveSummary,
   transitionRdaProactiveAlert,
@@ -21,6 +10,7 @@ import {
 import { useBrowserBackLayer } from '../ui/BackNavigationContext';
 import { useRegisterModalOpen } from '../ui/ModalLayerContext';
 
+import { DynamicPill } from '../ui/DynamicPill';
 const CATEGORY_LABEL: Record<RdaProactiveAlert['category'], string> = {
   patio: 'Pátio',
   laboratorio: 'Laboratório',
@@ -740,7 +730,7 @@ function ActionChip(props: {
         }}
         className={`${base} bg-zinc-900 text-white dark:bg-white dark:text-zinc-900`}
       >
-        {props.disabled ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null}
+        {props.disabled ? <DynamicPill size="compact" /> : null}
         {props.label}
       </button>
     );

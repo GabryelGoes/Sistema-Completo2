@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { X, Plus, Pencil, Trash2, Check, Loader2, Clock3, Tag, Search, FileText, FileDown } from 'lucide-react';
+import { X, Plus, Pencil, Trash2, Check, Clock3, Tag, Search, FileText, FileDown } from 'lucide-react';
 import { iosModalShell, iosModalClose, iosModalInsetCard, resolveIosModalOverlayClass } from './ui/iosModalStyles';
 import { ModalPortal } from './ui/ModalPortal';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
@@ -16,6 +16,7 @@ import { useRegisterModalOpen } from './ui/ModalLayerContext';
 import { ajustesPcOpsClass } from './ajustes/AjustesPcLayoutContext';
 import { AjustesPcOpsEyebrow } from './ajustes/AjustesPcOpsEyebrow';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface WorkshopServicesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -568,7 +569,7 @@ export const WorkshopServicesModal: React.FC<WorkshopServicesModalProps> = ({ is
                   aria-label="Adicionar serviço"
                   className="h-[42px] w-full md:w-[42px] md:shrink-0 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:pointer-events-none text-white flex items-center justify-center transition-colors"
                 >
-                  {adding ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                  {adding ? <DynamicPill /> : <Plus className="w-5 h-5" />}
                 </button>
               </div>
             </div>
@@ -598,7 +599,7 @@ export const WorkshopServicesModal: React.FC<WorkshopServicesModalProps> = ({ is
 
             {loading ? (
               <div className="flex items-center justify-center py-12 text-zinc-500 dark:text-zinc-400">
-                <Loader2 className="w-8 h-8 animate-spin" />
+                <DynamicPill size="lg" />
               </div>
             ) : services.length === 0 ? (
               <div className="py-10 px-4 text-center">

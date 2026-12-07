@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Ban,
-  Loader2,
-  LogOut,
-  RefreshCw,
-  ShieldOff,
-  Smartphone,
-  Tablet,
-  Monitor,
-  X,
-} from 'lucide-react';
+import { Ban, LogOut, RefreshCw, ShieldOff, Smartphone, Tablet, Monitor, X } from 'lucide-react';
 import {
   iosModalShell,
   iosModalClose,
@@ -32,6 +22,7 @@ import {
 } from '../services/apiService';
 import { formatDeviceIdentityLine } from '../utils/deviceIdentity';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface ConnectedDevicesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -228,7 +219,7 @@ export const ConnectedDevicesModal: React.FC<ConnectedDevicesModalProps> = ({
                   disabled={loading}
                   className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/[0.06]"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-3.5 w-3.5" />}
                   Atualizar
                 </button>
               </div>
@@ -247,7 +238,7 @@ export const ConnectedDevicesModal: React.FC<ConnectedDevicesModalProps> = ({
 
               {loading && sessions.length === 0 ? (
                 <div className="flex items-center justify-center gap-2 py-16 text-zinc-500">
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <DynamicPill />
                   <span className="text-[13px]">Carregando dispositivos…</span>
                 </div>
               ) : sessions.length === 0 ? (
@@ -324,7 +315,7 @@ export const ConnectedDevicesModal: React.FC<ConnectedDevicesModalProps> = ({
                               className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[12px] font-semibold text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
                             >
                               {revoking ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                <DynamicPill size="compact" />
                               ) : (
                                 <LogOut className="h-3.5 w-3.5" />
                               )}
@@ -337,7 +328,7 @@ export const ConnectedDevicesModal: React.FC<ConnectedDevicesModalProps> = ({
                               className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
                             >
                               {blocking ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                <DynamicPill size="compact" />
                               ) : (
                                 <Ban className="h-3.5 w-3.5" />
                               )}
@@ -390,7 +381,7 @@ export const ConnectedDevicesModal: React.FC<ConnectedDevicesModalProps> = ({
                             className="shrink-0 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[12px] font-semibold text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100"
                           >
                             {unblocking ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <DynamicPill size="compact" />
                             ) : (
                               'Desbloquear'
                             )}
@@ -430,7 +421,7 @@ export const ConnectedDevicesModal: React.FC<ConnectedDevicesModalProps> = ({
             disabled={loading}
             className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/[0.06]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-3.5 w-3.5" />}
             Atualizar
           </button>
         </div>
@@ -441,7 +432,7 @@ export const ConnectedDevicesModal: React.FC<ConnectedDevicesModalProps> = ({
         ) : null}
         {loading && sessions.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-10 text-zinc-500">
-            <Loader2 className="h-5 w-5 animate-spin" />
+            <DynamicPill />
             <span className="text-[13px]">Carregando dispositivos…</span>
           </div>
         ) : sessions.length === 0 ? (
@@ -476,7 +467,7 @@ export const ConnectedDevicesModal: React.FC<ConnectedDevicesModalProps> = ({
                         onClick={() => void handleRevoke(session)}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[12px] font-semibold text-zinc-800 disabled:opacity-50 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-100"
                       >
-                        {revoking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />}
+                        {revoking ? <DynamicPill size="compact" /> : <LogOut className="h-3.5 w-3.5" />}
                         Deslogar
                       </button>
                       <button
@@ -485,7 +476,7 @@ export const ConnectedDevicesModal: React.FC<ConnectedDevicesModalProps> = ({
                         onClick={() => void handleBlock(session)}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-700 disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
                       >
-                        {blocking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Ban className="h-3.5 w-3.5" />}
+                        {blocking ? <DynamicPill size="compact" /> : <Ban className="h-3.5 w-3.5" />}
                         Bloquear aparelho
                       </button>
                     </div>

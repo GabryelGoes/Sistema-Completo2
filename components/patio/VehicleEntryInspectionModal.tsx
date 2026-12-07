@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   getVehicleEntryInspection,
   saveVehicleEntryInspection,
@@ -25,6 +25,7 @@ import {
   useAnimatedModalClose,
 } from '../../hooks/useModalExitAnimation';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type Props = {
   isOpen: boolean;
   onClose: () => void;
@@ -218,7 +219,7 @@ export const VehicleEntryInspectionModal: React.FC<Props> = ({
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 custom-scrollbar sm:px-5 sm:py-5">
             {loading ? (
               <div className="flex justify-center py-16">
-                <Loader2 className="h-7 w-7 animate-spin text-[#007AFF]" />
+                <DynamicPill size="compact" />
               </div>
             ) : (
               <div className="space-y-5">
@@ -324,7 +325,7 @@ export const VehicleEntryInspectionModal: React.FC<Props> = ({
                   onClick={() => void persist()}
                   className="inline-flex min-h-[42px] min-w-[5.5rem] items-center justify-center rounded-xl border border-zinc-900/15 bg-zinc-950 px-3.5 py-2.5 text-[13px] font-semibold text-white transition duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-40 dark:border-white/20 dark:bg-zinc-900"
                 >
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar'}
+                  {saving ? <DynamicPill size="compact" /> : 'Salvar'}
                 </button>
                 <button
                   type="button"

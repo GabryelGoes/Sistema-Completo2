@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Loader2 } from 'lucide-react';
+;
 import { formatCpfCnpj, onlyDigits } from '../../utils/cpfCnpj';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type ReceptionLinkedVehicleSuggestion = {
   key: string;
   customerId: string;
@@ -104,7 +105,7 @@ export const ReceptionLinkedVehicleSuggest: React.FC<ReceptionLinkedVehicleSugge
 
       {loading ? (
         <p className="flex items-center gap-2 px-3 py-3 text-xs text-zinc-500 dark:text-zinc-400">
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+          <DynamicPill size="compact" className="shrink-0" />
           Carregando veículos…
         </p>
       ) : null}

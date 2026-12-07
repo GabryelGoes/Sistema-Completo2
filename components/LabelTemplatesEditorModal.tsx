@@ -1,23 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  Bold,
-  Droplets,
-  Eye,
-  EyeOff,
-  Loader2,
-  Minus,
-  Move,
-  Plus,
-  Printer,
-  RotateCcw,
-  RotateCw,
-  Tag,
-  Type,
-  X,
-} from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Droplets, Eye, EyeOff, Minus, Move, Plus, Printer, RotateCcw, RotateCw, Tag, Type, X } from 'lucide-react';
 import {
   LABEL_FONTS,
   LABEL_PECAS_SIDEBAR_ICONS,
@@ -67,6 +49,7 @@ import { useDesktopShellLayout } from './ui/DesktopShellContext';
 import { ajustesPcOpsClass } from './ajustes/AjustesPcLayoutContext';
 import { AjustesPcOpsEyebrow } from './ajustes/AjustesPcOpsEyebrow';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type LabelTemplatesEditorModalProps = {
   open: boolean;
   onClose: () => void;
@@ -708,7 +691,7 @@ export function LabelTemplatesEditorModal({
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                 >
                   {printBusy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <DynamicPill size="compact" />
                   ) : (
                     <Printer className="h-4 w-4" />
                   )}

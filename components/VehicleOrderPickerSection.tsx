@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Archive, Car, Loader2, Search } from 'lucide-react';
+import { Archive, Car, Search } from 'lucide-react';
+import { DynamicPill } from './ui/DynamicPill';
 import type { ServiceOrderListItem } from '../services/apiService';
 import {
   filterOrders,
@@ -133,7 +134,7 @@ export const VehicleOrderPickerSection: React.FC<Props> = ({
           </div>
           {ordersLoading ? (
             <div className="flex items-center gap-2 py-6 text-[13px] text-zinc-500">
-              <Loader2 className={`h-4 w-4 animate-spin ${styles.spinner}`} />
+              <DynamicPill size="compact" />
               Carregando veículos…
             </div>
           ) : filteredPickerOrders.length === 0 ? (

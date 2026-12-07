@@ -1,14 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  CheckCircle2,
-  ChevronDown,
-  Loader2,
-  Minus,
-  Plus,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { CheckCircle2, ChevronDown, Minus, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import type { WorkshopPart, WorkshopService } from '../../services/apiService';
 import {
   buildWorkshopPartNameIndex,
@@ -35,6 +26,7 @@ import {
   shouldOfferOutsourcedTextReplace,
 } from '../../utils/budgetServiceOutsourced';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type PatioBudgetServiceDraft = {
   id: string;
   description: string;
@@ -1112,7 +1104,7 @@ export function PatioBudgetEditForm({
               className={`${budgetModalCreateBudgetButton} flex w-full items-center justify-center gap-2 px-5 ${!isPatioPcModal ? 'py-3 text-[14px]' : 'px-6 py-3.5'}`}
             >
               {sending ? (
-                <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2.2} />
+                <DynamicPill />
               ) : (
                 <CheckCircle2 className="h-5 w-5" strokeWidth={2} />
               )}

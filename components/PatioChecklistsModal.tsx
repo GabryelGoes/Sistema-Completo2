@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Plus, Pencil, Trash2, Check, Loader2 } from 'lucide-react';
+import { X, Plus, Pencil, Trash2, Check } from 'lucide-react';
 import { iosModalShell, iosModalClose, iosModalInsetCard, resolveIosModalOverlayClass } from './ui/iosModalStyles';
 import { ModalPortal } from './ui/ModalPortal';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
@@ -15,6 +15,7 @@ import { useRegisterModalOpen } from './ui/ModalLayerContext';
 import { ajustesPcOpsClass } from './ajustes/AjustesPcLayoutContext';
 import { AjustesPcOpsEyebrow } from './ajustes/AjustesPcOpsEyebrow';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface PatioChecklistsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -180,7 +181,7 @@ export const PatioChecklistsModal: React.FC<PatioChecklistsModalProps> = ({ isOp
                 disabled={!newName.trim() || adding}
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:pointer-events-none text-white font-medium transition-colors"
               >
-                {adding ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                {adding ? <DynamicPill /> : <Plus className="w-5 h-5" />}
                 Criar checklist
               </button>
             </div>
@@ -188,7 +189,7 @@ export const PatioChecklistsModal: React.FC<PatioChecklistsModalProps> = ({ isOp
 
           {loading ? (
             <div className="flex items-center justify-center py-12 text-zinc-500 dark:text-zinc-400">
-              <Loader2 className="w-8 h-8 animate-spin" />
+              <DynamicPill size="lg" />
             </div>
           ) : templates.length === 0 ? (
             <div className={`py-10 px-4 text-center ${iosModalInsetCard}`}>

@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { BadgeCheck, ClipboardCheck, Loader2, ShieldAlert } from 'lucide-react';
+import { BadgeCheck, ClipboardCheck, ShieldAlert } from 'lucide-react';
 import type { BudgetPartFields } from '../../utils/budgetPartStock';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type BudgetVerificationPanelProps = {
   isVerified: boolean;
   verifiedAt?: string | null;
@@ -82,7 +83,7 @@ export const BudgetVerificationPanel: React.FC<BudgetVerificationPanelProps> = (
           : 'inline-flex items-center gap-1 rounded-md border border-emerald-300/70 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:opacity-60 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-200 dark:hover:bg-emerald-500/20'
       }
     >
-      {verifying ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+      {verifying ? <DynamicPill size="compact" /> : null}
       {verifying ? 'Salvando…' : 'Marcar como Verificado'}
     </button>
   );

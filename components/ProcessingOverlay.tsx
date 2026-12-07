@@ -1,7 +1,8 @@
 import React from 'react';
-import { Loader2, CheckCircle2, AlertCircle, Sparkles, Search, Save } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Sparkles, Search, Save } from 'lucide-react';
 import { ProcessingStatus } from '../types';
 import { useRegisterModalOpen } from './ui/ModalLayerContext';
+import { DynamicPill } from './ui/DynamicPill';
 
 interface ProcessingOverlayProps {
   status: ProcessingStatus;
@@ -23,9 +24,8 @@ export const ProcessingOverlay: React.FC<ProcessingOverlayProps> = ({ status, on
         {/* Icon Container */}
         <div className="mb-6 relative flex justify-center">
           {isProcessing && (
-            <div className="relative">
-              <div className="absolute inset-0 bg-brand-yellow/20 blur-xl rounded-full animate-pulse"></div>
-              <Loader2 className="w-16 h-16 text-brand-yellow animate-spin relative z-10" />
+            <div className="relative z-10 flex justify-center py-4">
+              <DynamicPill size="lg" />
             </div>
           )}
           

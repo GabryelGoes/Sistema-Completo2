@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, CheckCheck, Eye, FolderOpen, Loader2, Pencil, SmilePlus, X } from 'lucide-react';
+import { Check, CheckCheck, Eye, FolderOpen, Pencil, SmilePlus, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import type { BoardAction } from '../../types';
@@ -12,6 +12,7 @@ import {
 } from '../../utils/osCommentChatPhotos';
 import { getVehiclePhotoPublicUrl } from '../../utils/vehicleStoragePublicUrl';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export const COMMENT_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '✅'] as const;
 
 export type OsCommentBubbleProps = {
@@ -242,7 +243,7 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
                 disabled={busy}
                 className="flex items-center gap-1 rounded-lg bg-brand-yellow px-3 py-1.5 text-xs font-bold text-black hover:bg-[#fcd61e]"
               >
-                {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+                {busy ? <DynamicPill size="compact" /> : <Check className="h-3 w-3" />}
                 Salvar
               </button>
               <button
@@ -374,7 +375,7 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
                 onClick={() => void handleMarkRead()}
                 className="mt-1 inline-flex items-center gap-1 rounded-lg bg-[#007AFF]/10 px-2 py-1 text-[11px] font-semibold text-[#007AFF] transition hover:bg-[#007AFF]/15 disabled:opacity-50"
               >
-                {marking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Eye className="h-3 w-3" />}
+                {marking ? <DynamicPill size="compact" /> : <Eye className="h-3 w-3" />}
                 Marcar como lida
               </button>
             ) : null}
@@ -468,7 +469,7 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
                       className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-[14px] font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 dark:text-zinc-100 dark:hover:bg-white/[0.06]"
                     >
                       {marking ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-[#007AFF]" />
+                        <DynamicPill size="compact" />
                       ) : (
                         <CheckCheck className="h-4 w-4 text-[#007AFF]" />
                       )}

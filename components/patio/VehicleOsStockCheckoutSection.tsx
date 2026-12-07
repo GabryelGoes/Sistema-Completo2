@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, ClipboardList, Loader2, PackageMinus, PackagePlus, Trash2 } from 'lucide-react';
+import { Camera, ClipboardList, PackageMinus, PackagePlus, Trash2 } from 'lucide-react';
 import {
   cancelWorkshopPartStockMovement,
   createWorkshopPartStockMovement,
@@ -23,6 +23,7 @@ import {
   uiOsModalSectionAppIcon,
 } from '../ui/appTypography';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type VehicleOsStockCheckoutSectionProps = {
   serviceOrderId: string;
   /** Ex.: "OS #12 · ABC1D23 · Civic" */
@@ -405,7 +406,7 @@ export const VehicleOsStockCheckoutSection: React.FC<VehicleOsStockCheckoutSecti
       <div className="space-y-3 border-t border-zinc-200/60 bg-zinc-50/90 px-3 py-3 dark:border-white/[0.06] dark:bg-white/[0.02] sm:px-4 sm:py-4">
         {busyCode ? (
           <div className="flex items-center gap-2 text-[13px] font-medium text-zinc-600 dark:text-zinc-300">
-            <Loader2 className="h-4 w-4 animate-spin text-[#007AFF]" />
+            <DynamicPill size="compact" />
             Registrando {busyCode}…
           </div>
         ) : null}
@@ -436,7 +437,7 @@ export const VehicleOsStockCheckoutSection: React.FC<VehicleOsStockCheckoutSecti
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-6 text-[13px] text-zinc-500">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <DynamicPill size="compact" />
             Carregando…
           </div>
         ) : displayRows.length === 0 ? (

@@ -1,24 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowDownToLine,
-  ArrowLeft,
-  ArrowUpFromLine,
-  Camera,
-  CheckSquare,
-  ChevronDown,
-  ChevronRight,
-  Hash,
-  History,
-  Loader2,
-  MapPin,
-  Pencil,
-  Printer,
-  Scissors,
-  Square,
-  Tag,
-  Trash2,
-  ZoomIn,
-} from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, Camera, CheckSquare, ChevronDown, ChevronRight, Hash, History, MapPin, Pencil, Printer, Scissors, Square, Tag, Trash2, ZoomIn } from 'lucide-react';
 import {
   ABS_MODULE_PHOTOS_MAX,
   createWorkshopAbsModuleMovement,
@@ -59,6 +40,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 const labelCls =
   'text-[11px] font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400';
 const valueCls = 'text-[14px] text-zinc-900 dark:text-zinc-100';
@@ -154,7 +136,7 @@ function PhotoGrid({
             className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-0 border-dashed bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/40 dark:text-emerald-200"
           >
             {busy ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <DynamicPill />
             ) : (
               <Camera className="h-5 w-5" />
             )}
@@ -376,7 +358,7 @@ function SiblingUnitCard({
 
           {loading ? (
             <div className="flex justify-center py-6">
-              <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+              <DynamicPill />
             </div>
           ) : (
             <>
@@ -429,7 +411,7 @@ function SiblingUnitCard({
                     className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                   >
                     {busy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <DynamicPill size="compact" />
                     ) : (
                       <Pencil className="h-4 w-4" />
                     )}
@@ -711,7 +693,7 @@ export function WorkshopAbsModuleDetailView({
             aria-label="Carregando ficha do módulo"
           >
             <div className="flex justify-center py-8">
-              <Loader2 className="h-9 w-9 animate-spin text-emerald-600" />
+              <DynamicPill size="lg" />
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
               <div className="space-y-3">
@@ -1070,7 +1052,7 @@ export function WorkshopAbsModuleDetailView({
                   className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-[13px] font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:bg-red-950/40 dark:text-red-300"
                 >
                   {deleting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <DynamicPill size="compact" />
                   ) : (
                     <Trash2 className="h-4 w-4" />
                   )}
@@ -1159,7 +1141,7 @@ export function WorkshopAbsModuleDetailView({
                         }
                         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-[14px] font-semibold text-white disabled:opacity-50"
                       >
-                        {actionBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                        {actionBusy ? <DynamicPill size="compact" /> : null}
                         Confirmar saída
                       </button>
                     </>
@@ -1194,7 +1176,7 @@ export function WorkshopAbsModuleDetailView({
                       }
                       className="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-[13px] font-semibold text-white disabled:opacity-50"
                     >
-                      {actionBusy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : 'Confirmar'}
+                      {actionBusy ? <DynamicPill size="compact" /> : 'Confirmar'}
                     </button>
                     <button
                       type="button"
@@ -1244,7 +1226,7 @@ export function WorkshopAbsModuleDetailView({
                       className="flex-1 rounded-xl bg-sky-600 px-3 py-2.5 text-[13px] font-semibold text-white disabled:opacity-50"
                     >
                       {actionBusy ? (
-                        <Loader2 className="mx-auto h-4 w-4 animate-spin" />
+                        <DynamicPill size="compact" />
                       ) : (
                         'Salvar'
                       )}

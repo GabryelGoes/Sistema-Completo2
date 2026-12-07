@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, FileText, Image as ImageIcon, Loader2, Save, Trash2, X, ZoomIn } from 'lucide-react';
+import { ExternalLink, FileText, Image as ImageIcon, Save, Trash2, X, ZoomIn } from 'lucide-react';
 import { Lightbox } from './Lightbox';
 import { PdfViewerModal } from './PdfViewerModal';
 import { ModalPortal } from './ui/ModalPortal';
@@ -39,6 +39,7 @@ import {
 } from '../utils/vehicleOrderPicker';
 import type { ServiceOrderListItem } from '../services/apiService';
 
+import { DynamicPill } from './ui/DynamicPill';
 const inputClass =
   'w-full rounded-xl border border-zinc-200/90 bg-white px-3 py-2.5 text-[14px] text-zinc-900 outline-none focus:ring-2 focus:ring-rose-500/30 dark:border-white/[0.12] dark:bg-zinc-950 dark:text-white';
 const labelClass = 'mb-1 block text-[12px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400';
@@ -370,7 +371,7 @@ export const QualityIncidentEditorModal: React.FC<Props> = ({
           <div className="min-h-0 flex-1 overflow-y-auto space-y-5 p-5">
             {loading ? (
               <div className="flex flex-col items-center gap-3 py-16 text-zinc-500">
-                <Loader2 className="h-8 w-8 animate-spin text-rose-500" />
+                <DynamicPill size="lg" />
                 <p>Carregando ocorrência…</p>
               </div>
             ) : (
@@ -768,7 +769,7 @@ export const QualityIncidentEditorModal: React.FC<Props> = ({
                 disabled={saving || loading}
                 className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-[13px] font-semibold text-white disabled:opacity-50"
               >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {saving ? <DynamicPill size="compact" /> : <Save className="h-4 w-4" />}
                 Salvar
               </button>
             </div>

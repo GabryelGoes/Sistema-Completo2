@@ -763,6 +763,90 @@ html.dark .skeleton-shimmer::after,
   }
 }
 
+/* Dynamic Pill — indicador universal de carregamento (accent do sistema). */
+@keyframes dynamic-pill-run {
+  0% {
+    left: 0;
+    width: 30%;
+    transform: translateX(0);
+  }
+  25% {
+    width: 52%;
+  }
+  50% {
+    left: 100%;
+    width: 30%;
+    transform: translateX(-100%);
+  }
+  75% {
+    width: 52%;
+  }
+  100% {
+    left: 0;
+    width: 30%;
+    transform: translateX(0);
+  }
+}
+
+.dynamic-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.dynamic-pill__track {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: rgb(0 0 0 / 0.1);
+}
+
+html.dark .dynamic-pill__track,
+.dark .dynamic-pill__track {
+  background-color: rgb(255 255 255 / 0.14);
+}
+
+.dynamic-pill__bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 30%;
+  border-radius: inherit;
+  background-color: rgb(var(--app-accent-rgb) / 1);
+  will-change: left, width, transform;
+  animation: dynamic-pill-run 1.7s ease-in-out infinite;
+}
+
+.dynamic-pill--compact .dynamic-pill__track {
+  width: 36px;
+  height: 4px;
+}
+
+.dynamic-pill--default .dynamic-pill__track {
+  width: 90px;
+  height: 6px;
+}
+
+.dynamic-pill--lg .dynamic-pill__track {
+  width: 120px;
+  height: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dynamic-pill__bar {
+    animation: none !important;
+    left: 35%;
+    width: 30%;
+    transform: none;
+    opacity: 0.85;
+  }
+}
+
 /* Impressão / «Salvar como PDF» a partir do Centro de relatórios */
 @media print {
   @page {

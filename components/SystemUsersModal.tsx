@@ -1,19 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  X,
-  Plus,
-  Pencil,
-  Trash2,
-  Loader2,
-  LayoutGrid,
-  Car,
-  User,
-  ShieldCheck,
-  Lock,
-  ChevronDown,
-  ChevronLeft,
-  UsersRound,
-} from 'lucide-react';
+import { X, Plus, Pencil, Trash2, LayoutGrid, Car, User, ShieldCheck, Lock, ChevronDown, ChevronLeft, UsersRound } from 'lucide-react';
 import {
   iosModalShell,
   iosModalClose,
@@ -45,6 +31,7 @@ import { useRegisterModalOpen } from './ui/ModalLayerContext';
 import { LOGIN_PASSWORD_MIN_LENGTH } from '../utils/loginPasswordPolicy';
 import { ajustesPcChildClass } from './ajustes/AjustesPcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 /** Switch reutilizável para permissões */
 function PermSwitch({
   checked,
@@ -506,7 +493,7 @@ export const SystemUsersModal: React.FC<SystemUsersModalProps> = ({ isOpen, onCl
                     disabled={loading || !adminPassword.trim()}
                     className={`${iosAccentPrimaryButton} flex w-full items-center justify-center gap-2 py-3.5`}
                   >
-                    {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                    {loading ? <DynamicPill /> : null}
                     {loading ? 'Verificando…' : 'Continuar'}
                   </button>
                 </div>
@@ -695,7 +682,7 @@ export const SystemUsersModal: React.FC<SystemUsersModalProps> = ({ isOpen, onCl
                   disabled={saving}
                   className={`${iosAccentPrimaryButton} flex flex-[2] items-center justify-center gap-2 py-3.5 sm:flex-1`}
                 >
-                  {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                  {saving ? <DynamicPill /> : null}
                   Salvar
                 </button>
               </div>
@@ -839,7 +826,7 @@ export const SystemUsersModal: React.FC<SystemUsersModalProps> = ({ isOpen, onCl
                             className="flex h-10 w-10 items-center justify-center rounded-xl text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
                             title="Excluir"
                           >
-                            {deletingId === u.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                            {deletingId === u.id ? <DynamicPill size="compact" /> : <Trash2 className="h-4 w-4" />}
                           </button>
                         </div>
                       </div>

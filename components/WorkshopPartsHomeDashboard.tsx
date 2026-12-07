@@ -1,23 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import {
-  BarChart3,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  Command,
-  History,
-  Loader2,
-  Package,
-  Pencil,
-  Plus,
-  QrCode,
-  Scale,
-  ScanLine,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { BarChart3, Check, ChevronDown, ChevronRight, Clock, Command, History, Package, Pencil, Plus, QrCode, Scale, ScanLine, Search, Trash2, X } from 'lucide-react';
 import type { WorkshopPart, WorkshopPartPendingReservation } from '../services/apiService';
 import {
   formatWorkshopPartQty,
@@ -30,6 +12,7 @@ import { storageSiteLabel } from '../utils/workshopPartFields';
 import { PartPhotoImg } from './ui/PartPhotoImg';
 import { WorkshopPartStockBadge } from './ui/WorkshopPartStockBadge';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type WorkshopPartsHomeDashboardProps = {
   /** Layout desktop/PC (E0/E1). Tablet/mobile mantém o markup legado. */
   pcLayout?: boolean;
@@ -545,7 +528,7 @@ export function WorkshopPartsHomeDashboard({
 
       {loading ? (
         <div className="flex items-center justify-center py-16 text-zinc-500 dark:text-zinc-400">
-          <Loader2 className="h-8 w-8 animate-spin" />
+          <DynamicPill size="lg" />
         </div>
       ) : parts.length === 0 ? (
         <div className="px-4 py-12 text-center">

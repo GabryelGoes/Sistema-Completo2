@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, RotateCw, Loader2, Check } from 'lucide-react';
+import { X, RotateCw, Check } from 'lucide-react';
 import { useBrowserBackLayer } from './ui/BackNavigationContext';
 import { useRegisterModalOpen } from './ui/ModalLayerContext';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
 import { PROFILE_PHOTO_EDITOR_Z } from './ui/iosModalStyles';
 import { desktopShellPortaledChildOverlayClass } from '../utils/desktopShellOverlay';
 
+import { DynamicPill } from './ui/DynamicPill';
 const PREVIEW_SIZE = 240;
 const EXPORT_SIZE = 400;
 const MIN_SCALE = 0.3;
@@ -444,7 +445,7 @@ export const TechnicianPhotoEditorModal: React.FC<TechnicianPhotoEditorModalProp
               disabled={saving || !imageLoaded}
               className="flex-1 py-3 rounded-xl bg-violet-500 hover:bg-violet-600 disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2"
             >
-              {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+              {saving ? <DynamicPill /> : <Check className="w-5 h-5" />}
               {saving ? 'Aplicando...' : 'Aplicar'}
             </button>
           </div>

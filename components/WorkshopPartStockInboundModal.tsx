@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  Building2,
-  Check,
-  Loader2,
-  Minus,
-  PackagePlus,
-  Plus,
-  Search,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Building2, Check, Minus, PackagePlus, Plus, Search, X } from 'lucide-react';
 import {
   getWorkshopSuppliers,
   receiveWorkshopPartStock,
@@ -30,6 +20,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type WorkshopPartStockInboundModalProps = {
   isOpen: boolean;
   part: WorkshopPart;
@@ -691,7 +682,7 @@ export function WorkshopPartStockInboundModal({
               onClick={() => void handleReceive()}
               className="inline-flex min-w-[12rem] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}
+              {saving ? <DynamicPill size="compact" /> : <PackagePlus className="h-4 w-4" />}
               {saving ? 'Registrando…' : 'Confirmar recebimento'}
             </button>
           </div>

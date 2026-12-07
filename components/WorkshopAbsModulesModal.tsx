@@ -1,30 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  ArrowDownToLine,
-  ArrowLeft,
-  ArrowUpFromLine,
-  ChevronDown,
-  ChevronRight,
-  Camera,
-  Hash,
-  HelpCircle,
-  History,
-  Images,
-  Loader2,
-  MapPin,
-  Maximize2,
-  Package,
-  Pencil,
-  Plus,
-  Printer,
-  QrCode,
-  Save,
-  Scissors,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, ChevronDown, ChevronRight, Camera, Hash, HelpCircle, History, Images, MapPin, Maximize2, Package, Pencil, Plus, Printer, QrCode, Save, Scissors, Search, Trash2, X } from 'lucide-react';
 import {
   ABS_MODULE_PHOTOS_MAX,
   createWorkshopAbsModule,
@@ -109,6 +85,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type WorkshopAbsModulesModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -2077,7 +2054,7 @@ export function WorkshopAbsModulesModal({
 
                 {loading ? (
                   <div className="flex justify-center py-10 text-zinc-500">
-                    <Loader2 className="h-6 w-6 animate-spin" />
+                    <DynamicPill />
                   </div>
                 ) : models.length === 0 ? (
                   <div className="rounded-3xl border border-dashed border-zinc-300 px-4 py-10 text-center text-sm text-zinc-500 dark:border-white/15">
@@ -2780,7 +2757,7 @@ export function WorkshopAbsModulesModal({
                             />
                             {photoBusy ? (
                               <span className="absolute inset-0 flex items-center justify-center bg-black/40">
-                                <Loader2 className="h-6 w-6 animate-spin text-white" />
+                                <DynamicPill />
                               </span>
                             ) : null}
                           </div>
@@ -2877,7 +2854,7 @@ export function WorkshopAbsModulesModal({
                   className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3.5 text-[15px] font-semibold text-white disabled:opacity-50"
                 >
                   {saving ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <DynamicPill />
                   ) : editingModule ? (
                     <Save className="h-5 w-5" />
                   ) : (
@@ -3110,7 +3087,7 @@ export function WorkshopAbsModulesModal({
                             className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-600 px-4 py-3.5 text-[15px] font-semibold uppercase tracking-wide text-white disabled:opacity-50"
                           >
                             {actionBusy ? (
-                              <Loader2 className="h-5 w-5 animate-spin" />
+                              <DynamicPill />
                             ) : (
                               <Scissors className="h-5 w-5" />
                             )}
@@ -3132,7 +3109,7 @@ export function WorkshopAbsModulesModal({
               >
                 <div className="relative min-h-[7.25rem] bg-gradient-to-br from-zinc-200 via-zinc-100 to-emerald-50 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/50 sm:min-h-[7.75rem]">
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <Loader2 className="h-8 w-8 animate-spin text-emerald-600/80" />
+                    <DynamicPill size="lg" />
                   </div>
                 </div>
                 <div className="space-y-2 px-2.5 py-3 sm:px-3.5">
@@ -3441,7 +3418,7 @@ export function WorkshopAbsModulesModal({
                             className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/40"
                           >
                             {actionBusy ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <DynamicPill size="compact" />
                             ) : (
                               <Trash2 className="h-3.5 w-3.5" />
                             )}
@@ -3614,7 +3591,7 @@ export function WorkshopAbsModulesModal({
                           }
                           className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 py-3.5 font-semibold text-white disabled:opacity-50"
                         >
-                          {actionBusy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                          {actionBusy ? <DynamicPill /> : null}
                           Confirmar saída
                         </button>
                       </>
@@ -3648,7 +3625,7 @@ export function WorkshopAbsModulesModal({
                       }
                       className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3.5 font-semibold text-white disabled:opacity-50"
                     >
-                      {actionBusy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                      {actionBusy ? <DynamicPill /> : null}
                       Confirmar entrada
                     </button>
                   </div>
@@ -3689,7 +3666,7 @@ export function WorkshopAbsModulesModal({
                         }
                         className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-sky-600 px-4 py-3.5 font-semibold text-white disabled:opacity-50"
                       >
-                        {actionBusy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                        {actionBusy ? <DynamicPill /> : null}
                         Salvar
                       </button>
                       <button
@@ -3714,7 +3691,7 @@ export function WorkshopAbsModulesModal({
                     </p>
                     {loadingHistory ? (
                       <div className="flex justify-center py-6">
-                        <Loader2 className="h-5 w-5 animate-spin text-zinc-400" />
+                        <DynamicPill />
                       </div>
                     ) : history.length === 0 ? (
                       <p className="text-sm text-zinc-500">Sem movimentações.</p>

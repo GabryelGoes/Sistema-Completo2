@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FileText, Download, X, Loader2, ExternalLink, AlertCircle } from 'lucide-react';
+import { FileText, Download, X, ExternalLink, AlertCircle } from 'lucide-react';
 import { ModalPortal } from './ui/ModalPortal';
 import { mediaOverlayIconBtn } from './ui/iosModalStyles';
 import { patioOsSecModalPcClass, usePatioOsPcLayout } from './patio/PatioOsPcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 function fileNameFromSrc(src: string, fallback = 'Documento PDF'): string {
   try {
     const clean = decodeURIComponent(src.split('?')[0].split('#')[0]);
@@ -157,7 +158,7 @@ export function PdfViewerModal({
         <div className="relative min-h-0 flex-1 bg-zinc-900">
           {loading ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/70">
-              <Loader2 className="h-8 w-8 animate-spin text-white/80" aria-hidden />
+              <DynamicPill size="lg" />
               <p className="text-[13px] font-medium">Carregando documento…</p>
             </div>
           ) : null}

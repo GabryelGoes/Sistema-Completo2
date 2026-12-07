@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Loader2, Power, Sparkles } from 'lucide-react';
+import { ArrowLeft, Power, Sparkles } from 'lucide-react';
 import {
   fetchRdaProactiveDashboard,
   getRdaStatus,
@@ -11,6 +11,7 @@ import {
 import { AjustesPcOpsEyebrow } from '../ajustes/AjustesPcOpsEyebrow';
 import { RdaSettingsChildShell } from './RdaSettingsChildShell';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type Props = {
   isOpen: boolean;
   onClose: () => void;
@@ -178,7 +179,7 @@ export const RdaMasterControlPanel: React.FC<Props> = ({
                 }`}
               >
                 {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-500" />
+                  <DynamicPill size="compact" />
                 ) : (
                   <Power
                     className={`h-3.5 w-3.5 ${enabled ? 'text-emerald-700' : 'text-zinc-500'}`}

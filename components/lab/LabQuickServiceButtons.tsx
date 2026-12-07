@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Loader2, X } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import type { LabQuickService } from '../../utils/labQuickServices';
 import { ModalPortal } from '../ui/ModalPortal';
 import { iosModalClose, iosModalShell } from '../ui/iosModalStyles';
 
+import { DynamicPill } from '../ui/DynamicPill';
 /** Ícone de envio rápido do pátio, tingido de violeta para o laboratório. */
 function LabQuickServiceIcon({ sizeClass = 'h-10 w-10' }: { sizeClass?: string }) {
   return (
@@ -138,7 +139,7 @@ export const LabQuickServiceButtons: React.FC<LabQuickServiceButtonsProps> = ({
                             {preset.label}
                           </span>
                           {isLoading ? (
-                            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-zinc-400" />
+                            <DynamicPill className="shrink-0" />
                           ) : (
                             <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden />
                           )}

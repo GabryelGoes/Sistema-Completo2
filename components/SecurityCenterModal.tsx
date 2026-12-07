@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Shield, X } from "lucide-react";
+import { Shield, X } from 'lucide-react';
 import {
   iosModalClose,
   iosModalInsetCard,
@@ -49,6 +49,7 @@ import {
   securityAlertStatusLabel,
 } from "../utils/securityAlertView";
 
+import { DynamicPill } from './ui/DynamicPill';
 type Area = "overview" | "history" | "sessions" | "audit" | "alerts";
 
 const AREAS: { id: Area; label: string }[] = [
@@ -403,7 +404,7 @@ export function SecurityCenterModal({ isOpen, onClose }: { isOpen: boolean; onCl
                     </p>
                   ) : alertsLoading && alerts.length === 0 ? (
                     <p className="flex items-center gap-2 py-8 text-[13px] text-zinc-500">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Carregando alertas…
+                      <DynamicPill size="compact" /> Carregando alertas…
                     </p>
                   ) : visibleAlerts.length === 0 ? (
                     <p className={`${iosModalInsetCard} px-4 py-8 text-center text-[13px] text-zinc-500`}>
@@ -560,7 +561,7 @@ export function SecurityCenterModal({ isOpen, onClose }: { isOpen: boolean; onCl
                   {area === "overview" ? (
                     summaryLoading && !summary ? (
                       <p className="flex items-center gap-2 py-8 text-[13px] text-zinc-500">
-                        <Loader2 className="h-4 w-4 animate-spin" /> Carregando resumo…
+                        <DynamicPill size="compact" /> Carregando resumo…
                       </p>
                     ) : summaryError ? (
                       <p className="rounded-xl bg-red-50 px-3 py-3 text-[13px] text-red-700 dark:bg-red-950/40 dark:text-red-300">
@@ -614,7 +615,7 @@ export function SecurityCenterModal({ isOpen, onClose }: { isOpen: boolean; onCl
                     </p>
                   ) : eventsLoading && events.length === 0 ? (
                     <p className="flex items-center gap-2 py-8 text-[13px] text-zinc-500">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Carregando eventos…
+                      <DynamicPill size="compact" /> Carregando eventos…
                     </p>
                   ) : visibleEvents.length === 0 ? (
                     <p className={`${iosModalInsetCard} px-4 py-8 text-center text-[13px] text-zinc-500`}>

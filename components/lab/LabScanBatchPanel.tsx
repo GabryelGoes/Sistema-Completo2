@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Loader2, MapPin, Package, X } from 'lucide-react';
+import { AlertTriangle, MapPin, Package, X } from 'lucide-react';
 import type { LabScanMode } from '../../utils/labScanMode';
 import {
   getLabProductKindPhotoUrl,
@@ -15,6 +15,7 @@ import {
   useModalExitPresence,
 } from '../../hooks/useModalExitAnimation';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type LabScanBatchItem = {
   id: string;
   osNumber?: number | null;
@@ -435,7 +436,7 @@ export function LabScanBatchPanel({
                 disabled={confirming || okCount === 0}
                 className={`inline-flex flex-[1.35] items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition active:scale-[0.99] disabled:opacity-40 ${accent}`}
               >
-                {confirming ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                {confirming ? <DynamicPill /> : null}
                 Confirmar
               </button>
             </div>

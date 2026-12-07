@@ -1,16 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import {
-  CheckCircle2,
-  ChevronDown,
-  Clock3,
-  Cog,
-  Loader2,
-  Package,
-  Wrench,
-} from 'lucide-react';
+import { CheckCircle2, ChevronDown, Clock3, Cog, Package, Wrench } from 'lucide-react';
 import type { VehicleMaintenanceHistory } from '../../services/apiService';
 import { uiOsModalCardSectionTitle, uiOsModalSectionAppIcon } from '../ui/appTypography';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type PatioOsModalHistoricoTabProps = {
   history: VehicleMaintenanceHistory | null;
   loading: boolean;
@@ -121,7 +114,7 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
           role="status"
           aria-live="polite"
         >
-          <Loader2 className="h-5 w-5 animate-spin text-[#007AFF]" aria-hidden />
+          <DynamicPill />
           Carregando histórico do veículo…
         </div>
       ) : error && !history ? (

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Plus, Trash2, Loader2, Package, Info, Camera, Image as ImageIcon } from 'lucide-react';
+import { X, Plus, Trash2, Package, Info, Camera, Image as ImageIcon } from 'lucide-react';
 import {
   iosModalShell,
   iosModalClose,
@@ -28,6 +28,7 @@ import {
 import { storageThumbnailUrl } from '../utils/storageThumbnailUrl';
 import { formatApiFailureMessage } from '../utils/apiHttpError';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface LabProductTypesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -212,7 +213,7 @@ export const LabProductTypesModal: React.FC<LabProductTypesModalProps> = ({ isOp
 
               {loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500 dark:text-zinc-400">
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <DynamicPill />
                   Carregando tipos…
                 </div>
               ) : (
@@ -244,7 +245,7 @@ export const LabProductTypesModal: React.FC<LabProductTypesModalProps> = ({ isOp
                             )}
                             <span className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition group-hover:opacity-100">
                               {uploading ? (
-                                <Loader2 className="h-4 w-4 animate-spin text-white" />
+                                <DynamicPill size="compact" />
                               ) : (
                                 <Camera className="h-4 w-4 text-white" strokeWidth={2.2} />
                               )}
@@ -334,7 +335,7 @@ export const LabProductTypesModal: React.FC<LabProductTypesModalProps> = ({ isOp
                   disabled={saving || loading}
                   className={`${iosPrimaryButton} inline-flex items-center gap-2`}
                 >
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {saving ? <DynamicPill size="compact" /> : null}
                   {saving ? 'Salvando…' : 'Salvar tipos'}
                 </button>
               </div>

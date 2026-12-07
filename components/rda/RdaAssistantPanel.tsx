@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Mic, Send, Sparkles, X, Loader2, RefreshCw } from 'lucide-react';
+import { Mic, Send, Sparkles, X, RefreshCw } from 'lucide-react';
 import {
   getRdaStatus,
   postRdaChat,
@@ -13,6 +13,7 @@ import { ModalPortal } from '../ui/ModalPortal';
 import { resolveIosModalOverlayClass } from '../ui/iosModalStyles';
 import { useDesktopShellLayout } from '../ui/DesktopShellContext';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type ChatLine = { role: 'user' | 'assistant'; content: string };
 
 type Props = {
@@ -368,7 +369,7 @@ export const RdaAssistantPanel: React.FC<Props> = ({
                     ))}
                     {busy ? (
                       <p className="flex items-center gap-2 text-[12px] text-zinc-500">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Pensando…
+                        <DynamicPill size="compact" /> Pensando…
                       </p>
                     ) : null}
                     {error ? <p className="text-[12px] text-red-600">{error}</p> : null}
@@ -453,7 +454,7 @@ export const RdaAssistantPanel: React.FC<Props> = ({
                   onClick={() => void send({})}
                   className="rounded-xl bg-zinc-900 p-2.5 text-white disabled:opacity-40 dark:bg-amber-500 dark:text-zinc-900"
                 >
-                  {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+                  {busy ? <DynamicPill /> : <Send className="h-5 w-5" />}
                 </button>
               </div>
             </div>

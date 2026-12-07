@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
-import { Car, User, Smartphone, Mail, FileText, ArrowRight, MapPin, Hash, ShieldCheck, Map, Building2, X, Check, MessageSquare, Paperclip, Download, ZoomIn, Eye, ExternalLink, Eraser, Camera, Image as ImageIcon, Calendar, Package, History, Search, RefreshCw, ArchiveRestore, Copy, Sparkles, Loader2, ChevronDown } from 'lucide-react';
+import { Car, User, Smartphone, Mail, FileText, ArrowRight, MapPin, Hash, ShieldCheck, Map, Building2, X, Check, MessageSquare, Paperclip, Download, ZoomIn, Eye, ExternalLink, Eraser, Camera, Image as ImageIcon, Calendar, Package, History, Search, ArchiveRestore, Copy, Sparkles, ChevronDown } from 'lucide-react';
 import {
   iosModalShell,
   iosModalClose,
@@ -98,6 +98,7 @@ import {
   type ServiceOrderStatus,
 } from '../../constants/serviceOrderStages';
 
+import { DynamicPill } from '../ui/DynamicPill';
 const ARCHIVED_PHOTOS_BATCH = 8;
 
 /** Máximo de fotos opcionais na criação da ficha (recepção). */
@@ -2140,7 +2141,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                           className={receptionInlineActionBtn}
                         >
                           {plateLookupLoading ? (
-                            <Loader2 className="h-4 w-4 animate-spin text-[#007AFF] dark:text-[#7ab8ff]" aria-hidden />
+                            <DynamicPill size="compact" />
                           ) : (
                             <Search className="h-4 w-4 text-[#007AFF] dark:text-[#7ab8ff]" aria-hidden />
                           )}
@@ -2867,7 +2868,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                             <div className="mt-3 space-y-2 rounded-[1.25rem] border border-zinc-200/80 bg-zinc-50/95 p-3 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.09),0_2px_8px_-4px_rgba(0,0,0,0.05)] dark:border-white/10 dark:bg-black/30 dark:shadow-none">
                               {historyBudgetsLoadingId === o.id ? (
                                 <div className="flex items-center gap-2 text-sm text-zinc-500">
-                                  <RefreshCw className="h-4 w-4 animate-spin" />
+                                  <DynamicPill size="compact" />
                                   Carregando orçamentos...
                                 </div>
                               ) : historyBudgetErrorByOrder[o.id] ? (
@@ -2955,7 +2956,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                   className="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white px-4 sm:px-6 py-2.5 rounded-full font-bold shadow-lg flex items-center gap-2 text-sm transition-all"
                 >
                   {unarchivingId ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <DynamicPill size="compact" />
                   ) : (
                     <ArchiveRestore className="w-4 h-4" />
                   )}
@@ -2985,7 +2986,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
               <div className="flex-1 overflow-y-auto custom-scrollbar min-h-0">
                 {archivedDetailLoading && !archivedDetailData ? (
                   <div className="flex flex-col items-center justify-center py-24 gap-3 text-zinc-500">
-                    <RefreshCw className="w-10 h-10 animate-spin text-[#007AFF] dark:text-[#7ab8ff]" />
+                    <DynamicPill size="lg" />
                     <p>Carregando dados da OS...</p>
                   </div>
                 ) : archivedDetailData ? (

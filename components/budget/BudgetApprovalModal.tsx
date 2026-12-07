@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, CheckCircle2, Package, RefreshCw, Sparkles, Wrench, X } from 'lucide-react';
+import { Check, CheckCircle2, Package, Sparkles, Wrench, X } from 'lucide-react';
 import { ModalPortal } from '../ui/ModalPortal';
 import { BudgetPartStockBadge } from '../ui/BudgetPartStockBadge';
 import { BudgetServiceOutsourcedBadge } from '../ui/BudgetServiceOutsourcedBadge';
@@ -12,6 +12,7 @@ import {
 } from '../../services/apiService';
 import { patioOsSecModalPcClass, usePatioOsPcLayout } from '../patio/PatioOsPcLayoutContext';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type BudgetApprovalModalBudget = {
   id: string;
   cardName: string;
@@ -418,7 +419,7 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
               disabled={saving || (requireAtLeastOneApproved && !hasAtLeastOneApproved)}
               className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-sky-600/35 bg-sky-600 py-3 text-[15px] font-semibold text-white shadow-md transition-[transform,background-color,opacity] hover:bg-sky-700 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 dark:border-sky-400/40 dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-zinc-950"
             >
-              {saving ? <RefreshCw className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />}
+              {saving ? <DynamicPill /> : <Check className="h-5 w-5" />}
               {saving
                 ? 'Salvando…'
                 : requireAtLeastOneApproved

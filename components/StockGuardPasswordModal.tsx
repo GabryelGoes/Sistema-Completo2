@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Loader2, X } from 'lucide-react';
+import { KeyRound, X } from 'lucide-react';
 import { ModalPortal } from './ui/ModalPortal';
 import { resolveIosModalOverlayClass, NESTED_STOCK_OVERLAY_Z } from './ui/iosModalStyles';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
 import { useBrowserBackLayer } from './ui/BackNavigationContext';
 import { patioOsSecModalPcClass, usePatioOsPcLayout } from './patio/PatioOsPcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type StockGuardPasswordModalProps = {
   open: boolean;
   title?: string;
@@ -133,7 +134,7 @@ export function StockGuardPasswordModal({
                 disabled={busy || !password.trim()}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
               >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {busy ? <DynamicPill size="compact" /> : null}
                 {confirmLabel}
               </button>
             </div>

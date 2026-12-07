@@ -1,17 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  Car,
-  Check,
-  Clock3,
-  Loader2,
-  Minus,
-  Plus,
-  Send,
-  Trash2,
-  User,
-  X,
-} from 'lucide-react';
+import { Car, Check, Clock3, Minus, Plus, Send, Trash2, User, X } from 'lucide-react';
 import type { WorkshopPart, WorkshopService } from '../../services/apiService';
 import {
   buildWorkshopPartNameIndex,
@@ -50,6 +39,7 @@ import type {
   PatioBudgetServiceDraft,
 } from './PatioBudgetEditForm';
 
+import { DynamicPill } from '../ui/DynamicPill';
 function serializeBudgetDraft(
   diagnosis: string,
   services: PatioBudgetServiceDraft[],
@@ -1160,7 +1150,7 @@ export function PatioBudgetRequestTouchForm({
                 }`}
               >
                 {sending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
+                  <DynamicPill size="compact" />
                 ) : (
                   <Send className="h-4 w-4" strokeWidth={2.2} />
                 )}
@@ -1775,7 +1765,7 @@ export function PatioBudgetRequestTouchForm({
                   className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] text-[15px] font-semibold text-white shadow-sm shadow-blue-500/25 transition-[filter,transform] hover:brightness-105 active:scale-[0.99] disabled:opacity-55"
                 >
                   {sending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
+                    <DynamicPill size="compact" />
                   ) : null}
                   Salvar e fechar
                 </button>

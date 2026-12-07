@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, Trash2, User, Wrench, X } from 'lucide-react';
+import { Plus, Trash2, User, Wrench, X } from 'lucide-react';
 import { ModalPortal } from '../ui/ModalPortal';
 import { useBrowserBackLayer } from '../ui/BackNavigationContext';
 import { IosAccentIconSquircle } from '../ui/IosAccentIconSquircle';
@@ -24,6 +24,7 @@ import { validateServiceTechnicianLines, mergeServiceTechnicianDraftLines } from
 import { capitalizeFirst } from '../../utils/personNameFormat';
 import { patioOsSecModalPcClass, usePatioOsPcLayout } from './PatioOsPcLayoutContext';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type ServiceTechnicianClosingModalProps = {
   open: boolean;
   serviceOrderId: string;
@@ -414,7 +415,7 @@ export const ServiceTechnicianClosingModal: React.FC<ServiceTechnicianClosingMod
 
             {loading ? (
               <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-[#007AFF]" />
+                <DynamicPill size="lg" />
               </div>
             ) : (
               <div className="space-y-3">
@@ -488,7 +489,7 @@ export const ServiceTechnicianClosingModal: React.FC<ServiceTechnicianClosingMod
                 disabled={saving || loading}
                 className={`${iosPrimaryButton} inline-flex min-h-[46px] items-center justify-center gap-2 px-5`}
               >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {saving ? <DynamicPill size="compact" /> : null}
                 Salvar e finalizar
               </button>
             </div>

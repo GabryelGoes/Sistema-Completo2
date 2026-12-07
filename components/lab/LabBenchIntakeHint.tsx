@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, LayoutGrid, Loader2 } from 'lucide-react';
+import { ChevronDown, LayoutGrid } from 'lucide-react';
 import {
   ALL_BENCH_SLOTS,
   LAB_BENCH_SLOT_COUNT,
@@ -11,6 +11,7 @@ import { getServiceOrders } from '../../services/apiService';
 import { getStageConfig } from '../../constants/serviceOrderStages';
 import type { ServiceOrderStatus } from '../../constants/serviceOrderStages';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type LabBenchIntakeHintProps = {
   refreshKey?: number;
   intakeStatus?: ServiceOrderStatus;
@@ -132,7 +133,7 @@ export function LabBenchIntakeHint({
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {loading ? (
               <span className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px] text-zinc-600 dark:text-zinc-300">
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <DynamicPill size="compact" />
                 Consultando bancada…
               </span>
             ) : !onBench ? (

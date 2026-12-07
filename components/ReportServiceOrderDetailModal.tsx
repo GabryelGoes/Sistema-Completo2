@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
-import { Eye, FileText, Paperclip, RefreshCw, Wallet, X } from 'lucide-react';
+import { Eye, FileText, Paperclip, Wallet, X } from 'lucide-react';
 import { ModalPortal } from './ui/ModalPortal';
 import { StorageThumbImg } from './ui/StorageThumbImg';
 import { markdownComponentsApp } from './ui/markdownUi';
@@ -21,6 +21,7 @@ import {
 import { getStageConfig, getStageStyle, CANCELLED_STATUS } from '../constants/serviceOrderStages';
 import { formatPlateDisplay } from '../utils/workshopReports';
 
+import { DynamicPill } from './ui/DynamicPill';
 const PHOTOS_BATCH = 12;
 
 function attachmentMimeType(name: string): string {
@@ -188,7 +189,7 @@ export const ReportServiceOrderDetailModal: React.FC<ReportServiceOrderDetailMod
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 py-5 custom-scrollbar">
               {loading && !detail ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-16 text-zinc-500">
-                  <RefreshCw className="h-9 w-9 animate-spin text-sky-500" />
+                  <DynamicPill size="lg" />
                   <p className="text-[14px] font-medium">Carregando queixa, anexos e orçamentos⬦</p>
                 </div>
               ) : error ? (

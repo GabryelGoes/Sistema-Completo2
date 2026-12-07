@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2, PackageMinus, Search, ShoppingBag, Trash2, X } from 'lucide-react';
+import { ArrowLeft, PackageMinus, Search, ShoppingBag, Trash2, X } from 'lucide-react';
 import {
   cancelWorkshopPartStockMovement,
   createWorkshopPartStockMovement,
@@ -33,6 +33,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type WorkshopPartStockOutboundModalProps = {
   isOpen: boolean;
   mode: WorkshopPartStockMovementType;
@@ -425,7 +426,7 @@ export function WorkshopPartStockOutboundModal({
         isSale ? 'bg-violet-600 hover:bg-violet-500' : 'bg-sky-600 hover:bg-sky-500'
       }`}
     >
-      {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+      {saving ? <DynamicPill size="compact" /> : null}
       {isSale ? 'Confirmar venda' : 'Confirmar consumo'}
     </button>
   );
@@ -511,7 +512,7 @@ export function WorkshopPartStockOutboundModal({
                   />
                   {lookingUp ? (
                     <p className="flex items-center gap-2 text-[13px] text-zinc-500">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Buscando…
+                      <DynamicPill size="compact" /> Buscando…
                     </p>
                   ) : null}
                   {lookupError ? (
@@ -920,7 +921,7 @@ export function WorkshopPartStockOutboundModal({
                 >
                   Últimas {isSale ? 'vendas' : 'consumos'}
                 </h3>
-                {loadingHistory ? <Loader2 className="h-4 w-4 animate-spin text-zinc-400" /> : null}
+                {loadingHistory ? <DynamicPill size="compact" /> : null}
               </div>
               {history.length === 0 ? (
                 <p className="text-[13px] text-zinc-500">Nenhum registro ainda.</p>

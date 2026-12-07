@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Car, Check, CheckCircle2, ChevronDown, Clock, Package, RefreshCw, User } from 'lucide-react';
+import { Car, Check, CheckCircle2, ChevronDown, Clock, Package, User } from 'lucide-react';
 import type { TrelloCard } from '../../types';
 import { parsePatioCardTitle } from '../../utils/patioCardTitle';
 import { isLabModuleFromPatio } from '../../utils/externalRepair';
@@ -21,6 +21,7 @@ import { VehicleBrandLogo } from '../ui/VehicleBrandLogo';
 import { MechanicIcon } from '../ui/MechanicIcon';
 import { technicianAccentTextClass } from '../patio/ArchivedHistoryListaBoard';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type LabListaUiLocation = 'oficina' | 'laboratorio';
 
 export type LabListaStageConfig = {
@@ -694,7 +695,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
       aria-label="Entregue — arquivar OS"
     >
       {archivingId === card.id ? (
-        <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
+        <DynamicPill size="compact" />
       ) : (
         <CheckCircle2 className="h-3 w-3" aria-hidden />
       )}

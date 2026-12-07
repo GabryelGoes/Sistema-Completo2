@@ -1,22 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ArrowLeftRight,
-  CalendarRange,
-  Car,
-  ChevronLeft,
-  ChevronRight,
-  CircuitBoard,
-  ClipboardList,
-  ExternalLink,
-  FileText,
-  Printer,
-  RefreshCw,
-  Settings2,
-  Shield,
-  Trash2,
-  Users,
-  Wrench,
-} from 'lucide-react';
+import { ArrowLeftRight, CalendarRange, Car, ChevronLeft, ChevronRight, CircuitBoard, ClipboardList, ExternalLink, FileText, Printer, RefreshCw, Settings2, Shield, Trash2, Users, Wrench } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { DeleteServiceOrderModal } from '../DeleteServiceOrderModal';
@@ -53,6 +36,7 @@ import {
   printFullWorkshopReportPdf,
 } from '../../utils/workshopReportsPdf';
 
+import { DynamicPill } from '../ui/DynamicPill';
 const REPORTS_SETTINGS_KEY = 'app_reports_settings_v1';
 const REPORTS_HIDDEN_ORDERS_KEY = 'app_reports_hidden_order_ids_v1';
 
@@ -492,7 +476,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-2xl border border-zinc-200/90 bg-white/70 px-3 py-2 text-[13px] font-semibold text-zinc-800 shadow-sm transition hover:bg-white dark:border-white/[0.1] dark:bg-zinc-900/60 dark:text-zinc-100 dark:hover:bg-zinc-900 disabled:opacity-50"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-4 w-4" />}
               Atualizar
             </button>
             <button

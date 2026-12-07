@@ -2,13 +2,14 @@ import React, { useEffect, useLayoutEffect, useState, useRef, useCallback, useMe
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
-import { RefreshCw, AlertCircle, ChevronDown, ChevronRight, ChevronLeft, User, X, Check, CheckCircle2, Circle, Plus, FileText, Calendar, Clock, Paperclip, ExternalLink, Trash2, DollarSign, Hash, Minus, Pencil, Save, Eye, History, Search, Copy, ArrowRight, Camera, Image as ImageIcon, FolderOpen, Upload, FilePlus, ArchiveRestore, Printer, Smartphone, Mail, MapPin, Share2, Sparkles, Loader2, Tag, Link2, Wrench, Gauge, MoreHorizontal, LayoutGrid, Columns3, Users, SortDesc, SortAsc, ListOrdered, List, Truck, RotateCw, RotateCcw, ClipboardList } from 'lucide-react';
+import { RefreshCw, AlertCircle, ChevronDown, ChevronRight, ChevronLeft, User, X, Check, CheckCircle2, Circle, Plus, FileText, Calendar, Clock, Paperclip, ExternalLink, Trash2, DollarSign, Hash, Minus, Pencil, Save, Eye, History, Search, Copy, ArrowRight, Camera, Image as ImageIcon, FolderOpen, Upload, FilePlus, ArchiveRestore, Printer, Smartphone, Mail, MapPin, Share2, Sparkles, Tag, Link2, Wrench, Gauge, MoreHorizontal, LayoutGrid, Columns3, Users, SortDesc, SortAsc, ListOrdered, List, Truck, RotateCw, RotateCcw, ClipboardList } from 'lucide-react';
 import { PdfViewerModal } from '../PdfViewerModal';
 import { MechanicIcon } from '../ui/MechanicIcon';
 import { ReminderIcon } from '../ui/ReminderIcon';
 import { NotificationCenter } from '../NotificationCenter';
 import { TrelloList, TrelloCard, TrelloMember, TrelloAction, TrelloAttachment, Customer, type LabServiceLink, type VehicleReferenceLink } from '../../types';
 
+import { DynamicPill } from '../ui/DynamicPill';
 /** Aliases legados usados no Pátio (mesmo shape do Trello*). */
 type BoardList = TrelloList;
 type BoardCard = TrelloCard;
@@ -1481,7 +1482,7 @@ const Lightbox = ({
       >
         {!imageLoaded && (
           <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center">
-            <Loader2 className="h-10 w-10 animate-spin text-brand-yellow" aria-hidden />
+            <DynamicPill size="lg" />
           </div>
         )}
         <img
@@ -8698,7 +8699,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               {/* Overlay de Loading (Geral para Card) */}
               {(isMoving && (cardInTransition?.id === card.id || stageChangingCardId === card.id)) || (isAssigning && cardForMemberAssignment?.id === card.id) || (archivingId === card.id) || (removingGarantiaId === card.id) ? (
                 <div className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden rounded-[inherit] bg-white/95 dark:bg-zinc-950/90">
-                   <RefreshCw className="h-8 w-8 animate-spin text-[#007AFF]" />
+                   <DynamicPill size="lg" />
                 </div>
               ) : null}
 
@@ -8918,7 +8919,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       }`}
                     >
                       {archivingId === card.id ? (
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <DynamicPill size="compact" />
                       ) : (
                         <CheckCircle2 className="w-3.5 h-3.5" />
                       )}
@@ -8977,7 +8978,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       }`}
                     >
                       {archivingId === card.id ? (
-                        <RefreshCw className="w-3 h-3 animate-spin" />
+                        <DynamicPill size="compact" />
                       ) : (
                         <CheckCircle2 className="w-3 h-3" />
                       )}
@@ -9365,7 +9366,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     className="inline-flex items-center gap-2 rounded-2xl bg-zinc-900 px-5 py-2.5 text-[15px] font-semibold text-white shadow-md transition-transform hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 dark:bg-white/12 dark:text-white"
                   >
                     {unarchivingId === selectedHistoryCard.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                      <DynamicPill size="compact" />
                     ) : (
                       <ArchiveRestore className="h-4 w-4" />
                     )}
@@ -9594,7 +9595,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                    ); })
                                 ) : loadingHistoryComments ? (
                                    <div className="flex justify-center py-8">
-                                      <RefreshCw className="h-6 w-6 animate-spin text-[#007AFF]" />
+                                      <DynamicPill />
                                    </div>
                                 ) : (
                                    <div className="py-8 text-center text-[14px] text-zinc-500 dark:text-zinc-400">
@@ -9643,7 +9644,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           <div className={`${iosModalInsetCard} p-4 sm:p-5`}>
                             {loadingHistoryDetails ? (
                               <div className="flex justify-center py-6">
-                                <RefreshCw className="h-5 w-5 animate-spin text-[#007AFF]" />
+                                <DynamicPill />
                               </div>
                             ) : historySavedBudgets.length > 0 ? (
                               <div className="space-y-2">
@@ -9765,7 +9766,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   })()
                                ) : loadingHistoryDetails ? (
                                   <div className="flex justify-center p-4">
-                                     <RefreshCw className="w-4 h-4 animate-spin text-[#007AFF]" />
+                                     <DynamicPill size="compact" />
                                   </div>
                                ) : (
                                   <div className={`${iosModalInsetCard} py-8 text-center`}>
@@ -9902,7 +9903,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-transform hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 dark:bg-white/15"
                 >
                   {unarchivingId === selectedCard.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                    <DynamicPill size="compact" />
                   ) : (
                     <ArchiveRestore className="h-3.5 w-3.5" aria-hidden />
                   )}
@@ -10239,7 +10240,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                       className={`${iosPrimaryButton} inline-flex items-center gap-2 px-6 py-2.5`}
                                     >
                                       {externalRepairSaving ? (
-                                        <RefreshCw className="h-4 w-4 animate-spin" />
+                                        <DynamicPill size="compact" />
                                       ) : (
                                         <Save className="h-4 w-4" />
                                       )}
@@ -10394,7 +10395,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               }}
                             >
                               {removingGarantiaId === selectedCard.id ? (
-                                <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+                                <DynamicPill size="compact" className="shrink-0" />
                               ) : (
                                 <Tag className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
                               )}
@@ -10412,7 +10413,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               }}
                             >
                               {removingGarantiaId === selectedCard.id ? (
-                                <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-red-500" aria-hidden />
+                                <DynamicPill size="compact" className="shrink-0" />
                               ) : (
                                 <Tag className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.25} aria-hidden />
                               )}
@@ -10514,7 +10515,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   }}
                                 >
                                   {removingGarantiaId === selectedCard.id ? (
-                                    <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+                                    <DynamicPill size="compact" className="shrink-0" />
                                   ) : (
                                     <Tag className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
                                   )}
@@ -10532,7 +10533,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   }}
                                 >
                                   {removingGarantiaId === selectedCard.id ? (
-                                    <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-red-500" aria-hidden />
+                                    <DynamicPill size="compact" className="shrink-0" />
                                   ) : (
                                     <Tag className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.25} aria-hidden />
                                   )}
@@ -10601,7 +10602,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   }}
                                 >
                                   {removingGarantiaId === selectedCard.id ? (
-                                    <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+                                    <DynamicPill size="compact" className="shrink-0" />
                                   ) : (
                                     <Tag className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
                                   )}
@@ -10619,7 +10620,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   }}
                                 >
                                   {removingGarantiaId === selectedCard.id ? (
-                                    <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-red-500" aria-hidden />
+                                    <DynamicPill size="compact" className="shrink-0" />
                                   ) : (
                                     <Tag className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.25} aria-hidden />
                                   )}
@@ -10711,7 +10712,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           disabled={deleteVehicleSaving || !deleteVehiclePassword.trim()}
                           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 py-3 text-[15px] font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
                         >
-                          {deleteVehicleSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                          {deleteVehicleSaving ? <DynamicPill size="compact" /> : <Trash2 className="h-4 w-4" />}
                           Excluir
                         </button>
                       </div>
@@ -10781,7 +10782,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-[15px] font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
                         >
                           {purgeArchivedSaving ? (
-                            <RefreshCw className="h-4 w-4 animate-spin" />
+                            <DynamicPill size="compact" />
                           ) : (
                             <Trash2 className="h-4 w-4" />
                           )}
@@ -10920,7 +10921,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               aria-label="Entregue — arquivar OS"
                             >
                               {archivingId === selectedCard.id ? (
-                                <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
+                                <DynamicPill size="compact" />
                               ) : (
                                 <CheckCircle2 className="h-3 w-3" aria-hidden />
                               )}
@@ -11036,7 +11037,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                 aria-label="Entregue — arquivar OS"
                               >
                                 {archivingId === selectedCard.id ? (
-                                  <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
+                                  <DynamicPill size="compact" />
                                 ) : (
                                   <CheckCircle2 className="h-3 w-3" aria-hidden />
                                 )}
@@ -11344,7 +11345,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                           : 'bg-zinc-500 dark:bg-zinc-600'
                                       }`}
                                     >
-                                      {savingMileage ? <RefreshCw className={`${c.saveIcon} animate-spin`} /> : <Save className={c.saveIcon} />}
+                                      {savingMileage ? <DynamicPill size="compact" /> : <Save className={c.saveIcon} />}
                                     </button>
                                   </div>
                                 </div>
@@ -11380,7 +11381,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                         : 'bg-zinc-600 shadow-none dark:bg-zinc-700'
                                     }`}
                                   >
-                                    {savingMileage ? <RefreshCw className={`${c.saveIcon} animate-spin`} /> : <Save className={c.saveIcon} />}
+                                    {savingMileage ? <DynamicPill size="compact" /> : <Save className={c.saveIcon} />}
                                     {!isPatioVmMetaPcLike ? ' Salvar' : null}
                                   </button>
                                   {mileageSavedMessage && !isPatioVmMetaPcLike ? (
@@ -11930,7 +11931,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                               disabled={editFichaPlateLookupLoading}
                                               className="inline-flex items-center gap-1.5 rounded-xl border border-[#007AFF]/30 bg-[#007AFF]/10 px-3 py-1.5 text-[12px] font-semibold text-[#007AFF] transition-colors hover:bg-[#007AFF]/15 disabled:opacity-50 dark:border-[#007AFF]/35 dark:bg-[#007AFF]/15 dark:text-[#b8d9ff] dark:hover:bg-[#007AFF]/22"
                                             >
-                                              {editFichaPlateLookupLoading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+                                              {editFichaPlateLookupLoading ? <DynamicPill size="compact" /> : <Search className="h-3.5 w-3.5" />}
                                               Buscar placa e preencher veículo
                                             </button>
                                             {editFichaPlateLookupError && (
@@ -12205,7 +12206,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                 }
                                 className="inline-flex flex-1 min-w-[120px] items-center justify-center gap-1 rounded-lg bg-[#007AFF] px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm shadow-blue-500/20 transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-45 sm:flex-none"
                               >
-                                {editFichaSaving ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+                                {editFichaSaving ? <DynamicPill size="compact" /> : <Save className="h-3 w-3" />}
                                 Salvar
                               </button>
                             </div>
@@ -13036,7 +13037,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                              className={`${iosPrimaryButton} inline-flex items-center gap-2 px-6 py-2.5`}
                                            >
                                              {referenceLinksSaving ? (
-                                               <RefreshCw className="h-4 w-4 animate-spin" />
+                                               <DynamicPill size="compact" />
                                              ) : (
                                                <Save className="h-4 w-4" />
                                              )}
@@ -13057,7 +13058,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                     role="status"
                                     aria-live="polite"
                                   >
-                                     <RefreshCw className="w-4 h-4 text-brand-yellow animate-spin" />
+                                     <DynamicPill size="compact" />
                                      {isPatioPcModal ? (
                                        <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
                                          Enviando anexo…
@@ -13119,7 +13120,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                          className="flex items-center justify-center gap-2 pt-3 text-[12px] font-medium text-zinc-500 dark:text-zinc-400"
                                          role="status"
                                        >
-                                         <Loader2 className="h-4 w-4 animate-spin text-[#007AFF]" aria-hidden />
+                                         <DynamicPill size="compact" />
                                          Carregando documentos…
                                        </div>
                                      );
@@ -13210,7 +13211,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                                    aria-label="Confirmar novo nome"
                                                  >
                                                    {isRenamingThis ? (
-                                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                     <DynamicPill size="compact" />
                                                    ) : (
                                                      <Check className="h-3.5 w-3.5" />
                                                    )}
@@ -13289,7 +13290,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                                      aria-label="Excluir anexo"
                                                    >
                                                      {isDeletingThis ? (
-                                                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                       <DynamicPill size="compact" />
                                                      ) : (
                                                        <Trash2 className="h-3.5 w-3.5" />
                                                      )}
@@ -13397,7 +13398,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                         aria-label="Entregue — arquivar OS"
                                       >
                                         {archivingId === selectedCard.id ? (
-                                          <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                                          <DynamicPill size="compact" />
                                         ) : (
                                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
                                         )}
@@ -13469,7 +13470,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                               }}
                                             >
                                               {removingGarantiaId === selectedCard.id ? (
-                                                <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+                                                <DynamicPill size="compact" className="shrink-0" />
                                               ) : (
                                                 <Tag className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
                                               )}
@@ -13487,7 +13488,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                               }}
                                             >
                                               {removingGarantiaId === selectedCard.id ? (
-                                                <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-red-500" aria-hidden />
+                                                <DynamicPill size="compact" className="shrink-0" />
                                               ) : (
                                                 <Tag className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.25} aria-hidden />
                                               )}
@@ -13666,7 +13667,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                    ); })
                                 ) : !openModalCommentsReady || loadingComments ? (
                                    <div className="flex justify-center py-8 lg:py-6">
-                                      <RefreshCw className="h-6 w-6 animate-spin text-[#007AFF] lg:h-5 lg:w-5" />
+                                      <DynamicPill />
                                    </div>
                                 ) : (
                                    <div className="py-8 text-center text-[13px] italic text-zinc-500">
@@ -13842,7 +13843,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   }}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-3 py-2.5 text-[14px] font-semibold text-white disabled:opacity-55"
                 >
-                  {copyingPatioOriginAttachments ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+                  {copyingPatioOriginAttachments ? <DynamicPill size="compact" /> : <Paperclip className="h-4 w-4" />}
                   Copiar {labSourcePatioSelectedPaths.length > 0 ? `${labSourcePatioSelectedPaths.length} ` : ''}anexo{labSourcePatioSelectedPaths.length === 1 ? '' : 's'}
                 </button>
               </div>
@@ -13967,7 +13968,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     aria-label="Adicionar lembrete"
                   >
                     {reminderSubmitting ? (
-                      <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2.2} />
+                      <DynamicPill />
                     ) : (
                       <Plus className="h-5 w-5" strokeWidth={2.35} />
                     )}
@@ -13979,7 +13980,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-zinc-50/50 px-6 py-5 custom-scrollbar dark:bg-zinc-950/40 sm:px-8">
               {remindersLoading && reminders.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-16">
-                  <Loader2 className="h-9 w-9 animate-spin text-[#007AFF]" strokeWidth={2} />
+                  <DynamicPill size="lg" />
                   <p className="text-[14px] text-zinc-500 dark:text-zinc-400">Carregando lembretes…</p>
                 </div>
               ) : reminders.length === 0 ? (
@@ -14080,7 +14081,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#007AFF] px-3 text-[13px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#0A84FF]"
                               >
                                 {reminderEditSaving ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
+                                  <DynamicPill size="compact" />
                                 ) : (
                                   <Save className="h-4 w-4" strokeWidth={2.2} />
                                 )}
@@ -14255,7 +14256,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand-yellow/90 bg-brand-yellow py-3.5 text-[15px] font-bold text-zinc-950 shadow-md transition-[filter,transform] hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {patioPlateSearchLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                    <DynamicPill />
                   ) : (
                     <Search className="h-5 w-5 shrink-0" aria-hidden />
                   )}
@@ -14416,7 +14417,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 disabled={savingVehicleEdit || !vehicleEditModel.trim() || !vehicleEditPlate.trim()}
                 className={`${iosPrimaryButton} flex items-center gap-2 px-5 py-2.5 disabled:opacity-50`}
               >
-                {savingVehicleEdit ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {savingVehicleEdit ? <DynamicPill size="compact" /> : <Save className="h-4 w-4" />}
                 Salvar
               </button>
             </div>
@@ -14526,7 +14527,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   disabled={!!deletingBudgetId || !!verifyingBudgetId}
                   className={budgetReadFooterDangerClass}
                 >
-                  {deletingBudgetId ? <RefreshCw className="h-3.5 w-3.5 animate-spin sm:h-4 sm:w-4" /> : <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+                  {deletingBudgetId ? <DynamicPill size="compact" /> : <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
                   {deletingBudgetId ? 'Excluindo…' : 'Excluir'}
                 </button>
               ) : (
@@ -14831,7 +14832,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               )}
               data-patio-os-sec-role={isPatioPcModal ? 'shell' : undefined}
             >
-              <Loader2 className="h-5 w-5 animate-spin text-[#007AFF]" />
+              <DynamicPill />
               Carregando orçamento…
             </div>
           </div>
@@ -14899,7 +14900,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               <p className={iosLabel}>Etapas</p>
               {isMoving && (
                 <p className="mb-3 flex items-center gap-2 text-[13px] font-medium text-[#007AFF] dark:text-[#64B5FF]">
-                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
+                  <DynamicPill size="compact" />
                   Atualizando etapa…
                 </p>
               )}
@@ -15116,7 +15117,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               </div>
               {isAssigning && (
                 <p className="mt-4 flex items-center justify-center gap-2 text-[13px] font-medium text-[#007AFF] dark:text-[#64B5FF]">
-                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
+                  <DynamicPill size="compact" />
                   Salvando atribuição…
                 </p>
               )}
@@ -15208,7 +15209,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#F2F2F7] p-3 dark:bg-black/25 custom-scrollbar sm:p-4">
                 {checklistStateLoading ? (
                   <div className="flex justify-center py-12">
-                    <RefreshCw className="w-8 h-8 text-[#007AFF] animate-spin dark:text-brand-yellow" />
+                    <DynamicPill size="lg" />
                   </div>
                 ) : activeChecklistTemplate.items.length === 0 ? (
                   <div className={`flex flex-col items-center justify-center gap-4 py-12 text-center ${iosVehicleModalInsetCard} p-6 text-sm text-zinc-600 dark:text-zinc-400`}>
@@ -15357,7 +15358,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         disabled={isUploading}
                         className="px-6 py-3 rounded-xl bg-brand-yellow text-black font-bold hover:bg-[#fcd61e] transition-colors flex items-center gap-2"
                     >
-                        {isUploading ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+                        {isUploading ? <DynamicPill /> : <Check className="w-5 h-5" />}
                         Enviar foto
                     </button>
                     </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Plus, Trash2, Loader2, Wrench, Info, GripVertical } from 'lucide-react';
+import { X, Plus, Trash2, Wrench, Info, GripVertical } from 'lucide-react';
 import {
   iosModalShell,
   iosModalClose,
@@ -25,6 +25,7 @@ import {
   type LabQuickServiceColor,
 } from '../utils/labQuickServices';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface LabQuickServicesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -186,7 +187,7 @@ export const LabQuickServicesModal: React.FC<LabQuickServicesModalProps> = ({ is
 
               {loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500">
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <DynamicPill />
                   Carregando…
                 </div>
               ) : (
@@ -278,7 +279,7 @@ export const LabQuickServicesModal: React.FC<LabQuickServicesModalProps> = ({ is
                   disabled={saving || loading}
                   className={`${iosPrimaryButton} inline-flex items-center gap-2`}
                 >
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {saving ? <DynamicPill size="compact" /> : null}
                   {saving ? 'Salvando…' : 'Salvar serviços'}
                 </button>
               </div>

@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Building2,
-  History,
-  Loader2,
-  RefreshCw,
-  Search,
-  Shuffle,
-  X,
-} from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Building2, History, RefreshCw, Search, Shuffle, X } from 'lucide-react';
 import { getEstoqueLedger, type EstoqueLedgerEntry } from '../services/apiService';
 import { formatLedgerDateTime } from '../utils/estoqueLedger';
 import { formatWorkshopPartQty } from '../utils/workshopPartStock';
@@ -28,6 +18,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type WorkshopEstoqueLedgerModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -151,7 +142,7 @@ export function WorkshopEstoqueLedgerModal({
                   disabled={loading}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3 py-2 text-[12px] font-semibold text-zinc-700 hover:bg-zinc-200 disabled:opacity-50 dark:bg-white/10 dark:text-zinc-200"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-3.5 w-3.5" />}
                   Atualizar
                 </button>
                 {onOpenSuppliers ? (
@@ -217,7 +208,7 @@ export function WorkshopEstoqueLedgerModal({
 
             {loading && items.length === 0 ? (
               <div className="flex items-center justify-center gap-2 py-12 text-zinc-500">
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <DynamicPill />
                 Carregando histórico…
               </div>
             ) : filtered.length === 0 ? (

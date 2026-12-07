@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, Loader2, Trash2, X } from 'lucide-react';
+import { Bell, Trash2, X } from 'lucide-react';
 import {
   getNotifications,
   getUnreadNotificationsCount,
@@ -38,6 +38,7 @@ import {
   type SessionNotifyIdentity,
 } from '../utils/notificationSelfFilter';
 
+import { DynamicPill } from './ui/DynamicPill';
 /** Primeiro nome do cliente a partir do nome completo. */
 function getFirstName(fullName: string | null | undefined): string | null {
   const name = typeof fullName === 'string' ? fullName.trim() : '';
@@ -758,7 +759,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
             >
               {markingAll ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <DynamicPill size="compact" />
                   …
                 </span>
               ) : (
@@ -777,7 +778,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               title="Limpar todas"
               aria-label="Limpar todas"
             >
-              {clearing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+              {clearing ? <DynamicPill size="compact" /> : <Trash2 className="w-3.5 h-3.5" />}
             </button>
           ) : null}
           <button
@@ -858,7 +859,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
 
         {loading && notifications.length === 0 && minimizedCount === 0 ? (
           <div className={`flex justify-center py-12 ${mutedClass}`}>
-            <Loader2 className="w-7 h-7 animate-spin" />
+            <DynamicPill size="compact" />
           </div>
         ) : notifications.length === 0 && minimizedCount === 0 ? (
           <div className={`py-12 px-3 text-center text-[14px] ${emptyClass}`}>

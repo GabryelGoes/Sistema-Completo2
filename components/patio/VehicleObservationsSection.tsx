@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { uiOsModalCardSectionTitle, uiOsModalSectionAppIcon } from '../ui/appTypography';
 import {
   createVehicleObservation,
@@ -9,6 +9,7 @@ import {
   type VehicleObservationItem,
 } from '../../utils/vehicleObservations';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type VehicleObservationsSectionProps = {
   insetCardClass: string;
   inputClass: string;
@@ -186,7 +187,7 @@ export const VehicleObservationsSection: React.FC<VehicleObservationsSectionProp
                     className="inline-flex items-center gap-1 rounded-md bg-[#007AFF] px-2 py-1 text-[11px] font-semibold text-white shadow-sm shadow-blue-500/20 transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-45"
                   >
                     {saving ? (
-                      <RefreshCw className="h-2.5 w-2.5 animate-spin" />
+                      <DynamicPill size="compact" />
                     ) : (
                       <Check className="h-3 w-3" strokeWidth={2.5} />
                     )}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Loader2, Trash2, ArrowRight, ChevronDown, ChevronRight, X, Check, CheckCircle2, Pencil, Paperclip, Tag, RefreshCw, MoreHorizontal } from 'lucide-react';
+import { Plus, Trash2, ArrowRight, ChevronDown, ChevronRight, X, Check, CheckCircle2, Pencil, Paperclip, Tag, MoreHorizontal } from 'lucide-react';
 import type { LabServiceLink } from '../../types';
 import type { ServiceOrderDetail } from '../../services/apiService';
 import {
@@ -18,6 +18,7 @@ import {
   type LabQuickService,
 } from '../../utils/labQuickServices';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type LabBudgetServiceOption = { key: string; label: string };
 
 export type LabProductKindOption = { value: string; label: string };
@@ -538,7 +539,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-600 px-2 text-[11px] font-semibold text-white transition-[transform,filter] hover:bg-emerald-500 active:scale-[0.98] disabled:opacity-60"
                         >
                           {receiving ? (
-                            <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                            <DynamicPill size="compact" />
                           ) : (
                             <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
                           )}
@@ -654,7 +655,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
               </p>
               {busy ? (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#007AFF]" aria-hidden />
+                  <DynamicPill size="compact" />
                   Processando…
                 </span>
               ) : null}
@@ -841,7 +842,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
             disabled={busy}
             className="inline-flex h-9 items-center justify-center gap-1.5 self-start rounded-lg bg-[#007AFF] px-4 text-[13px] font-semibold text-white transition-[transform,filter] hover:brightness-105 active:scale-[0.98] disabled:opacity-55"
           >
-            {creatingLabService ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Plus className="h-3.5 w-3.5" aria-hidden />}
+            {creatingLabService ? <DynamicPill size="compact" /> : <Plus className="h-3.5 w-3.5" aria-hidden />}
             Enviar
             {newLabServiceGarantia ? (
               <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
@@ -960,7 +961,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
                             {preset.label}
                           </span>
                           {isLoading ? (
-                            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-zinc-400" />
+                            <DynamicPill className="shrink-0" />
                           ) : (
                             <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden />
                           )}
@@ -1039,7 +1040,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
                 }}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-3 py-2.5 text-[14px] font-semibold text-white disabled:opacity-55"
               >
-                {copyingPatioAttachments ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+                {copyingPatioAttachments ? <DynamicPill size="compact" /> : <Paperclip className="h-4 w-4" />}
                 Copiar {attachToLabPaths.length > 0 ? `${attachToLabPaths.length} ` : ''}anexo{attachToLabPaths.length === 1 ? '' : 's'}
               </button>
             </div>

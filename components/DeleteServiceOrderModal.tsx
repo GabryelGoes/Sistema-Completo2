@@ -1,7 +1,8 @@
 import React from 'react';
-import { RefreshCw, Trash2, X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { ModalPortal } from './ui/ModalPortal';
 
+import { DynamicPill } from './ui/DynamicPill';
 type DeleteServiceOrderModalProps = {
   open: boolean;
   orderLabel: string;
@@ -76,7 +77,7 @@ export const DeleteServiceOrderModal: React.FC<DeleteServiceOrderModalProps> = (
                 disabled={saving}
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 py-2.5 text-[14px] font-semibold text-white transition hover:opacity-95 disabled:opacity-50"
               >
-                {saving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {saving ? <DynamicPill size="compact" /> : <Trash2 className="h-4 w-4" />}
                 Remover
               </button>
             </div>
