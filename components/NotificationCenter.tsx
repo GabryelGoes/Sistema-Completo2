@@ -829,7 +829,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         </div>
       ) : null}
 
-      <div className="overflow-y-auto overscroll-contain flex-1 px-3 py-3 space-y-2.5">
+      {/* Padding extra para a sombra dos cards não ser cortada pelo overflow. */}
+      <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-4 space-y-3">
         {minimizedCount > 0 ? (
           <div className="space-y-2">
             <p className={`px-1 text-[11px] font-semibold uppercase tracking-[0.12em] ${sectionLabel}`}>
