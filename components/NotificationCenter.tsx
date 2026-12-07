@@ -458,16 +458,27 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     }
   };
 
+  const dismissSelfNotification = (n: Notification) => {
+    prevUnreadIdsRef.current.add(n.id);
+    if (!n.read_at) {
+      void markNotificationRead(n.id, notifParams).catch(() => {});
+    }
+  };
+
   const fetchNotifications = async (since?: string, silent = false) => {
     if (forTechnician && !technicianSlug) return;
     if (silent && typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
     if (!silent) setLoading(true);
     try {
       const list = await getNotifications({ limit: 80, since, ...notifParams });
+      list.filter(isSelfNotification).forEach(dismissSelfNotification);
+      const visibleList = list.filter((n) => !isSelfNotification(n));
       let sorted: Notification[] = [];
       setNotifications((prev) => {
-        const byId = new Map(prev.map((n) => [n.id, n]));
-        list.forEach((n) => byId.set(n.id, n));
+        const byId = new Map(
+          prev.filter((n) => !isSelfNotification(n)).map((n) => [n.id, n])
+        );
+        visibleList.forEach((n) => byId.set(n.id, n));
         sorted = Array.from(byId.values()).sort(
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
@@ -476,19 +487,16 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       if (sorted.length > 0) lastCreatedAtRef.current = sorted[0].created_at;
       else if (!lastCreatedAtRef.current) lastCreatedAtRef.current = new Date().toISOString();
       const count = await getUnreadNotificationsCount(notifParams);
-      setUnreadCount(count);
+      const selfUnread = list.filter((n) => !n.read_at && isSelfNotification(n)).length;
+      setUnreadCount(Math.max(0, count - selfUnread));
       lastFetchRef.current = new Date().toISOString();
-      const unreadIds = new Set(list.filter((n) => !n.read_at).map((n) => n.id));
+      const unreadIds = new Set(visibleList.filter((n) => !n.read_at).map((n) => n.id));
       if (!firstFetchDoneRef.current) {
         firstFetchDoneRef.current = true;
         prevUnreadIdsRef.current = new Set(unreadIds);
       } else {
-        list.forEach((n) => {
+        visibleList.forEach((n) => {
           if (!n.read_at && !prevUnreadIdsRef.current.has(n.id)) {
-            if (isSelfNotification(n)) {
-              prevUnreadIdsRef.current.add(n.id);
-              return;
-            }
             const shownNative = showNativeDeviceNotification(n, !!forTechnician);
             emitNewNotification(n, shownNative);
           }
@@ -510,10 +518,14 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     try {
       const list = await getNotifications({ limit: 30, since, ...notifParams });
       if (list.length === 0) return;
+      list.filter(isSelfNotification).forEach(dismissSelfNotification);
+      const visibleList = list.filter((n) => !isSelfNotification(n));
       let sorted: Notification[] = [];
       setNotifications((prev) => {
-        const byId = new Map(prev.map((n) => [n.id, n]));
-        list.forEach((n) => byId.set(n.id, n));
+        const byId = new Map(
+          prev.filter((n) => !isSelfNotification(n)).map((n) => [n.id, n])
+        );
+        visibleList.forEach((n) => byId.set(n.id, n));
         sorted = Array.from(byId.values()).sort(
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
@@ -521,18 +533,15 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       });
       if (sorted.length > 0) lastCreatedAtRef.current = sorted[0].created_at;
       const count = await getUnreadNotificationsCount(notifParams);
-      setUnreadCount(count);
-      list.forEach((n) => {
+      const selfUnread = list.filter((n) => !n.read_at && isSelfNotification(n)).length;
+      setUnreadCount(Math.max(0, count - selfUnread));
+      visibleList.forEach((n) => {
         if (!n.read_at && !prevUnreadIdsRef.current.has(n.id)) {
-          if (isSelfNotification(n)) {
-            prevUnreadIdsRef.current.add(n.id);
-            return;
-          }
           const shownNative = showNativeDeviceNotification(n, !!forTechnician);
           emitNewNotification(n, shownNative);
         }
       });
-      list.forEach((n) => {
+      visibleList.forEach((n) => {
         if (!n.read_at) prevUnreadIdsRef.current.add(n.id);
       });
     } catch {

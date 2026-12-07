@@ -10133,7 +10133,10 @@ export function createApiApp() {
             };
             const notifType = "budget_items_approved";
             const shouldAdmin = await shouldNotifyAdminForSystemType(notifType);
-            if (shouldAdmin) {
+            const actorIsAdminApproval =
+              (req as unknown as { auth?: SessionPayload }).auth?.r === "admin";
+            // Gerência/admin não recebe notificação da própria liberação.
+            if (shouldAdmin && !actorIsAdminApproval) {
               await supabaseAdmin.from("notifications").insert({
                 workshop_id: WORKSHOP_ID,
                 type: notifType,
@@ -10279,9 +10282,11 @@ export function createApiApp() {
         const notifType = "budget_items_approved";
         // Notifica admins e técnicos (quem estiver inscrito) — aprovação é evento
         // transversal; o orçamentista no PC também precisa ver o banner.
-        // O próprio autor é excluído dos destinatários técnicos e filtrado no cliente (inbox admin).
+        // O próprio autor é excluído dos destinatários técnicos; Gerência não notifica a si mesma.
         const shouldAdmin = await shouldNotifyAdminForSystemType(notifType);
-        if (shouldAdmin) {
+        const actorIsAdmin =
+          (req as unknown as { auth?: SessionPayload }).auth?.r === "admin";
+        if (shouldAdmin && !actorIsAdmin) {
           await supabaseAdmin.from("notifications").insert({
             workshop_id: WORKSHOP_ID,
             type: notifType,
@@ -16163,19 +16168,37 @@ export function createApiApp() {
           String(data?.status ?? "") === "SEM_CONSERTO";
         if (sessionActor.audience === "technicians") {
           // Gerência: avisa os técnicos inscritos. O body não escolhe o destinatário.
-          const stageTechIds = await getTechnicianRecipientIdsForSystemType("stage_change");
+          // Inclui autor no payload para o cliente poder omitir self-notify se a mesma
+          // conta estiver na lista de destinatários.
+          const managementActorPayload = {
+            author_display_name: sessionActor.displayName,
+            author_user_id: sessionActor.userId,
+          };
+          const stageTechIds = excludeSelfFromRecipients(
+            await getTechnicianRecipientIdsForSystemType("stage_change"),
+            sessionActor.userId
+          );
           const labSemConsertoTechIds = enteredLabSemConserto
-            ? await getTechnicianRecipientIdsForSystemType("lab_sem_conserto")
+            ? excludeSelfFromRecipients(
+                await getTechnicianRecipientIdsForSystemType("lab_sem_conserto"),
+                sessionActor.userId
+              )
             : [];
-          const complaintTechIds = await getTechnicianRecipientIdsForSystemType("complaint_edited");
-          const deliveryTechIds = await getTechnicianRecipientIdsForSystemType("delivery_date_changed");
+          const complaintTechIds = excludeSelfFromRecipients(
+            await getTechnicianRecipientIdsForSystemType("complaint_edited"),
+            sessionActor.userId
+          );
+          const deliveryTechIds = excludeSelfFromRecipients(
+            await getTechnicianRecipientIdsForSystemType("delivery_date_changed"),
+            sessionActor.userId
+          );
           if (statusChanged) {
             if (enteredLabSemConserto) {
               for (const techId of labSemConsertoTechIds) {
                 await supabaseAdmin.from("notifications").insert({
                   workshop_id: WORKSHOP_ID,
                   type: "lab_sem_conserto",
-                  payload: { ...payloadBase, new_status: data?.status },
+                  payload: { ...payloadBase, ...managementActorPayload, new_status: data?.status },
                   target_type: "technician",
                   target_slug: techId,
                 }).then(({ error: e }) => { if (e) console.error("[API] Notificação lab_sem_conserto:", e); });
@@ -16185,7 +16208,7 @@ export function createApiApp() {
                 await supabaseAdmin.from("notifications").insert({
                   workshop_id: WORKSHOP_ID,
                   type: "stage_change",
-                  payload: { ...payloadBase, new_status: data?.status },
+                  payload: { ...payloadBase, ...managementActorPayload, new_status: data?.status },
                   target_type: "technician",
                   target_slug: techId,
                 }).then(({ error: e }) => { if (e) console.error("[API] Notificação stage_change:", e); });
@@ -16197,7 +16220,7 @@ export function createApiApp() {
               await supabaseAdmin.from("notifications").insert({
                 workshop_id: WORKSHOP_ID,
                 type: "complaint_edited",
-                payload: payloadBase,
+                payload: { ...payloadBase, ...managementActorPayload },
                 target_type: "technician",
                 target_slug: techId,
               }).then(({ error: e }) => { if (e) console.error("[API] Notificação complaint_edited:", e); });
@@ -16208,7 +16231,11 @@ export function createApiApp() {
               await supabaseAdmin.from("notifications").insert({
                 workshop_id: WORKSHOP_ID,
                 type: "delivery_date_changed",
-                payload: { ...payloadBase, delivery_date: data?.delivery_date ?? null },
+                payload: {
+                  ...payloadBase,
+                  ...managementActorPayload,
+                  delivery_date: data?.delivery_date ?? null,
+                },
                 target_type: "technician",
                 target_slug: techId,
               }).then(({ error: e }) => { if (e) console.error("[API] Notificação delivery_date_changed:", e); });

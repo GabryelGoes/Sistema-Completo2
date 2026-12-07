@@ -39,8 +39,13 @@ ok(
 );
 
 ok(
-  "outro userId não é self",
-  isSelfAuthoredBanner("Usuário X", "user-y", identity) === false
+  "outro userId com nome diferente não é self",
+  isSelfAuthoredBanner("Maria", "user-y", identity) === false
+);
+
+ok(
+  "nome próprio ainda casa mesmo com outro userId (verificação / Gerência)",
+  isSelfAuthoredBanner("Usuário X", "user-y", identity) === true
 );
 
 ok(
@@ -64,7 +69,7 @@ ok(
 ok(
   "payload de outro autor",
   isSelfAuthoredNotification(
-    { author_user_id: "user-y", author_display_name: "Usuário X" },
+    { author_user_id: "user-y", author_display_name: "Maria" },
     identity
   ) === false
 );

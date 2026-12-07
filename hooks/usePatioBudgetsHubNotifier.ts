@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TabId } from "../components/TabBar";
 import { getPatioVehicleBudgetsAggregate, type PatioVehicleBudgetAggregateItem } from "../services/apiService";
 import { playBudgetCreatedOrEditedSound } from "../utils/notificationSound";
+import {
+  isSelfAuthoredBanner,
+  type SessionNotifyIdentity,
+} from "../utils/notificationSelfFilter";
 
 type SnapshotRow = { id: string; sig: string; approvalFp: string; verifiedAt: string };
 
@@ -23,25 +27,6 @@ function stableAggregateKey(
   );
 }
 
-function countDiffEvents(
-  prev: SnapshotRow[],
-  next: SnapshotRow[]
-): { created: number; edited: number; verified: number; approved: number } {
-  const prevMap = new Map(prev.map((x) => [x.id, x]));
-  let created = 0;
-  let edited = 0;
-  let verified = 0;
-  let approved = 0;
-  for (const row of next) {
-    const o = prevMap.get(row.id);
-    if (!o) created++;
-    else if (!o.verifiedAt && row.verifiedAt) verified++;
-    else if (o.sig !== row.sig) edited++;
-    else if (o.approvalFp !== row.approvalFp) approved++;
-  }
-  return { created, edited, verified, approved };
-}
-
 export type PatioBudgetHubEvent = {
   kind: "created" | "edited" | "verified" | "approved";
   item: PatioVehicleBudgetAggregateItem;
@@ -53,10 +38,12 @@ export function usePatioBudgetsHubNotifier(opts: {
   enabled: boolean;
   activeTab: TabId;
   pollMs?: number;
+  /** Identidade da sessão — omite som/badge/eventos das próprias alterações. */
+  sessionIdentity?: SessionNotifyIdentity | null;
   /** Chamado quando detecta orçamento novo/editado/verificado/aprovado (após o baseline inicial). */
   onBudgetEvents?: (events: PatioBudgetHubEvent[]) => void;
 }) {
-  const { enabled, activeTab, pollMs = 60000, onBudgetEvents } = opts;
+  const { enabled, activeTab, pollMs = 60000, sessionIdentity = null, onBudgetEvents } = opts;
   const [badgeCount, setBadgeCount] = useState(0);
   const snapshotRef = useRef<string | null>(null);
   /** Orçamentos que geraram notificação na Home — consumidos pelo hub ao focar a aba (aro âmbar até abrir no pátio). */
@@ -65,6 +52,8 @@ export function usePatioBudgetsHubNotifier(opts: {
   onBudgetEventsRef.current = onBudgetEvents;
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
+  const sessionIdentityRef = useRef(sessionIdentity);
+  sessionIdentityRef.current = sessionIdentity;
 
   const pollFn = useCallback(async () => {
     if (!enabled) return;
@@ -117,16 +106,28 @@ export function usePatioBudgetsHubNotifier(opts: {
         }
       }
       snapshotRef.current = stable;
-      const { created, edited, verified, approved } = countDiffEvents(prevRows, compact);
-      const n = created + edited + verified + approved;
+      const identity = sessionIdentityRef.current;
+      const externalEvents = events.filter((ev) => {
+        const authorName =
+          ev.kind === "verified" ? ev.item.verifiedByName : ev.item.lastActorName ?? null;
+        // Verificação: só o nome do verificador (lastActorUserId pode ser de outro editor).
+        const authorUserId = ev.kind === "verified" ? null : ev.item.lastActorUserId ?? null;
+        return !isSelfAuthoredBanner(authorName, authorUserId, identity);
+      });
+      // Não contar / não tocar som para eventos do próprio usuário.
+      for (const ev of events) {
+        if (externalEvents.includes(ev)) continue;
+        if (ev.kind === "created" || ev.kind === "edited") {
+          pendingHubBudgetMetaRef.current.delete(ev.item.budgetId);
+        }
+      }
+      const n = externalEvents.length;
       if (n > 0) {
         if (activeTabRef.current !== "orcamentos") {
           playBudgetCreatedOrEditedSound();
         }
         setBadgeCount((c) => Math.min(999, c + n));
-        if (events.length > 0) {
-          onBudgetEventsRef.current?.(events);
-        }
+        onBudgetEventsRef.current?.(externalEvents);
       }
     } catch {
       // falha de rede — próximo poll
