@@ -5177,16 +5177,72 @@ export const PatioView: React.FC<PatioViewProps> = ({
     const rawText = typeof payload.text === 'string' ? payload.text.trim() : '';
     if (!rawText && files.length === 0 && photoRefs.length === 0) return;
     const orderId = selectedCard.id;
-    setSendingComment(true);
-    try {
-      const authorUserId =
-        commentReaderKey ||
-        (actorOptions?.actor === 'technician'
-          ? actorOptions?.actorTechnicianSlug ?? null
-          : actorOptions?.actor === 'admin'
-            ? 'admin'
-            : null);
+    const authorUserId =
+      commentReaderKey ||
+      (actorOptions?.actor === 'technician'
+        ? actorOptions?.actorTechnicianSlug ?? null
+        : actorOptions?.actor === 'admin'
+          ? 'admin'
+          : null);
 
+    const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    const optimisticBlobUrls = files.map((f) => URL.createObjectURL(f));
+    const refMarkers: OsChatPhotoRef[] = photoRefs.map((p) => ({
+      path: String(p.path).trim(),
+      name: String(p.name || '').trim() || 'foto.jpg',
+      source: 'arquivos' as const,
+    }));
+    const optimisticText = appendOsChatPhotosMarker(rawText, refMarkers);
+    const optimisticAction: BoardAction = {
+      id: optimisticId,
+      idMemberCreator: '',
+      type: 'commentCard',
+      date: new Date().toISOString(),
+      data: {
+        text: optimisticText || rawText || ' ',
+        author_key: authorUserId,
+        send_status: 'pending',
+        optimistic_photo_urls:
+          optimisticBlobUrls.length > 0 ? optimisticBlobUrls : undefined,
+        views: [],
+        reactions: [],
+      },
+      memberCreator: {
+        id: '',
+        fullName: commentAuthorName,
+        avatarUrl: null,
+      },
+    };
+
+    setCardDetailsOrderId(orderId);
+    setCardDetails((prev) => ({
+      actions: [...(prev?.actions ?? []), optimisticAction],
+      attachments: prev?.attachments ?? [],
+    }));
+    setSendingComment(true);
+
+    const revokeOptimisticBlobs = () => {
+      for (const u of optimisticBlobUrls) {
+        try {
+          URL.revokeObjectURL(u);
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+
+    const removeOptimistic = () => {
+      setCardDetails((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          actions: (prev.actions ?? []).filter((a) => a.id !== optimisticId),
+        };
+      });
+      revokeOptimisticBlobs();
+    };
+
+    try {
       const uploadedPhotos: { path: string; name: string; url: string }[] = [];
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
@@ -5203,11 +5259,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       }
 
       const photoMarkerList: OsChatPhotoRef[] = [
-        ...photoRefs.map((p) => ({
-          path: String(p.path).trim(),
-          name: String(p.name || '').trim() || 'foto.jpg',
-          source: 'arquivos' as const,
-        })),
+        ...refMarkers,
         ...uploadedPhotos.map((p) => ({
           path: p.path,
           name: p.name,
@@ -5245,6 +5297,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
           ? getServiceOrderPhotos(orderId).catch(() => [] as Awaited<ReturnType<typeof getServiceOrderPhotos>>)
           : Promise.resolve([] as Awaited<ReturnType<typeof getServiceOrderPhotos>>),
       ]);
+      revokeOptimisticBlobs();
       if (selectedCardRef.current?.id !== orderId) return;
       const actions = comments.map(commentToAction);
       setCardDetailsOrderId(orderId);
@@ -5270,6 +5323,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       });
       void refreshCommentUnreadCounts();
     } catch (err: any) {
+      removeOptimistic();
       alert(err?.message ?? 'Erro ao enviar comentário.');
       throw err;
     } finally {
