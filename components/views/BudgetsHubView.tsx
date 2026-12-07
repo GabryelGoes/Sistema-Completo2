@@ -43,7 +43,7 @@ import {
   BudgetsHubScopeToggle,
   BudgetsHubViewSwitcher,
 } from './budgets/BudgetsHubUi';
-
+import { BudgetsHubSkeleton } from '../skeletons/BudgetsHubSkeleton';
 import { DynamicPill } from '../ui/DynamicPill';
 const BUDGETS_CHANGED = 'rda-patio-budgets-changed';
 
@@ -353,11 +353,7 @@ export const BudgetsHubView: React.FC<BudgetsHubViewProps> = ({
 
   const renderContent = () => {
     if (loading) {
-      return (
-        <div className={`${iosPageGlass} p-10 text-center text-[15px] text-zinc-600 dark:text-zinc-300`}>
-          Carregando orçamentos…
-        </div>
-      );
+      return <BudgetsHubSkeleton boardOnly />;
     }
     if (error) {
       return <div className={`${iosPageGlass} p-6 text-[15px] text-red-600 dark:text-red-400`}>{error}</div>;

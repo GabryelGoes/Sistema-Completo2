@@ -1,5 +1,6 @@
 import React from 'react';
 import { AgendaSkeleton } from '../skeletons/AgendaSkeleton';
+import { BudgetsHubSkeleton } from '../skeletons/BudgetsHubSkeleton';
 import { PatioBoardSkeleton } from '../skeletons/PatioBoardSkeleton';
 import { ReportsSkeleton } from '../skeletons/ReportsSkeleton';
 import { Skeleton, SkeletonBone } from './Skeleton';
@@ -16,6 +17,9 @@ export function ViewLoadingFallback({ label }: { label?: string }) {
   }
   if (key.includes('agenda')) {
     return <AgendaSkeleton />;
+  }
+  if (key.includes('orçamento') || key.includes('orcamento')) {
+    return <BudgetsHubSkeleton />;
   }
   if (key.includes('relat')) {
     return (
