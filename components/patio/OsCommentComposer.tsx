@@ -6,7 +6,6 @@ import {
   type OsChatPhotoRef,
 } from '../../utils/osCommentChatPhotos';
 
-import { DynamicPill } from '../ui/DynamicPill';
 const MAX_CHAT_PHOTOS = 10;
 const ACCEPT_IMAGES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,image/*';
 
@@ -44,11 +43,12 @@ function hasPhotoRefDrag(types: DOMStringList | readonly string[]): boolean {
  * Estado local — evita re-render do PatioView a cada tecla.
  */
 export function OsCommentComposer({
-  sending,
+  sending: _sending,
   inputClassName,
   draftRef,
   onSend,
 }: OsCommentComposerProps) {
+  void _sending;
   const [text, setText] = useState('');
   const [previews, setPreviews] = useState<PreviewItem[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -140,7 +140,8 @@ export function OsCommentComposer({
     });
   };
 
-  const canSend = (text.trim().length > 0 || previews.length > 0) && !sending;
+  /** Não bloqueia o envio pelo estado `sending` — a mensagem some do composer na hora (otimista). */
+  const canSend = text.trim().length > 0 || previews.length > 0;
   const fileCount = previews.filter((p) => p.kind === 'file').length;
   const refCount = previews.filter((p) => p.kind === 'ref').length;
 
@@ -150,7 +151,7 @@ export function OsCommentComposer({
     const photoRefs = previews
       .filter((p): p is Extract<PreviewItem, { kind: 'ref' }> => p.kind === 'ref')
       .map((p) => p.ref);
-    if ((!trimmed && files.length === 0 && photoRefs.length === 0) || sending) return;
+    if (!trimmed && files.length === 0 && photoRefs.length === 0) return;
     const snapshotText = trimmed;
     const snapshotPreviews = previews;
     setText('');
@@ -239,8 +240,7 @@ export function OsCommentComposer({
               <button
                 type="button"
                 onClick={() => removePreview(p.id)}
-                disabled={sending}
-                className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white shadow-md backdrop-blur-sm transition hover:bg-black/80 disabled:opacity-50"
+                className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white shadow-md backdrop-blur-sm transition hover:bg-black/80"
                 aria-label="Remover foto"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -251,8 +251,7 @@ export function OsCommentComposer({
             <button
               type="button"
               onClick={() => galleryInputRef.current?.click()}
-              disabled={sending}
-              className="flex h-[4.5rem] w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#007AFF]/35 bg-[#007AFF]/[0.06] text-[#007AFF] transition hover:bg-[#007AFF]/12 disabled:opacity-50 dark:border-[#007AFF]/45 dark:bg-[#007AFF]/12 dark:text-[#7ab8ff]"
+              className="flex h-[4.5rem] w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#007AFF]/35 bg-[#007AFF]/[0.06] text-[#007AFF] transition hover:bg-[#007AFF]/12 dark:border-[#007AFF]/45 dark:bg-[#007AFF]/12 dark:text-[#7ab8ff]"
               aria-label="Adicionar mais fotos"
             >
               <ImagePlus className="h-5 w-5" strokeWidth={2.2} />
@@ -298,7 +297,7 @@ export function OsCommentComposer({
           <button
             type="button"
             onClick={() => galleryInputRef.current?.click()}
-            disabled={sending || previews.length >= MAX_CHAT_PHOTOS}
+            disabled={previews.length >= MAX_CHAT_PHOTOS}
             className="flex h-10 w-10 items-center justify-center rounded-full text-[#007AFF] transition hover:bg-[#007AFF]/10 disabled:opacity-40 dark:text-[#7ab8ff] dark:hover:bg-[#007AFF]/15"
             title="Anexar fotos"
             aria-label="Anexar fotos da galeria"
@@ -308,7 +307,7 @@ export function OsCommentComposer({
           <button
             type="button"
             onClick={() => cameraInputRef.current?.click()}
-            disabled={sending || previews.length >= MAX_CHAT_PHOTOS}
+            disabled={previews.length >= MAX_CHAT_PHOTOS}
             className="flex h-10 w-10 items-center justify-center rounded-full text-[#007AFF] transition hover:bg-[#007AFF]/10 disabled:opacity-40 dark:text-[#7ab8ff] dark:hover:bg-[#007AFF]/15 sm:hidden"
             title="Tirar foto"
             aria-label="Tirar foto com a câmera"
@@ -358,7 +357,7 @@ export function OsCommentComposer({
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#007AFF] text-white shadow-lg shadow-blue-500/25 transition-all duration-200 hover:opacity-95 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Enviar mensagem"
         >
-          {sending ? <DynamicPill /> : <Send className="h-5 w-5" strokeWidth={2.2} />}
+          <Send className="h-5 w-5" strokeWidth={2.2} />
         </button>
       </div>
 
@@ -374,8 +373,7 @@ export function OsCommentComposer({
           <button
             type="button"
             onClick={clearPreviews}
-            disabled={sending}
-            className="font-semibold text-zinc-600 underline-offset-2 hover:underline disabled:opacity-50 dark:text-zinc-300"
+            className="font-semibold text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-300"
           >
             Limpar
           </button>

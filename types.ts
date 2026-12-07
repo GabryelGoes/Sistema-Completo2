@@ -77,6 +77,10 @@ export interface BoardAction {
     text: string;
     edited_at?: string | null; // Preenchido quando o comentário foi editado (exibe "editada")
     author_key?: string | null;
+    /** Mensagem otimista ainda não confirmada pelo servidor. */
+    send_status?: 'pending' | null;
+    /** Previews locais (blob:) enquanto o upload/envio não terminou. */
+    optimistic_photo_urls?: string[];
     views?: {
       reader_key: string;
       reader_display_name: string;

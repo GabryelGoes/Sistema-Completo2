@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, CheckCheck, Eye, FolderOpen, Pencil, SmilePlus, X } from 'lucide-react';
+import { Check, CheckCheck, Clock, Eye, FolderOpen, Pencil, SmilePlus, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import type { BoardAction } from '../../types';
@@ -81,15 +81,24 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
     () => stripOsChatPhotosMarker(action.data.text),
     [action.data.text]
   );
+  const isPendingSend = action.data.send_status === 'pending';
   const chatPhotos = useMemo(() => {
-    const refs = parseOsChatPhotosFromText(action.data.text);
-    return refs
+    const fromText = parseOsChatPhotosFromText(action.data.text)
       .map((p) => ({
         ...p,
         url: getVehiclePhotoPublicUrl(p.path),
       }))
       .filter((p): p is typeof p & { url: string } => Boolean(p.url));
-  }, [action.data.text]);
+    const optimistic = (action.data.optimistic_photo_urls ?? [])
+      .filter(Boolean)
+      .map((url, i) => ({
+        path: `optimistic-${i}`,
+        name: `foto-${i + 1}.jpg`,
+        source: 'upload' as const,
+        url,
+      }));
+    return [...fromText, ...optimistic];
+  }, [action.data.optimistic_photo_urls, action.data.text]);
   const chatPhotoUrls = useMemo(() => chatPhotos.map((p) => p.url), [chatPhotos]);
   const [editDraft, setEditDraft] = useState(displayText);
 
@@ -260,12 +269,15 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
           <>
             <button
               type="button"
-              onClick={openMenu}
+              onClick={isPendingSend ? undefined : openMenu}
+              disabled={isPendingSend}
               className={`max-w-full overflow-hidden text-left transition active:scale-[0.99] ${
                 mine
                   ? 'rounded-2xl rounded-br-md bg-[#D6EBFF] text-zinc-900 shadow-sm dark:bg-[#0A84FF] dark:text-white'
                   : 'rounded-2xl rounded-bl-md bg-slate-500 text-white shadow-sm dark:bg-slate-600 dark:text-zinc-50'
-              } ${chatPhotos.length && !displayText ? 'p-1' : 'px-3 py-2'}`}
+              } ${chatPhotos.length && !displayText ? 'p-1' : 'px-3 py-2'} ${
+                isPendingSend ? 'cursor-default opacity-[0.96]' : ''
+              }`}
             >
               {chatPhotos.length > 0 ? (
                 <div
@@ -332,15 +344,23 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
               ) : null}
               {mine ? (
                 <span className={`mt-1 flex items-center justify-end gap-0.5 ${chatPhotos.length && !displayText ? 'px-2 pb-1' : ''}`}>
-                  <CheckCheck
-                    className={`h-3.5 w-3.5 ${
-                      isRead
-                        ? 'text-[#53BDEB] dark:text-[#7DD3FC]'
-                        : 'text-zinc-500/80 dark:text-white/55'
-                    }`}
-                    strokeWidth={2.4}
-                    aria-label={isRead ? 'Lida' : 'Enviada'}
-                  />
+                  {isPendingSend ? (
+                    <Clock
+                      className="h-3.5 w-3.5 text-zinc-500/85 dark:text-white/55"
+                      strokeWidth={2.4}
+                      aria-label="Enviando"
+                    />
+                  ) : (
+                    <CheckCheck
+                      className={`h-3.5 w-3.5 ${
+                        isRead
+                          ? 'text-[#53BDEB] dark:text-[#7DD3FC]'
+                          : 'text-zinc-500/80 dark:text-white/55'
+                      }`}
+                      strokeWidth={2.4}
+                      aria-label={isRead ? 'Lida' : 'Enviada'}
+                    />
+                  )}
                 </span>
               ) : null}
             </button>
