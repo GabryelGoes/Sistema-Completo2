@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, CheckCircle2, ClipboardList, Loader2, Package, X } from 'lucide-react';
+import { Camera, CheckCircle2, ClipboardList, Package, X } from 'lucide-react';
 import {
   createWorkshopPartStockMovement,
   getServiceOrderBudgets,
@@ -23,6 +23,7 @@ import { patioOsSecModalPcClass, usePatioOsPcLayout } from './PatioOsPcLayoutCon
 import { useDesktopShellLayout } from '../ui/DesktopShellContext';
 import { uiOsModalCardSectionTitle, uiOsModalSectionAppIcon } from '../ui/appTypography';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export type BudgetScanLine = {
   key: string;
   description: string;
@@ -524,7 +525,7 @@ export const VehicleOsBudgetPartsScanModal: React.FC<VehicleOsBudgetPartsScanMod
             ) : null}
             {busy ? (
               <div className="flex items-center gap-2 text-[13px] font-medium text-zinc-600 dark:text-zinc-300">
-                <Loader2 className="h-4 w-4 animate-spin text-[#007AFF]" />
+                <DynamicPill size="compact" />
                 Registrando…
               </div>
             ) : null}
@@ -543,7 +544,7 @@ export const VehicleOsBudgetPartsScanModal: React.FC<VehicleOsBudgetPartsScanMod
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 custom-scrollbar sm:px-5 sm:py-4">
             {loading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-zinc-500">
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <DynamicPill />
                 Carregando peças aprovadas…
               </div>
             ) : lines.length === 0 ? (

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Send, Trash2, X } from 'lucide-react';
+import { Send, Trash2, X } from 'lucide-react';
 import {
   deleteSupportChatMessage,
   getSupportChatMessages,
@@ -13,6 +13,7 @@ import { useRegisterModalOpen } from './ui/ModalLayerContext';
 import { resolveIosModalOverlayClass } from './ui/iosModalStyles';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 type SupportBugsChatModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -236,7 +237,7 @@ export function SupportBugsChatModal({ isOpen, onClose, onUnreadChange }: Suppor
           >
             {loading && messages.length === 0 ? (
               <div className="flex h-full min-h-[12rem] items-center justify-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <DynamicPill size="compact" />
                 Carregando conversa…
               </div>
             ) : null}
@@ -333,7 +334,7 @@ export function SupportBugsChatModal({ isOpen, onClose, onUnreadChange }: Suppor
                               aria-label="Apagar registro"
                             >
                               {deletingId === msg.id ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                <DynamicPill size="compact" />
                               ) : (
                                 <Trash2 className="h-3.5 w-3.5" />
                               )}
@@ -376,7 +377,7 @@ export function SupportBugsChatModal({ isOpen, onClose, onUnreadChange }: Suppor
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#075E54] text-white shadow-md transition hover:bg-[#0b7a6d] disabled:cursor-not-allowed disabled:opacity-45 dark:bg-emerald-700"
                 aria-label="Enviar"
               >
-                {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+                {sending ? <DynamicPill /> : <Send className="h-5 w-5" />}
               </button>
             </div>
           </form>

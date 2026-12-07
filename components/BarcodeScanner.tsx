@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { CameraOff, Loader2, Minus, Plus, X, ZoomIn } from 'lucide-react';
+import { CameraOff, Minus, Plus, X, ZoomIn } from 'lucide-react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { normalizeBarcodeInput } from '../utils/workshopPartBarcode';
 import { RegistrationPortal } from './ui/RegistrationPortal';
@@ -7,6 +7,7 @@ import { resolveIosModalOverlayClass } from './ui/iosModalStyles';
 import { patioOsSecModalPcClass, usePatioOsPcLayout } from './patio/PatioOsPcLayoutContext';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 const SCANNER_Z = 'z-[145]';
 
 /** Formatos de código de barras 1D + QR (módulos ABS). */
@@ -412,7 +413,7 @@ export function BarcodeScanner({
 
             {starting && !error ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/55 text-sm">
-                <Loader2 className="h-7 w-7 animate-spin text-emerald-400" />
+                <DynamicPill size="compact" />
                 Abrindo câmera…
               </div>
             ) : null}

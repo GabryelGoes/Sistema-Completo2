@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardCheck, Loader2 } from 'lucide-react';
+import { ClipboardCheck } from 'lucide-react';
 import {
   deferRdaEvalRequest,
   dismissRdaEvalRequest,
@@ -15,6 +15,7 @@ import type { QualityRadarTechnicianOption } from '../../utils/qualityRadarTechn
 import { hub } from './hubTheme';
 import { HubEmptyState, HubSectionHeader, HubStatCard } from './HubPrimitives';
 
+import { DynamicPill } from '../ui/DynamicPill';
 const STATUS_LABEL: Record<RdaEvalRequestStatus, string> = {
   pending: 'Pendente',
   deferred: 'Adiada',
@@ -259,7 +260,7 @@ export function EvaluationsPanel({
         <div className={`${hub.surface} p-4`}>
           {loading ? (
             <p className={`flex items-center gap-2 text-[13px] ${hub.muted}`}>
-              <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
+              <DynamicPill size="compact" /> Carregando…
             </p>
           ) : requests.length === 0 ? (
             <HubEmptyState
@@ -476,7 +477,7 @@ export function EvaluationsPanel({
                         })
                       }
                     >
-                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                      {busy ? <DynamicPill size="compact" /> : null}
                       Salvar avaliação
                     </button>
                   </div>

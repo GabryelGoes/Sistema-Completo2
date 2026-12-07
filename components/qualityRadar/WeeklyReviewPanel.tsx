@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Loader2, MessageSquare, Send, Sparkles, Users, X } from 'lucide-react';
+import { ArrowLeft, Check, MessageSquare, Send, Sparkles, Users, X } from 'lucide-react';
 import {
   createQualityWeeklyReview,
   decideQualityWeeklyDraft,
@@ -14,6 +14,7 @@ import type { QualityRadarTechnicianOption } from '../../utils/qualityRadarTechn
 import { hub } from './hubTheme';
 import { INTERVIEW_TOPICS } from '../../services/qualityRadar/weeklyReviewDefaults';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type ChatLine = { role: 'user' | 'assistant'; content: string };
 
 type Props = {
@@ -359,7 +360,7 @@ export function WeeklyReviewPanel({ employees }: Props) {
               ))}
               {busy && (
                 <div className={`flex items-center gap-2 text-[13px] ${hub.muted}`}>
-                  <Loader2 className="h-4 w-4 animate-spin" /> RDA consultando registros…
+                  <DynamicPill size="compact" /> RDA consultando registros…
                 </div>
               )}
             </div>
@@ -500,7 +501,7 @@ export function WeeklyReviewPanel({ employees }: Props) {
         </div>
         {loadingList ? (
           <div className={`flex items-center gap-2 p-4 text-[13px] ${hub.muted}`}>
-            <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
+            <DynamicPill size="compact" /> Carregando…
           </div>
         ) : reviews.length === 0 ? (
           <p className={`p-4 text-[13px] ${hub.muted}`}>Nenhuma revisão ainda.</p>

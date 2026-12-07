@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, Loader2, Save, ClipboardList, Calendar } from 'lucide-react';
+import { X, Save, ClipboardList, Calendar } from 'lucide-react';
 import { PatioCarIcon } from './ui/PatioCarIcon';
 import { getWorkshopSettings, updateWorkshopSettings } from '../services/apiService';
 import { useRegisterModalOpen } from './ui/ModalLayerContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface TechnicianAccessModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -78,7 +79,7 @@ export const TechnicianAccessModal: React.FC<TechnicianAccessModalProps> = ({ is
 
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-brand-yellow" />
+              <DynamicPill size="lg" />
             </div>
           ) : (
             <div className="space-y-2">
@@ -166,7 +167,7 @@ export const TechnicianAccessModal: React.FC<TechnicianAccessModalProps> = ({ is
               disabled={saving}
               className="mt-6 w-full py-3.5 rounded-xl bg-brand-yellow hover:bg-[#fcd61e] disabled:opacity-50 text-black font-semibold flex items-center justify-center gap-2 transition-colors"
             >
-              {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+              {saving ? <DynamicPill /> : <Save className="w-5 h-5" />}
               {saving ? 'Salvando...' : 'Salvar'}
             </button>
           )}

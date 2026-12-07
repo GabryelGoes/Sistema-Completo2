@@ -1,18 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  ChevronRight,
-  Command,
-  History,
-  Loader2,
-  Package,
-  Plus,
-  ScanLine,
-  Search,
-  ShoppingBag,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, ChevronRight, Command, History, Package, Plus, ScanLine, Search, ShoppingBag, Trash2, X } from 'lucide-react';
 import {
   deleteWorkshopAbsModuleModel,
   getWorkshopAbsModuleModel,
@@ -54,6 +41,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type WorkshopAbsModulesHomeDashboardProps = {
   onBack: () => void;
   /** Deep-link: abre unidade ao montar. */
@@ -550,7 +538,7 @@ export function WorkshopAbsModulesHomeDashboard({
                 className="w-full rounded-2xl border-0 bg-white py-3 pl-11 pr-20 text-[15px] text-zinc-900 shadow-none placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/35 dark:bg-zinc-900 dark:text-white"
               />
               <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-0.5 rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[11px] font-semibold text-zinc-500 sm:inline-flex dark:border-white/10 dark:bg-white/5">
-                {refreshing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Command className="h-3 w-3" />}
+                {refreshing ? <DynamicPill size="compact" /> : <Command className="h-3 w-3" />}
                 {refreshing ? '' : 'K'}
               </span>
               {queryInput ? (
@@ -621,7 +609,7 @@ export function WorkshopAbsModulesHomeDashboard({
 
           {loading ? (
             <div className="flex items-center justify-center py-16 text-zinc-500">
-              <Loader2 className="h-8 w-8 animate-spin" />
+              <DynamicPill size="lg" />
             </div>
           ) : models.length === 0 ? (
             <div className="px-4 py-12 text-center">
@@ -722,7 +710,7 @@ export function WorkshopAbsModulesHomeDashboard({
                         aria-label="Excluir modelo"
                       >
                         {deletingId === m.id ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <DynamicPill size="compact" />
                         ) : (
                           <Trash2 className="h-4 w-4" />
                         )}

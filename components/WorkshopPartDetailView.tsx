@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Pencil, Printer, Tag, Trash2, ZoomIn } from 'lucide-react';
+import { Pencil, Printer, Tag, Trash2, ZoomIn } from 'lucide-react';
 import type { WorkshopPartLabContext } from '../services/apiService';
 import { printWorkshopPartSheet } from '../utils/workshopPartPrintSheet';
 import { Lightbox } from './Lightbox';
@@ -18,6 +18,7 @@ import { WorkshopPartStockBadge } from './ui/WorkshopPartStockBadge';
 import { useEstoquePcLayout } from './estoque/EstoquePcLayoutContext';
 import type { PartPhotoSlot } from './WorkshopPartRegistrationForm';
 
+import { DynamicPill } from './ui/DynamicPill';
 const labelCls =
   'text-[11px] font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400';
 const valueCls = 'text-[14px] text-zinc-900 dark:text-zinc-100';
@@ -228,7 +229,7 @@ export function WorkshopPartDetailView({
     <div className={pcLayout ? 'estoque-pc-detail' : 'space-y-5'}>
       {loading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+          <DynamicPill size="lg" />
         </div>
       ) : (
         <>

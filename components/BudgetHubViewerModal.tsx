@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Calculator, CheckCircle2, Printer, RefreshCw, X, ArrowRightCircle } from "lucide-react";
+import { Calculator, CheckCircle2, Printer, X, ArrowRightCircle } from 'lucide-react';
 import { ModalPortal } from "./ui/ModalPortal";
 import {
   budgetChronologicalNumber,
@@ -31,6 +31,7 @@ import {
   budgetReadModalShellClass,
 } from "./budget/budgetReadModalTheme";
 
+import { DynamicPill } from './ui/DynamicPill';
 export interface BudgetHubViewerModalProps {
   serviceOrderId: string;
   budgetId: string;
@@ -211,7 +212,7 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
           <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">
             {loading ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-slate-600">
-                <RefreshCw className="h-8 w-8 animate-spin opacity-70" />
+                <DynamicPill size="lg" />
                 <p className="text-sm font-medium">Carregando orçamento…</p>
               </div>
             ) : error ? (

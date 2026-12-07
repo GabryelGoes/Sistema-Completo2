@@ -1,16 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import {
-  X,
-  Check,
-  Tags,
-  Printer,
-  Loader2,
-  Plus,
-  Pencil,
-  Trash2,
-  MoreHorizontal,
-  Tag,
-} from 'lucide-react';
+import { X, Check, Tags, Printer, Plus, Pencil, Trash2, MoreHorizontal, Tag } from 'lucide-react';
 import { iosModalShell, iosModalClose, iosModalInsetCard, SHELL_MODULE_OVERLAY_Z, NESTED_STOCK_OVERLAY_Z } from './ui/iosModalStyles';
 
 import {
@@ -102,6 +91,7 @@ import { storageSiteLabel } from '../utils/workshopPartFields';
 import { WorkshopPartsHomeDashboard } from './WorkshopPartsHomeDashboard';
 import { WorkshopAbsModulesHomeDashboard } from './WorkshopAbsModulesHomeDashboard';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface WorkshopPartsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -1528,7 +1518,7 @@ export const WorkshopPartsModal: React.FC<WorkshopPartsModalProps> = ({
           >
             {loadingRegistrationPurchases ? (
               <div className="flex justify-center py-16">
-                <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+                <DynamicPill size="lg" />
               </div>
             ) : (
               <WorkshopPartRegistrationForm
@@ -1802,7 +1792,7 @@ export const WorkshopPartsModal: React.FC<WorkshopPartsModalProps> = ({
                 disabled={!newCategoryName.trim() || categoryCreating}
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-[15px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 transition-colors"
               >
-                {categoryCreating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                {categoryCreating ? <DynamicPill /> : <Plus className="w-5 h-5" />}
                 Criar
               </button>
             </div>

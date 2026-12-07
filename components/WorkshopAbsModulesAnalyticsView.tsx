@@ -1,14 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  BarChart3,
-  Loader2,
-  Package,
-  RefreshCw,
-  Scissors,
-  TrendingUp,
-  Wallet,
-} from 'lucide-react';
+import { ArrowLeft, BarChart3, Package, RefreshCw, Scissors, TrendingUp, Wallet } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -29,6 +20,7 @@ import { formatBRL, formatCompactBRL } from '../utils/workshopPartsAnalytics';
 import type { AbsModulesAnalyticsResponse } from '../utils/workshopAbsModulesAnalytics';
 import { absModuleKindLabel, formatAbsModuleMoney } from '../utils/workshopAbsModules';
 
+import { DynamicPill } from './ui/DynamicPill';
 type PeriodPreset = '7d' | '30d' | '90d' | 'month' | 'year';
 
 const PERIOD_OPTIONS: { id: PeriodPreset; label: string }[] = [
@@ -269,7 +261,7 @@ export function WorkshopAbsModulesAnalyticsView({ onBack }: WorkshopAbsModulesAn
             disabled={loading}
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-[13px] font-semibold text-white shadow-none hover:bg-emerald-500 disabled:opacity-50"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-4 w-4" />}
             Atualizar
           </button>
         </div>
@@ -301,7 +293,7 @@ export function WorkshopAbsModulesAnalyticsView({ onBack }: WorkshopAbsModulesAn
 
         {loading && !data ? (
           <div className="flex justify-center py-20">
-            <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+            <DynamicPill size="lg" />
           </div>
         ) : null}
 

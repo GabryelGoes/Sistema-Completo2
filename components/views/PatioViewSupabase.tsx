@@ -1,12 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import {
-  RefreshCw,
-  User,
-  ArrowRight,
-  Copy,
-  Calendar,
-  AlertCircle,
-} from "lucide-react";
+import { RefreshCw, User, ArrowRight, Copy, Calendar, AlertCircle } from 'lucide-react';
 import { PatioCarIcon } from "../ui/PatioCarIcon";
 import { Customer } from "../../types";
 import {
@@ -18,6 +11,7 @@ import {
 } from "../../services/apiService";
 import type { ServiceOrderStatus } from "../../constants/serviceOrderStages";
 
+import { DynamicPill } from '../ui/DynamicPill';
 interface PatioViewSupabaseProps {
   onUseCustomerData?: (data: Customer) => void;
   actorOptions?: ServiceOrderUpdateActor;
@@ -142,7 +136,7 @@ export const PatioViewSupabase: React.FC<PatioViewSupabaseProps> = ({
           className="p-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 hover:text-brand-yellow hover:border-brand-yellow/30 transition-all disabled:opacity-50"
           title="Atualizar"
         >
-          <RefreshCw className={`w-5 h-5 ${loading ? "animate-spin" : ""}`} />
+          {loading ? <DynamicPill /> : <RefreshCw className="w-5 h-5" />}
         </button>
       </div>
 
@@ -155,7 +149,7 @@ export const PatioViewSupabase: React.FC<PatioViewSupabaseProps> = ({
 
       {loading && orders.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
-          <RefreshCw className="w-10 h-10 animate-spin text-brand-yellow mb-4" />
+          <DynamicPill size="lg" />
           <p>Carregando ordens...</p>
         </div>
       ) : (
@@ -221,7 +215,7 @@ export const PatioViewSupabase: React.FC<PatioViewSupabaseProps> = ({
                           className="px-3 py-1.5 rounded-lg bg-brand-yellow text-black text-xs font-bold hover:bg-[#fcd61e] transition-colors disabled:opacity-50 flex items-center gap-1"
                         >
                           {movingId === order.id ? (
-                            <RefreshCw className="w-3 h-3 animate-spin" />
+                            <DynamicPill size="compact" />
                           ) : (
                             <ArrowRight className="w-3 h-3" />
                           )}
@@ -236,7 +230,7 @@ export const PatioViewSupabase: React.FC<PatioViewSupabaseProps> = ({
                           title="Usar dados na Recepção"
                         >
                           {useReceptionId === order.id ? (
-                            <RefreshCw className="w-3 h-3 animate-spin" />
+                            <DynamicPill size="compact" />
                           ) : (
                             <Copy className="w-3 h-3" />
                           )}

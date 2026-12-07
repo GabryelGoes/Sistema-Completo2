@@ -1,18 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronLeft,
-  Image as ImageIcon,
-  Loader2,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Share2,
-  Trash2,
-  X,
-  Camera,
-  Images,
-  Check,
-} from 'lucide-react';
+import { ChevronLeft, Image as ImageIcon, MoreHorizontal, Pencil, Plus, Share2, Trash2, X, Camera, Images, Check } from 'lucide-react';
 import { StorageThumbImg } from '../ui/StorageThumbImg';
 import { ModalPortal } from '../ui/ModalPortal';
 import { patioOsSecModalPcClass, usePatioOsPcLayout } from './PatioOsPcLayoutContext';
@@ -31,6 +18,7 @@ import {
 } from '../../services/apiService';
 import { OS_PHOTO_REF_DRAG_MIME } from '../../utils/osCommentChatPhotos';
 
+import { DynamicPill } from '../ui/DynamicPill';
 function attachmentDisplayName(fileName: string): string {
   const base = String(fileName || '').split('/').pop() || fileName;
   return base
@@ -922,7 +910,7 @@ export function PatioPhotoAlbums({
         role="status"
         aria-live="polite"
       >
-        <Loader2 className="h-5 w-5 animate-spin text-[#007AFF]" aria-hidden />
+        <DynamicPill />
         {dense ? (
           <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
             Carregando pastas…
@@ -986,7 +974,7 @@ export function PatioPhotoAlbums({
           </button>
           {liveCameraUploadCount > 0 ? (
             <div className="absolute left-1/2 top-[max(1rem,env(safe-area-inset-top))] z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/55 px-3 py-1.5 text-[12px] font-semibold text-white">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <DynamicPill size="compact" />
               Salvando…
             </div>
           ) : null}
@@ -1068,7 +1056,7 @@ export function PatioPhotoAlbums({
                 aria-label="Adicionar pela câmera"
               >
                 {uploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <DynamicPill size="compact" />
                 ) : (
                   <Camera className="h-4 w-4" strokeWidth={2.25} />
                 )}
@@ -1088,7 +1076,7 @@ export function PatioPhotoAlbums({
 
         {loadingFolder ? (
           <div className="flex items-center justify-center gap-2 py-12" role="status">
-            <Loader2 className="h-5 w-5 animate-spin text-[#007AFF]" aria-hidden />
+            <DynamicPill />
             {dense ? (
               <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
                 Carregando fotos…
@@ -1221,7 +1209,7 @@ export function PatioPhotoAlbums({
                             aria-label="Excluir foto"
                           >
                             {isDeleting ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <DynamicPill size="compact" />
                             ) : (
                               <Trash2 className="h-3.5 w-3.5" />
                             )}
@@ -1266,7 +1254,7 @@ export function PatioPhotoAlbums({
                           onClick={() => void handleRenamePhoto(photo)}
                           className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF] px-2 py-0.5 text-[11px] font-semibold text-white disabled:opacity-50"
                         >
-                          {isRenamingThis ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+                          {isRenamingThis ? <DynamicPill size="compact" /> : <Check className="h-3 w-3" />}
                           OK
                         </button>
                       </div>
@@ -1457,7 +1445,7 @@ export function PatioPhotoAlbums({
                         aria-label="Opções da pasta"
                       >
                         {busy ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <DynamicPill size="compact" />
                         ) : (
                           <MoreHorizontal className="h-4 w-4" />
                         )}
@@ -1566,7 +1554,7 @@ export function PatioPhotoAlbums({
                 </div>
                 {loadingLibraryPhotos ? (
                   <div className="flex justify-center py-8">
-                    <Loader2 className="h-5 w-5 animate-spin text-[#007AFF]" />
+                    <DynamicPill />
                   </div>
                 ) : libraryPhotos.length === 0 ? (
                   <p className="rounded-2xl bg-zinc-50 px-3 py-4 text-center text-[13px] text-zinc-500 dark:bg-white/[0.04] dark:text-zinc-400">
@@ -1636,7 +1624,7 @@ export function PatioPhotoAlbums({
                 onClick={() => void handleCreateFolder()}
                 className="inline-flex items-center gap-2 rounded-full bg-[#007AFF] px-5 py-2.5 text-[14px] font-semibold text-white disabled:opacity-50"
               >
-                {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {creating ? <DynamicPill size="compact" /> : null}
                 {importPhotoPaths.length > 0
                   ? `Criar com ${importPhotoPaths.length} foto${importPhotoPaths.length === 1 ? '' : 's'}`
                   : 'Criar'}

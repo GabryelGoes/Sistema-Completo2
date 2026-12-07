@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bluetooth, BluetoothConnected, Loader2, Printer, Tag, X } from 'lucide-react';
+import { Bluetooth, BluetoothConnected, Printer, Tag, X } from 'lucide-react';
 import {
   NIIMBOT_MODEL_LABEL,
   NIIMBOT_SIZE_LABEL,
@@ -18,6 +18,7 @@ import { iosModalClose, iosModalShell } from './ui/iosModalStyles';
 import { useBrowserBackLayer } from './ui/BackNavigationContext';
 import { NiimbotBleConnectControls } from './NiimbotBleConnectControls';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type PatioPecasLabelPrintModalProps = {
   open: boolean;
   label: PatioPecasLabelInput | null;
@@ -148,7 +149,7 @@ export function PatioPecasLabelPrintModal({
               </div>
             ) : (
               <div className="flex items-center justify-center gap-2 py-8 text-[13px] text-zinc-500">
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <DynamicPill />
                 Montando etiqueta…
               </div>
             )}
@@ -218,7 +219,7 @@ export function PatioPecasLabelPrintModal({
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-3 text-[15px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
             >
               {printing ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <DynamicPill />
               ) : (
                 <Printer className="h-5 w-5" />
               )}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshCw, Search, User } from 'lucide-react';
+import { Search, User } from 'lucide-react';
 import type {
   QualityIncident,
   QualityIncidentCategory,
@@ -20,6 +20,7 @@ import type { QualityRadarTechnicianOption } from '../../utils/qualityRadarTechn
 import { hub } from './hubTheme';
 import { HubEmptyState, HubSectionHeader } from './HubPrimitives';
 
+import { DynamicPill } from '../ui/DynamicPill';
 export function IncidentsListPanel({
   items,
   loading,
@@ -157,7 +158,7 @@ export function IncidentsListPanel({
 
         {loading && !items ? (
           <div className={`flex flex-col items-center gap-3 py-16 ${hub.muted}`}>
-            <RefreshCw className="h-8 w-8 animate-spin text-zinc-400" />
+            <DynamicPill size="lg" />
             <p>Carregando ocorrências…</p>
           </div>
         ) : items && items.length === 0 ? (

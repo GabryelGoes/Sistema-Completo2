@@ -1,14 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Archive,
-  Check,
-  Download,
-  Loader2,
-  Play,
-  RefreshCw,
-  SkipForward,
-  AlertTriangle,
-} from 'lucide-react';
+import { Archive, Check, Download, Play, RefreshCw, SkipForward, AlertTriangle } from 'lucide-react';
 import {
   approveQualityPersonWeeklyReport,
   approveQualityTeamWeeklyReport,
@@ -31,6 +22,7 @@ import {
 } from '../../utils/qualityWeeklyReportsPdf';
 import { hub } from './hubTheme';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type Props = {
   onOpenInterview?: (weeklyReviewId: string | null, personName: string) => void;
 };
@@ -406,7 +398,7 @@ export function WeeklyCyclePanel({ onOpenInterview }: Props) {
           </div>
           {loading ? (
             <div className={`flex items-center gap-2 p-3 text-[12px] ${hub.muted}`}>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> …
+              <DynamicPill size="compact" /> …
             </div>
           ) : cycles.length === 0 ? (
             <p className={`p-3 text-[12px] ${hub.muted}`}>Nenhum ciclo. Prepare a semana.</p>

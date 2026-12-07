@@ -1,14 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ArrowLeft,
-  Building2,
-  Loader2,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Building2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   createWorkshopSupplier,
   deleteWorkshopSupplier,
@@ -36,6 +27,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type WorkshopSuppliersModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -302,7 +294,7 @@ export function WorkshopSuppliersModal({ isOpen, onClose }: WorkshopSuppliersMod
 
               {loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-zinc-500">
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <DynamicPill />
                   Carregando…
                 </div>
               ) : filtered.length === 0 ? (
@@ -571,7 +563,7 @@ export function WorkshopSuppliersModal({ isOpen, onClose }: WorkshopSuppliersMod
                     onClick={() => void handleSave()}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-[15px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                   >
-                    {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Building2 className="h-5 w-5" />}
+                    {saving ? <DynamicPill /> : <Building2 className="h-5 w-5" />}
                     {editingId ? 'Salvar alterações' : 'Cadastrar fornecedor'}
                   </button>
                 ) : null}
@@ -585,7 +577,7 @@ export function WorkshopSuppliersModal({ isOpen, onClose }: WorkshopSuppliersMod
                     onClick={() => void handleSave()}
                     className="inline-flex min-w-[14rem] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                   >
-                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Building2 className="h-4 w-4" />}
+                    {saving ? <DynamicPill size="compact" /> : <Building2 className="h-4 w-4" />}
                     {editingId ? 'Salvar alterações' : 'Cadastrar fornecedor'}
                   </button>
                 </div>

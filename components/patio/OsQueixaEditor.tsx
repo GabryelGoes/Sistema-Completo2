@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { RefreshCw, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type OsQueixaEditorProps = {
   initialText: string;
   saving: boolean;
@@ -45,7 +46,7 @@ export function OsQueixaEditor({
           disabled={saving}
           className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF] px-2.5 py-1.5 text-[12px] font-semibold text-white shadow-sm shadow-blue-500/20 transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-45"
         >
-          {saving ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+          {saving ? <DynamicPill size="compact" /> : <Save className="h-3 w-3" />}
           Salvar
         </button>
       </div>

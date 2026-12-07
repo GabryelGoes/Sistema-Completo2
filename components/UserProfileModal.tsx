@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Camera, Loader2, Check, User, Lock } from 'lucide-react';
+import { X, Camera, Check, User, Lock } from 'lucide-react';
 import { iosModalShell, iosModalClose, iosModalInsetCard, iosInput, resolveIosModalOverlayClass, PROFILE_PHOTO_EDITOR_Z } from './ui/iosModalStyles';
 import { ModalPortal } from './ui/ModalPortal';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
@@ -15,6 +15,7 @@ import { LOGIN_PASSWORD_MIN_LENGTH } from '../utils/loginPasswordPolicy';
 import { isSelectableProfilePhoto } from '../utils/profilePhotoFile';
 import { ajustesPcChildClass } from './ajustes/AjustesPcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 const ACCENT_COLORS = [
   { id: 'blue', label: 'Azul', bg: 'bg-blue-500', ring: 'ring-blue-500' },
   { id: 'emerald', label: 'Verde', bg: 'bg-emerald-500', ring: 'ring-emerald-500' },
@@ -269,7 +270,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               )}
               {savingPhoto ? (
                 <span className="absolute inset-0 z-[2] flex items-center justify-center bg-black/40">
-                  <Loader2 className="h-7 w-7 animate-spin text-white" />
+                  <DynamicPill size="compact" />
                 </span>
               ) : null}
             </button>
@@ -312,7 +313,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 placeholder="Seu nome"
               />
               <button type="submit" disabled={savingName} className="px-4 py-3 rounded-xl bg-violet-500 hover:bg-violet-600 disabled:opacity-50 text-white font-medium flex items-center gap-1">
-                {savingName ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+                {savingName ? <DynamicPill /> : <Check className="w-5 h-5" />}
                 Salvar
               </button>
             </div>
@@ -378,7 +379,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <p className="text-[12px] text-zinc-500 dark:text-zinc-400">{passwordChangeBlockReason}</p>
             ) : null}
             <button type="submit" disabled={changingPassword || passwordChangeBlockReason !== null} className="w-full py-3 rounded-xl bg-zinc-700 hover:bg-zinc-600 disabled:opacity-50 text-white font-medium flex items-center justify-center gap-2">
-              {changingPassword ? <Loader2 className="w-5 h-5 animate-spin" /> : <Lock className="w-5 h-5" />}
+              {changingPassword ? <DynamicPill /> : <Lock className="w-5 h-5" />}
               Alterar senha
             </button>
           </form>

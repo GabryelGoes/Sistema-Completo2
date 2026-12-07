@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, FolderOpen, ImagePlus, RefreshCw, Send, X } from 'lucide-react';
+import { Camera, FolderOpen, ImagePlus, Send, X } from 'lucide-react';
 import {
   OS_PHOTO_REF_DRAG_MIME,
   parseOsPhotoDragPayload,
   type OsChatPhotoRef,
 } from '../../utils/osCommentChatPhotos';
 
+import { DynamicPill } from '../ui/DynamicPill';
 const MAX_CHAT_PHOTOS = 10;
 const ACCEPT_IMAGES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,image/*';
 
@@ -357,7 +358,7 @@ export function OsCommentComposer({
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#007AFF] text-white shadow-lg shadow-blue-500/25 transition-all duration-200 hover:opacity-95 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Enviar mensagem"
         >
-          {sending ? <RefreshCw className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" strokeWidth={2.2} />}
+          {sending ? <DynamicPill /> : <Send className="h-5 w-5" strokeWidth={2.2} />}
         </button>
       </div>
 

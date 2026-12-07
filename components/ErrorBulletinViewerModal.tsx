@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Car, Loader2, Pencil, Printer, Trash2, X } from 'lucide-react';
+import { Car, Pencil, Printer, Trash2, X } from 'lucide-react';
 import { ModalPortal } from './ui/ModalPortal';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
 import { desktopShellViewportOverlayClass } from '../utils/desktopShellOverlay';
@@ -15,6 +15,7 @@ import {
 import { printErrorBulletin } from '../utils/errorBulletinPrintSheet';
 import { isAttachmentImage, isAttachmentPdf } from '../utils/attachmentPreviewHelpers';
 
+import { DynamicPill } from './ui/DynamicPill';
 const STATUS_LABEL: Record<ErrorBulletinStatus, string> = {
   published: 'Publicado',
   draft: 'Rascunho',
@@ -184,7 +185,7 @@ export const ErrorBulletinViewerModal: React.FC<Props> = ({
               onClick={() => void handleDelete()}
               className="inline-flex items-center gap-1.5 rounded-xl border border-red-300 bg-red-500 px-3 py-2 text-[13px] font-semibold text-white transition hover:bg-red-600 disabled:opacity-50"
             >
-              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {deleting ? <DynamicPill size="compact" /> : <Trash2 className="h-4 w-4" />}
               Excluir
             </button>
             <button
@@ -201,7 +202,7 @@ export const ErrorBulletinViewerModal: React.FC<Props> = ({
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
           {loading ? (
             <div className="flex flex-col items-center gap-3 py-20 text-zinc-500">
-              <Loader2 className="h-9 w-9 animate-spin text-amber-500" />
+              <DynamicPill size="lg" />
               <p>Carregando boletim…</p>
             </div>
           ) : error ? (

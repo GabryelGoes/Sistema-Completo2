@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, History, Loader2, Maximize2, Scissors, X } from 'lucide-react';
+import { ExternalLink, History, Maximize2, Scissors, X } from 'lucide-react';
 import {
   getWorkshopAbsModuleDisassembly,
   type WorkshopAbsDisassemblyDetail,
@@ -23,6 +23,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type AbsDisassemblyDetailModalProps = {
   open: boolean;
   /** Qualquer public_id envolvido (origem, restante ou retirado). */
@@ -282,7 +283,7 @@ export function AbsDisassemblyDetailModal({
           >
             {loading ? (
               <div className="flex justify-center py-16">
-                <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+                <DynamicPill size="lg" />
               </div>
             ) : error ? (
               <div className="rounded-2xl bg-red-50 px-4 py-3 text-[14px] text-red-800 dark:bg-red-950/40 dark:text-red-200">

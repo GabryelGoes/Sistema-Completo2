@@ -1,13 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  LayoutGrid,
-  List,
-  Plus,
-  RefreshCw,
-  Search,
-  Settings2,
-} from 'lucide-react';
+import { AlertTriangle, LayoutGrid, List, Plus, RefreshCw, Search, Settings2 } from 'lucide-react';
 import { ErrorBulletinEditorModal } from '../ErrorBulletinEditorModal';
 import { ErrorBulletinViewerModal } from '../ErrorBulletinViewerModal';
 import {
@@ -18,6 +10,7 @@ import {
 import type { AuthSession } from '../../services/apiService';
 import { ERROR_BULLETIN_ICON, TECHNICAL_BULLETINS_MODULE_LABEL } from '../../constants/errorBulletinIcon';
 
+import { DynamicPill } from '../ui/DynamicPill';
 const SETTINGS_KEY = 'app_error_bulletin_settings_v1';
 
 type BulletinSettings = {
@@ -192,7 +185,7 @@ export const ErrorBulletinView: React.FC<{
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-2xl bg-white/20 px-3 py-2 text-[13px] font-semibold text-white transition hover:bg-white/30 disabled:opacity-50"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-4 w-4" />}
               Atualizar
             </button>
             <button
@@ -312,7 +305,7 @@ export const ErrorBulletinView: React.FC<{
 
         {loading && !items ? (
           <div className="flex flex-col items-center gap-3 py-16 text-zinc-500">
-            <RefreshCw className="h-10 w-10 animate-spin text-amber-500" />
+            <DynamicPill size="lg" />
             <p>Carregando boletins…</p>
           </div>
         ) : items && items.length === 0 ? (

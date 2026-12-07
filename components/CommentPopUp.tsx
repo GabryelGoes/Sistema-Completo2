@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Send, Loader2, Sparkles } from 'lucide-react';
+import { X, Send, Sparkles } from 'lucide-react';
 import type { Notification } from '../services/apiService';
 import { addServiceOrderComment, getServiceOrderComments, getWorkshopSettings, markServiceOrderCommentsRead, type ServiceOrderComment } from '../services/apiService';
 import {
@@ -15,6 +15,7 @@ import { useRegisterModalOpen } from './ui/ModalLayerContext';
 import { ModalPortal } from './ui/ModalPortal';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface CommentPopUpProps {
   notification: Notification;
   onClose: () => void;
@@ -219,7 +220,7 @@ export const CommentPopUp: React.FC<CommentPopUpProps> = ({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 custom-scrollbar sm:px-8">
           {loadingConversation ? (
             <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-[#007AFF]" />
+              <DynamicPill size="lg" />
               <p className="text-[15px] text-zinc-500 dark:text-zinc-400">Carregando conversa…</p>
             </div>
           ) : conversation.length > 0 ? (
@@ -316,7 +317,7 @@ export const CommentPopUp: React.FC<CommentPopUpProps> = ({
                 aria-label="Enviar resposta"
               >
                 {sending ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <DynamicPill />
                 ) : (
                   <Send className="h-5 w-5" strokeWidth={2.2} />
                 )}

@@ -1,20 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Bell,
-  CheckCircle2,
-  ChevronDown,
-  History,
-  Info,
-  Lightbulb,
-  Loader2,
-  Radar,
-  RefreshCw,
-  Settings2,
-  ShieldAlert,
-  Sparkles,
-} from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Bell, CheckCircle2, ChevronDown, History, Info, Lightbulb, Radar, RefreshCw, Settings2, ShieldAlert, Sparkles } from 'lucide-react';
 import {
   fetchRdaProactiveDashboard,
   proposeRdaKnowledge,
@@ -27,6 +12,7 @@ import {
 import { AjustesPcOpsEyebrow } from '../ajustes/AjustesPcOpsEyebrow';
 import { RdaSettingsChildShell } from './RdaSettingsChildShell';
 
+import { DynamicPill } from '../ui/DynamicPill';
 type Props = {
   isOpen: boolean;
   onClose: () => void;
@@ -452,7 +438,7 @@ export const RdaProactiveIntelligencePanel: React.FC<Props> = ({
                 className="inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-[12px] font-semibold transition-colors hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
               >
                 {busyId === 'run-scan' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <DynamicPill size="compact" />
                 ) : (
                   <Radar className="h-3.5 w-3.5" />
                 )}
@@ -465,7 +451,7 @@ export const RdaProactiveIntelligencePanel: React.FC<Props> = ({
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
               aria-label="Atualizar"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-4 w-4" />}
             </button>
           </div>
         </div>
@@ -744,7 +730,7 @@ export const RdaProactiveIntelligencePanel: React.FC<Props> = ({
                         }}
                       >
                         {busyId === d.knowledgeKeyHint ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <DynamicPill size="compact" />
                         ) : null}
                         {busyId === d.knowledgeKeyHint ? 'Enviando…' : 'Propor'}
                       </button>
@@ -1308,7 +1294,7 @@ function ConfigSection(props: {
               .finally(() => props.setBusyId(null));
           }}
         >
-          {props.busyId === 'save-config' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          {props.busyId === 'save-config' ? <DynamicPill size="compact" /> : null}
           Salvar
         </button>
         <button
@@ -1334,7 +1320,7 @@ function ConfigSection(props: {
           }}
         >
           {props.busyId === 'run-scan' ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <DynamicPill size="compact" />
           ) : (
             <Radar className="h-3.5 w-3.5" />
           )}

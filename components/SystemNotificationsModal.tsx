@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Loader2, Sparkles, Trash2, X } from "lucide-react";
+import { Sparkles, Trash2, X } from 'lucide-react';
 import { SYSTEM_NOTIFICATIONS_ICON } from "../constants/systemNotificationsIcon";
 import {
   getSystemNotificationsConfig,
@@ -30,6 +30,7 @@ import { ajustesPcOpsClass } from "./ajustes/AjustesPcLayoutContext";
 import { AjustesPcOpsEyebrow } from "./ajustes/AjustesPcOpsEyebrow";
 import { formatApiFailureMessage } from "../utils/apiHttpError";
 
+import { DynamicPill } from './ui/DynamicPill';
 type UserDraft = { systemUserId: string; displayName: string };
 type SystemUserDraft = UserDraft & { notificationTypes: string[] };
 
@@ -240,7 +241,7 @@ export const SystemNotificationsModal: React.FC<SystemNotificationsModalProps> =
           >
           {loading ? (
             <div className="flex justify-center py-16">
-              <Loader2 className="w-8 h-8 animate-spin text-sky-500" />
+              <DynamicPill size="lg" />
             </div>
           ) : (
             <form onSubmit={handleSave} className="space-y-5 mt-4">
@@ -644,7 +645,7 @@ export const SystemNotificationsModal: React.FC<SystemNotificationsModalProps> =
               ) : null}
 
               <button type="submit" disabled={saving} className={`${iosPrimaryButton} w-full flex items-center justify-center gap-2`}>
-                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
+                {saving ? <DynamicPill /> : <Sparkles className="w-5 h-5" />}
                 Salvar notificações
               </button>
             </form>

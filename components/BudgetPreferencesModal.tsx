@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Sparkles, X } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 import { iosModalShell, iosModalClose, iosModalInsetCard, resolveIosModalOverlayClass } from './ui/iosModalStyles';
 import { ModalPortal } from './ui/ModalPortal';
 import { IosModalHeader } from './ui/IosModalHeader';
@@ -16,6 +16,7 @@ import {
 import { ajustesPcOpsClass } from './ajustes/AjustesPcLayoutContext';
 import { AjustesPcOpsEyebrow } from './ajustes/AjustesPcOpsEyebrow';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface BudgetPreferencesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -147,7 +148,7 @@ export const BudgetPreferencesModal: React.FC<BudgetPreferencesModalProps> = ({
                         Melhoria de texto (IA)
                       </p>
                       {aiLevelLoading || aiLevelSaving ? (
-                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-zinc-400" aria-hidden />
+                        <DynamicPill size="compact" className="shrink-0" />
                       ) : null}
                     </div>
                     <p className="mt-0.5 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">

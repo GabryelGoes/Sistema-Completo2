@@ -1,19 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Camera,
-  Check,
-  Eye,
-  HelpCircle,
-  Images,
-  Loader2,
-  Package,
-  Plus,
-  Save,
-  Trash2,
-  X,
-  ChevronDown,
-  Tags,
-} from 'lucide-react';
+import { Camera, Check, Eye, HelpCircle, Images, Package, Plus, Save, Trash2, X, ChevronDown, Tags } from 'lucide-react';
 import { PartPhotoImg } from './ui/PartPhotoImg';
 import { CurrencyMaskInput } from './ui/CurrencyMaskInput';
 import { BarcodeScanner } from './BarcodeScanner';
@@ -22,6 +8,7 @@ import type { WorkshopPart, WorkshopPartCategory, WorkshopPartFiscalExtra } from
 import { WORKSHOP_PART_PHOTOS_MAX } from '../services/apiService';
 import { normalizeBarcodeInput } from '../utils/workshopPartBarcode';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type PartPhotoSlot = {
   id: string;
   previewUrl: string;
@@ -488,7 +475,7 @@ export function WorkshopPartRegistrationForm({
                       />
                       {photoBusy ? (
                         <span className="absolute inset-0 flex items-center justify-center bg-black/40">
-                          <Loader2 className="h-6 w-6 animate-spin text-white" />
+                          <DynamicPill />
                         </span>
                       ) : null}
                     </div>
@@ -1100,7 +1087,7 @@ export function WorkshopPartRegistrationForm({
           disabled={!values.name.trim() || saving}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-8 py-3 text-[15px] font-semibold text-white shadow-none hover:bg-emerald-500 disabled:opacity-50"
         >
-          {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
+          {saving ? <DynamicPill /> : <Save className="h-5 w-5" />}
           Salvar
         </button>
       </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { History, Loader2, X } from 'lucide-react';
+import { History, X } from 'lucide-react';
 import {
   getWorkshopAbsModulesAllMovements,
   type WorkshopAbsModuleMovementListItem,
@@ -17,6 +17,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type AbsModulesGlobalMovementsModalProps = {
   open: boolean;
   onClose: () => void;
@@ -120,7 +121,7 @@ export function AbsModulesGlobalMovementsModal({
           >
             {loading ? (
               <div className="flex justify-center py-16">
-                <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+                <DynamicPill size="lg" />
               </div>
             ) : error ? (
               <div className="rounded-2xl bg-red-50 px-4 py-3 text-[14px] text-red-800 dark:bg-red-950/40 dark:text-red-200">

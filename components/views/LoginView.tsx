@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight, Eye, EyeOff, Lock, User, Loader2 } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { login, type AuthSession } from '../../services/apiService';
 
+import { DynamicPill } from '../ui/DynamicPill';
 const AUTH_STORAGE_KEY = 'rei_do_abs_auth';
 
 export function getStoredAuth(): AuthSession | null {
@@ -151,7 +152,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                   className="relative mt-1 flex h-12 w-full items-center justify-center rounded-2xl bg-[#F5C518] text-[15px] font-bold uppercase tracking-[0.08em] text-black transition-[filter,transform] hover:brightness-[1.02] active:scale-[0.99] disabled:pointer-events-none disabled:opacity-70"
                 >
                   {loading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <DynamicPill />
                   ) : (
                     <>
                       <span>Entrar</span>

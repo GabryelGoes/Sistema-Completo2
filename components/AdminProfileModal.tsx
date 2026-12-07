@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Camera, Loader2, Check, Lock } from 'lucide-react';
+import { X, Camera, Check, Lock } from 'lucide-react';
 import { iosModalShell, iosModalClose, iosModalInsetCard, iosInput, resolveIosModalOverlayClass, PROFILE_PHOTO_EDITOR_Z } from './ui/iosModalStyles';
 import { ModalPortal } from './ui/ModalPortal';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
@@ -11,6 +11,7 @@ import { LOGIN_PASSWORD_MIN_LENGTH } from '../utils/loginPasswordPolicy';
 import { isSelectableProfilePhoto } from '../utils/profilePhotoFile';
 import { ajustesPcChildClass } from './ajustes/AjustesPcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 interface AdminProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -198,7 +199,7 @@ export const AdminProfileModal: React.FC<AdminProfileModalProps> = ({ isOpen, on
 
               {loading ? (
                 <div className="flex justify-center py-8">
-                  <Loader2 className="w-8 h-8 animate-spin text-zinc-400" />
+                  <DynamicPill size="lg" />
                 </div>
               ) : (
                 <>
@@ -256,7 +257,7 @@ export const AdminProfileModal: React.FC<AdminProfileModalProps> = ({ isOpen, on
                         disabled={saving}
                         className="flex-1 py-3 rounded-xl bg-violet-500 hover:bg-violet-600 disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2"
                       >
-                        {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+                        {saving ? <DynamicPill /> : <Check className="w-5 h-5" />}
                         {saving ? 'Salvando...' : 'Salvar perfil'}
                       </button>
                     </div>
@@ -312,7 +313,7 @@ export const AdminProfileModal: React.FC<AdminProfileModalProps> = ({ isOpen, on
                         className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-semibold text-[15px] flex items-center justify-center gap-2"
                       >
                         {savingAdmin ? (
-                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <DynamicPill />
                         ) : (
                           <Check className="w-5 h-5" />
                         )}

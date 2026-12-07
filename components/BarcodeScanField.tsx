@@ -1,8 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Camera, Keyboard, Loader2, Search } from 'lucide-react';
+import { Camera, Keyboard, Search } from 'lucide-react';
 import { normalizeBarcodeInput } from '../utils/workshopPartBarcode';
 import { BarcodeScanner } from './BarcodeScanner';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type BarcodeScanFieldProps = {
   value: string;
   onChange: (value: string) => void;
@@ -85,7 +86,7 @@ export function BarcodeScanField({
           onClick={() => void submit(value)}
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 text-[14px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
         >
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+          {submitting ? <DynamicPill size="compact" /> : <Search className="h-4 w-4" />}
           Buscar
         </button>
         <button

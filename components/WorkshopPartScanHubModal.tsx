@@ -1,14 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ClipboardList,
-  Expand,
-  Loader2,
-  PackageMinus,
-  PackagePlus,
-  Pencil,
-  ShoppingCart,
-  X,
-} from 'lucide-react';
+import { ClipboardList, Expand, PackageMinus, PackagePlus, Pencil, ShoppingCart, X } from 'lucide-react';
 import {
   getWorkshopPartPurchases,
   lookupWorkshopAbsModuleByCode,
@@ -36,6 +27,7 @@ import {
   useEstoquePcLayout,
 } from './estoque/EstoquePcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 export type WorkshopPartScanHubModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -274,7 +266,7 @@ export function WorkshopPartScanHubModal({
 
             {lookingUp ? (
               <div className="flex items-center justify-center gap-2 py-4 text-[14px] text-zinc-500">
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <DynamicPill />
                 Consultando…
               </div>
             ) : null}

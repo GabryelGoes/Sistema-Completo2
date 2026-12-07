@@ -1,18 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Archive,
-  Car,
-  ExternalLink,
-  FileText,
-  Image as ImageIcon,
-  Link2,
-  Loader2,
-  Save,
-  Search,
-  Trash2,
-  X,
-  ZoomIn,
-} from 'lucide-react';
+import { Archive, Car, ExternalLink, FileText, Image as ImageIcon, Link2, Save, Search, Trash2, X, ZoomIn } from 'lucide-react';
 import { Lightbox } from './Lightbox';
 import { PdfViewerModal } from './PdfViewerModal';
 import { ModalPortal } from './ui/ModalPortal';
@@ -44,6 +31,7 @@ import {
 import { compressImageForUpload } from '../utils/imageUpload';
 import { isAttachmentImage, isAttachmentPdf } from '../utils/attachmentPreviewHelpers';
 
+import { DynamicPill } from './ui/DynamicPill';
 const inputClass =
   'w-full rounded-xl border border-zinc-200/90 bg-white px-3 py-2.5 text-[14px] text-zinc-900 outline-none focus:ring-2 focus:ring-amber-500/30 dark:border-white/[0.12] dark:bg-zinc-950 dark:text-white';
 const labelClass = 'mb-1 block text-[12px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400';
@@ -500,7 +488,7 @@ export const ErrorBulletinEditorModal: React.FC<Props> = ({
           <div className={`min-h-0 flex-1 overflow-y-auto space-y-5 ${isDesktopShell ? 'p-6 lg:p-8' : 'p-5'}`}>
             {loading ? (
               <div className="flex flex-col items-center gap-3 py-16 text-zinc-500">
-                <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+                <DynamicPill size="lg" />
                 <p>Carregando boletim…</p>
               </div>
             ) : (
@@ -564,7 +552,7 @@ export const ErrorBulletinEditorModal: React.FC<Props> = ({
                         </div>
                         {ordersLoading ? (
                           <div className="flex items-center gap-2 py-6 text-[13px] text-zinc-500">
-                            <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
+                            <DynamicPill size="compact" />
                             Carregando veículos…
                           </div>
                         ) : filteredPickerOrders.length === 0 ? (
@@ -1052,7 +1040,7 @@ export const ErrorBulletinEditorModal: React.FC<Props> = ({
               disabled={saving || loading}
               className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-[14px] font-semibold text-white shadow-md disabled:opacity-50"
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {saving ? <DynamicPill size="compact" /> : <Save className="h-4 w-4" />}
               Salvar
             </button>
           </div>

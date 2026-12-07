@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Camera, Loader2, Check } from 'lucide-react';
+import { X, Camera, Check } from 'lucide-react';
 import { iosModalShell, iosModalClose, iosInput, resolveIosModalOverlayClass, PROFILE_PHOTO_EDITOR_Z } from './ui/iosModalStyles';
 import { ModalPortal } from './ui/ModalPortal';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
@@ -10,6 +10,7 @@ import { useRegisterModalOpen } from './ui/ModalLayerContext';
 import { isSelectableProfilePhoto } from '../utils/profilePhotoFile';
 import { ajustesPcChildClass } from './ajustes/AjustesPcLayoutContext';
 
+import { DynamicPill } from './ui/DynamicPill';
 function capitalizeFirst(str: string): string {
   if (!str || !str.trim()) return str;
   return str.trim().split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
@@ -189,7 +190,7 @@ export const TechnicianProfileModal: React.FC<TechnicianProfileModalProps> = ({
               Cancelar
             </button>
             <button type="submit" disabled={saving} className="flex-1 py-3 rounded-xl bg-violet-500 hover:bg-violet-600 disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2">
-              {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+              {saving ? <DynamicPill /> : <Check className="w-5 h-5" />}
               {saving ? 'Salvando...' : 'Salvar'}
             </button>
           </div>
