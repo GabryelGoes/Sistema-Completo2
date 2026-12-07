@@ -2836,7 +2836,11 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-none bg-white pb-[max(1rem,env(safe-area-inset-bottom))] dark:bg-zinc-950/25 custom-scrollbar">
               {historyLoading && archivedOrders.length === 0 ? (
-                <ArchivedHistorySkeleton rows={6} variant="cards" />
+                <ArchivedHistorySkeleton
+                  rows={6}
+                  variant="cards"
+                  isModuleMode={receptionMode === 'module'}
+                />
               ) : archivedOrders.length === 0 ? (
                 <div className="py-16 text-center text-zinc-500">
                   {receptionMode === 'module' ? 'Nenhuma peça arquivada encontrada.' : 'Nenhum veículo arquivado encontrado.'}

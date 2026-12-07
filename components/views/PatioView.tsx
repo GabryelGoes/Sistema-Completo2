@@ -9294,7 +9294,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
               <div className="flex min-h-0 flex-1 flex-col bg-white px-3 py-4 dark:bg-zinc-950/25 sm:px-5 sm:py-5 lg:px-6">
                 {isLoadingHistory && archivedCards.length === 0 ? (
-                  <ArchivedHistorySkeleton rows={10} variant="table" />
+                  <ArchivedHistorySkeleton rows={10} variant="table" isModuleMode={isModuleMode} />
                 ) : archivedCards.length > 0 ? (
                   <ArchivedHistoryListaBoard
                     className="min-h-0 flex-1"

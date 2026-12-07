@@ -1,8 +1,26 @@
 import React from 'react';
+import { PatioBoardSkeleton } from '../skeletons/PatioBoardSkeleton';
+import { ReportsSkeleton } from '../skeletons/ReportsSkeleton';
 import { Skeleton, SkeletonBone } from './Skeleton';
 
-/** Fallback leve para `React.lazy` — skeleton shimmer, sem spinner/texto. */
+/** Fallback leve para `React.lazy` — espelha a view quando o rótulo é conhecido. */
 export function ViewLoadingFallback({ label }: { label?: string }) {
+  const key = (label || '').toLowerCase();
+
+  if (key.includes('laborat') || key.includes('lab')) {
+    return <PatioBoardSkeleton isModuleMode />;
+  }
+  if (key.includes('pátio') || key.includes('patio')) {
+    return <PatioBoardSkeleton />;
+  }
+  if (key.includes('relat')) {
+    return (
+      <div className="px-4 py-6 md:px-8">
+        <ReportsSkeleton />
+      </div>
+    );
+  }
+
   return (
     <Skeleton
       className="flex min-h-[40vh] w-full flex-col gap-4 px-4 py-8 sm:px-6"

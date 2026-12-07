@@ -1,40 +1,61 @@
 import React from 'react';
 import { Skeleton, SkeletonBone } from '../ui/Skeleton';
 
-/** Placeholder da área de conteúdo de Relatórios (KPI + lista). */
+/** Placeholder da seção ativa de Relatórios — espelha OrderTable (Entradas). */
 export function ReportsSkeleton() {
+  const headers = ['OS', 'Cliente', 'Placa / ID', 'Veículo / Módulo', 'Status'];
+
   return (
-    <Skeleton className="space-y-5" label="Carregando relatórios">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div
-            key={i}
-            className="rounded-2xl border border-zinc-200/80 bg-white/80 p-3.5 dark:border-white/[0.08] dark:bg-zinc-950/40"
-          >
-            <SkeletonBone className="mb-3 h-2.5 w-16" variant="text" />
-            <SkeletonBone className="h-7 w-12" variant="text" />
-          </div>
-        ))}
+    <Skeleton className="space-y-4" label="Carregando relatórios">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <SkeletonBone className="h-6 w-44" variant="text" />
+          <SkeletonBone className="h-6 w-10 rounded-full" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <SkeletonBone className="h-9 w-[4.75rem] rounded-xl" />
+          <SkeletonBone className="h-9 w-[5.75rem] rounded-xl" />
+        </div>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <SkeletonBone className="h-8 w-28 rounded-full" />
-        <SkeletonBone className="h-8 w-24 rounded-full" />
-        <SkeletonBone className="h-8 w-32 rounded-full" />
-      </div>
-      <div className="space-y-2.5">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div
-            key={i}
-            className="flex items-center gap-3 rounded-2xl border border-zinc-200/70 bg-white/70 px-3.5 py-3 dark:border-white/[0.07] dark:bg-zinc-950/35"
-          >
-            <SkeletonBone className="h-10 w-10 rounded-xl" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <SkeletonBone className="h-3.5 w-[55%]" variant="text" />
-              <SkeletonBone className="h-3 w-[35%]" variant="text" />
-            </div>
-            <SkeletonBone className="h-3 w-14" variant="text" />
-          </div>
-        ))}
+      <SkeletonBone className="h-3.5 w-[min(100%,22rem)]" variant="text" />
+      <SkeletonBone className="h-3 w-64" variant="text" />
+
+      <div className="max-h-[min(70vh,560px)] overflow-hidden rounded-xl border border-zinc-200/60 dark:border-white/[0.06]">
+        <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-[13px]">
+          <thead className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm dark:bg-zinc-900/95">
+            <tr className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+              {headers.map((h) => (
+                <th
+                  key={h}
+                  className="border-b border-zinc-200/80 px-3 pb-2 pt-2 dark:border-white/[0.08]"
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 8 }, (_, i) => (
+              <tr key={i}>
+                <td className="border-b border-zinc-100/90 px-3 py-2.5 dark:border-white/[0.06]">
+                  <SkeletonBone className="h-3.5 w-12" variant="text" />
+                </td>
+                <td className="border-b border-zinc-100/90 px-3 py-2.5 dark:border-white/[0.06]">
+                  <SkeletonBone className="h-3.5 w-[70%]" variant="text" />
+                </td>
+                <td className="border-b border-zinc-100/90 px-3 py-2.5 dark:border-white/[0.06]">
+                  <SkeletonBone className="h-3.5 w-20" variant="text" />
+                </td>
+                <td className="border-b border-zinc-100/90 px-3 py-2.5 dark:border-white/[0.06]">
+                  <SkeletonBone className="h-3.5 w-[75%]" variant="text" />
+                </td>
+                <td className="border-b border-zinc-100/90 px-3 py-2.5 dark:border-white/[0.06]">
+                  <SkeletonBone className="h-6 w-28 rounded-lg" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </Skeleton>
   );
