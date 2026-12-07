@@ -338,7 +338,7 @@ export type MacOsBudgetBannerStackProps = {
   genieOrigin?: GenieOrigin;
 };
 
-/** Banners estilo macOS (canto superior direito) — X e “Limpar todas” só tiram da tela (vão para o sino). */
+/** Banners estilo macOS (canto superior direito) — X e “Limpar todas” (só com 2+) tiram da tela (vão para o sino). */
 export function MacOsBudgetBannerStack({
   items,
   theme: _theme,
@@ -453,16 +453,18 @@ export function MacOsBudgetBannerStack({
         />
       ))}
 
-      <button
-        type="button"
-        disabled={minimizing || busyIds.size > 0}
-        onClick={() => void handleClearFromScreen()}
-        className="pointer-events-auto mt-0.5 inline-flex w-full items-center justify-center rounded-full border border-white/15 bg-zinc-900/90 px-3 py-2 text-[12px] font-semibold tracking-tight text-zinc-100 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-[background-color,transform,opacity] hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-50"
-        title="Limpar todas da tela (permanecem no sino)"
-        aria-label="Limpar todas as notificações da tela"
-      >
-        Limpar todas
-      </button>
+      {visible.length > 1 ? (
+        <button
+          type="button"
+          disabled={minimizing || busyIds.size > 0}
+          onClick={() => void handleClearFromScreen()}
+          className="pointer-events-auto mt-0.5 inline-flex w-full items-center justify-center rounded-full border border-white/15 bg-zinc-900/90 px-3 py-2 text-[12px] font-semibold tracking-tight text-zinc-100 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-[background-color,transform,opacity] hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-50"
+          title="Limpar todas da tela (permanecem no sino)"
+          aria-label="Limpar todas as notificações da tela"
+        >
+          Limpar todas
+        </button>
+      ) : null}
     </div>,
     document.body
   );
