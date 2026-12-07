@@ -756,11 +756,13 @@ export default function App() {
       displayNames: [
         authSession.displayName,
         authSession.username,
+        authSession.role === 'admin' ? adminDisplayName : null,
         authSession.role === 'admin' ? 'Administrador' : null,
         authSession.role === 'admin' ? 'Gerência' : null,
+        authSession.role === 'admin' ? 'Rei do ABS' : null,
       ],
     };
-  }, [authSession]);
+  }, [authSession, adminDisplayName]);
 
   const pushBudgetBanner = useCallback(
     (item: MacOsBudgetBannerItem) => {
@@ -924,7 +926,9 @@ export default function App() {
           ev.kind === 'verified'
             ? ev.item.verifiedByPhotoUrl ?? null
             : ev.item.lastActorPhotoUrl ?? null;
-        const authorUserId = ev.item.lastActorUserId ?? null;
+        // Verificação: não usar lastActorUserId (pode ser de quem editou antes).
+        const authorUserId =
+          ev.kind === 'verified' ? null : ev.item.lastActorUserId ?? null;
         if (isSelfAuthoredBanner(authorName, authorUserId, sessionNotifyIdentity)) continue;
         pushBudgetBanner({
           id: `${ev.kind}-${ev.item.budgetId}-${ev.item.contentSignature.slice(0, 12)}-${ev.item.approvalFingerprint ?? ''}-${ev.item.verifiedAt ?? ''}`,
@@ -952,6 +956,7 @@ export default function App() {
   const patioBudgetsHub = usePatioBudgetsHubNotifier({
     enabled: Boolean(authSession),
     activeTab: activeAppTab,
+    sessionIdentity: sessionNotifyIdentity,
     /** No PC com banners: poll mais rápido para aparecer o alerta. */
     pollMs: isDesktopShell && budgetBannerNotifications ? 8000 : 60000,
     onBudgetEvents: isDesktopShell && budgetBannerNotifications ? handleBudgetHubEvents : undefined,

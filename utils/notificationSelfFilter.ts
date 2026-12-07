@@ -58,7 +58,12 @@ export function extractNotificationAuthor(payload: Record<string, unknown> | nul
 } {
   if (!payload || typeof payload !== "object") return { userId: null, displayName: null };
   const userIdRaw =
-    payload.author_user_id ?? payload.authorUserId ?? payload.actor_user_id ?? payload.actorUserId;
+    payload.author_user_id ??
+    payload.authorUserId ??
+    payload.actor_user_id ??
+    payload.actorUserId ??
+    payload.technician_user_id ??
+    payload.technicianUserId;
   const userId = typeof userIdRaw === "string" && userIdRaw.trim() ? userIdRaw.trim() : null;
   const nameRaw =
     payload.author_display_name ??
@@ -73,15 +78,17 @@ export function extractNotificationAuthor(payload: Record<string, unknown> | nul
 
 /**
  * True quando a notificação/banner é do próprio usuário logado.
- * Preferência: userId; fallback: nome exibido.
+ * Casa por userId **ou** por nome (não exige os dois).
+ * Motivo: Gerência (sem userId) e verificação de orçamento (nome do verificador
+ * com lastActorUserId antigo de outro editor) quebravam o filtro estrito.
  */
 export function isSelfAuthoredNotification(
   payload: Record<string, unknown> | null | undefined,
   identity: SessionNotifyIdentity | null | undefined
 ): boolean {
+  if (!identity) return false;
   const author = extractNotificationAuthor(payload);
   if (isSelfNotifyAuthorUserId(author.userId, identity)) return true;
-  if (author.userId) return false; // id diferente → não é self
   return isSelfNotifyAuthorName(author.displayName, identity);
 }
 
@@ -90,8 +97,8 @@ export function isSelfAuthoredBanner(
   authorUserId: string | null | undefined,
   identity: SessionNotifyIdentity | null | undefined
 ): boolean {
+  if (!identity) return false;
   if (isSelfNotifyAuthorUserId(authorUserId, identity)) return true;
-  if (authorUserId) return false;
   return isSelfNotifyAuthorName(authorName, identity);
 }
 
