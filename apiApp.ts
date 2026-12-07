@@ -6160,21 +6160,26 @@ export function createApiApp() {
     const customerNameMap: Record<string, string> = {};
     if (!supabaseAdmin || ids.length === 0) return customerNameMap;
     const unique = [...new Set(ids.filter(Boolean))];
+    const chunks: string[][] = [];
     for (let i = 0; i < unique.length; i += IN_FILTER_CHUNK_SIZE) {
-      const chunk = unique.slice(i, i + IN_FILTER_CHUNK_SIZE);
-      const { data, error } = await supabaseAdmin
-        .from("customers")
-        .select("id, name")
-        .in("id", chunk);
-      if (error) {
-        console.warn("[API] Falha ao enriquecer clientes (chunk):", error.message);
-        continue;
-      }
-      (data ?? []).forEach((c: { id: string; name?: string | null }) => {
-        const n = (c.name ?? "").trim();
-        if (c.id && n) customerNameMap[c.id] = n;
-      });
+      chunks.push(unique.slice(i, i + IN_FILTER_CHUNK_SIZE));
     }
+    await Promise.all(
+      chunks.map(async (chunk) => {
+        const { data, error } = await supabaseAdmin!
+          .from("customers")
+          .select("id, name")
+          .in("id", chunk);
+        if (error) {
+          console.warn("[API] Falha ao enriquecer clientes (chunk):", error.message);
+          return;
+        }
+        (data ?? []).forEach((c: { id: string; name?: string | null }) => {
+          const n = (c.name ?? "").trim();
+          if (c.id && n) customerNameMap[c.id] = n;
+        });
+      })
+    );
     return customerNameMap;
   }
 
@@ -6182,21 +6187,26 @@ export function createApiApp() {
     const technicianNameMap: Record<string, string> = {};
     if (!supabaseAdmin || !WORKSHOP_ID || ids.length === 0) return technicianNameMap;
     const unique = [...new Set(ids.filter(Boolean))];
+    const chunks: string[][] = [];
     for (let i = 0; i < unique.length; i += IN_FILTER_CHUNK_SIZE) {
-      const chunk = unique.slice(i, i + IN_FILTER_CHUNK_SIZE);
-      const { data, error } = await supabaseAdmin
-        .from("workshop_system_users")
-        .select("id, display_name, username")
-        .eq("workshop_id", WORKSHOP_ID)
-        .in("id", chunk);
-      if (error) {
-        console.warn("[API] Falha ao enriquecer técnicos (chunk):", error.message);
-        continue;
-      }
-      (data ?? []).forEach((u: { id: string; display_name?: string | null; username?: string | null }) => {
-        technicianNameMap[u.id] = (u.display_name || u.username || "").trim() || "Técnico";
-      });
+      chunks.push(unique.slice(i, i + IN_FILTER_CHUNK_SIZE));
     }
+    await Promise.all(
+      chunks.map(async (chunk) => {
+        const { data, error } = await supabaseAdmin!
+          .from("workshop_system_users")
+          .select("id, display_name, username")
+          .eq("workshop_id", WORKSHOP_ID!)
+          .in("id", chunk);
+        if (error) {
+          console.warn("[API] Falha ao enriquecer técnicos (chunk):", error.message);
+          return;
+        }
+        (data ?? []).forEach((u: { id: string; display_name?: string | null; username?: string | null }) => {
+          technicianNameMap[u.id] = (u.display_name || u.username || "").trim() || "Técnico";
+        });
+      })
+    );
     return technicianNameMap;
   }
 
@@ -6206,9 +6216,34 @@ export function createApiApp() {
     filters: {
       status?: string;
       orderType?: string;
+      /** Quando definido, traz só as N mais recentes (1 request). */
+      limit?: number;
     }
   ): Promise<Record<string, unknown>[]> {
     if (!supabaseAdmin || !WORKSHOP_ID) return [];
+    const orderBy =
+      filters.status === CANCELLED_STATUS ? "updated_at" : "created_at";
+    const cappedLimit =
+      typeof filters.limit === "number" && Number.isFinite(filters.limit)
+        ? Math.max(1, Math.min(500, Math.floor(filters.limit)))
+        : null;
+
+    if (cappedLimit != null) {
+      let query = supabaseAdmin
+        .from("service_orders")
+        .select(select)
+        .eq("workshop_id", WORKSHOP_ID)
+        .order(orderBy, { ascending: false })
+        .range(0, cappedLimit - 1);
+      if (filters.status) query = query.eq("status", filters.status);
+      if (filters.orderType === "vehicle" || filters.orderType === "module") {
+        query = query.eq("order_type", filters.orderType);
+      }
+      const { data, error } = await query;
+      if (error) throw error;
+      return (data ?? []) as unknown as Record<string, unknown>[];
+    }
+
     const all: Record<string, unknown>[] = [];
     let offset = 0;
     for (;;) {
@@ -6216,7 +6251,7 @@ export function createApiApp() {
         .from("service_orders")
         .select(select)
         .eq("workshop_id", WORKSHOP_ID)
-        .order("created_at", { ascending: false })
+        .order(orderBy, { ascending: false })
         .range(offset, offset + SERVICE_ORDERS_PAGE_SIZE - 1);
       if (filters.status) query = query.eq("status", filters.status);
       if (filters.orderType === "vehicle" || filters.orderType === "module") {
@@ -6248,6 +6283,7 @@ export function createApiApp() {
   async function fetchAllServiceOrderRows(filters: {
     status?: string;
     orderType?: string;
+    limit?: number;
   }): Promise<Record<string, unknown>[]> {
     const { primary, fallback } = resolveServiceOrdersListSelect(filters.status);
     const selects = [primary, fallback, SERVICE_ORDERS_LIST_SELECT_CORE];
@@ -6479,37 +6515,50 @@ export function createApiApp() {
 
       const status = req.query.status as string | undefined;
       const orderType = req.query.orderType as string | undefined;
+      const limitRaw = req.query.limit;
+      const limitParsed =
+        typeof limitRaw === "string" && limitRaw.trim()
+          ? Number(limitRaw)
+          : typeof limitRaw === "number"
+            ? limitRaw
+            : NaN;
+      const limit =
+        Number.isFinite(limitParsed) && limitParsed > 0
+          ? Math.max(1, Math.min(500, Math.floor(limitParsed)))
+          : undefined;
 
-      const rows = await fetchAllServiceOrderRows({ status, orderType });
+      const rows = await fetchAllServiceOrderRows({ status, orderType, limit });
       const customerIds = [...new Set((rows as { customer_id?: string }[]).map((r) => r.customer_id).filter(Boolean))] as string[];
-      const customerNameMap = await mapCustomerNamesByIds(customerIds);
 
       const techValues = [...new Set(rows.map((r: { assigned_technician?: string | null }) => r.assigned_technician).filter(Boolean))] as string[];
       const technicianNameMap: Record<string, string> = {};
 
-      if (techValues.length > 0) {
-        const looksLikeUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
-        const uuids = techValues.filter(looksLikeUuid);
-        const slugs = techValues.filter((v) => !looksLikeUuid(v));
+      const looksLikeUuid = (s: string) =>
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+      const uuids = techValues.filter(looksLikeUuid);
+      const slugs = techValues.filter((v) => !looksLikeUuid(v));
 
-        if (uuids.length > 0) {
-          Object.assign(technicianNameMap, await mapTechnicianUsersByIds(uuids));
-        }
-        if (slugs.length > 0) {
-          const { data: workshopTechs } = await supabaseAdmin
-            .from("workshop_technicians")
-            .select("slug, name")
-            .eq("workshop_id", WORKSHOP_ID);
-          (workshopTechs ?? []).forEach((t: { slug: string; name?: string | null }) => {
-            const name = (t.name || "").trim();
-            if (!name) return;
-            const raw = (t.slug || "").trim();
-            const lower = raw.toLowerCase();
-            if (raw) technicianNameMap[raw] = name;
-            if (lower && lower !== raw) technicianNameMap[lower] = name;
-          });
-        }
-      }
+      const [customerNameMap, techById, workshopTechs] = await Promise.all([
+        mapCustomerNamesByIds(customerIds),
+        uuids.length > 0 ? mapTechnicianUsersByIds(uuids) : Promise.resolve({} as Record<string, string>),
+        slugs.length > 0
+          ? supabaseAdmin
+              .from("workshop_technicians")
+              .select("slug, name")
+              .eq("workshop_id", WORKSHOP_ID)
+              .then(({ data }) => data ?? [])
+          : Promise.resolve([] as { slug: string; name?: string | null }[]),
+      ]);
+
+      Object.assign(technicianNameMap, techById);
+      (workshopTechs as { slug: string; name?: string | null }[]).forEach((t) => {
+        const name = (t.name || "").trim();
+        if (!name) return;
+        const raw = (t.slug || "").trim();
+        const lower = raw.toLowerCase();
+        if (raw) technicianNameMap[raw] = name;
+        if (lower && lower !== raw) technicianNameMap[lower] = name;
+      });
 
       /**
        * Cronômetro p/ TV Pátio (Patio-View): sem mecânico em Aguardando Avaliação.

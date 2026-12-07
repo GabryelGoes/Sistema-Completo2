@@ -1625,6 +1625,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
    */
   const [boardCascadeGen, setBoardCascadeGen] = useState(0);
   const boardCascadePlayedRef = useRef(false);
+  /** Cascata das linhas ao abrir/recarregar o histórico arquivado. */
+  const [historyCascadeGen, setHistoryCascadeGen] = useState(0);
   /** Comentários não lidos por OS — badges no quadro (tempo real via polling). */
   const [commentUnreadByOrderId, setCommentUnreadByOrderId] = useState<Record<string, number>>({});
   const [commentReaderKey, setCommentReaderKey] = useState('');
@@ -4563,16 +4565,22 @@ export const PatioView: React.FC<PatioViewProps> = ({
     ? parsePatioCardTitle(activeChecklistCard.name)
     : null;
 
-  /** Carrega os últimos veículos arquivados (sem filtro de busca). */
+  /** Carrega os últimos veículos arquivados (limitado — abre rápido). */
   const loadRecentArchived = useCallback(async () => {
     setIsLoadingHistory(true);
     setHistoryShowingFallback(false);
     try {
-      const orders = await getServiceOrders('CANCELLED', orderType);
+      const orders = await getServiceOrders('CANCELLED', orderType, { limit: 100 });
       const nameMap = buildTechnicianNameMap(systemTechnicians);
       const list = mapArchivedOrdersToCards(orders, nameMap, orderType);
       setRecentArchivedCards(list);
-      setArchivedCards(list);
+      const term = historySearchPlateRef.current.trim();
+      if (term) {
+        setArchivedCards(list.filter((card) => archivedCardMatchesSearchTerm(card, term)));
+      } else {
+        setArchivedCards(list);
+      }
+      setHistoryCascadeGen((g) => g + 1);
     } catch (err) {
       console.error('loadRecentArchived', err);
       setArchivedCards([]);
@@ -4609,46 +4617,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
     applyHistorySearchLocally(value);
   };
 
+  /** Busca no conjunto já carregado (sem rebaixar o arquivo inteiro). */
   const handleSearchHistory = async (termToSearch: string = historySearchPlate) => {
     const term = (termToSearch ?? historySearchPlate).trim();
-    setIsLoadingHistory(true);
-    setHistoryShowingFallback(false);
-    try {
-      const orders = await getServiceOrders('CANCELLED', orderType);
-      const nameMap = buildTechnicianNameMap(systemTechnicians);
-      const list = mapArchivedOrdersToCards(orders, nameMap, orderType);
-      setRecentArchivedCards(list);
-      if (!term) {
-        setArchivedCards(list);
-        return;
-      }
-      const termFold = foldHistorySearchText(term);
-      const termOs = term.replace(/^#/, '').trim();
-      // Não filtra por assigned_technician / assigned_technician_name.
-      const cancelled = orders.filter((o) => {
-        const os = o.os_number != null ? String(o.os_number) : '';
-        if (os && (os.includes(termOs) || foldHistorySearchText(`#${os}`).includes(termFold))) return true;
-        if (o.plate && foldHistorySearchText(o.plate).includes(termFold)) return true;
-        if (o.customer_name && foldHistorySearchText(o.customer_name).includes(termFold)) return true;
-        if (o.customers?.name && foldHistorySearchText(o.customers.name).includes(termFold)) return true;
-        if (o.vehicle_model && foldHistorySearchText(o.vehicle_model).includes(termFold)) return true;
-        if (o.vehicle_brand && foldHistorySearchText(o.vehicle_brand).includes(termFold)) return true;
-        if (o.module_identification && foldHistorySearchText(o.module_identification).includes(termFold)) {
-          return true;
-        }
-        return false;
-      });
-      setArchivedCards(mapArchivedOrdersToCards(cancelled, nameMap, orderType));
-      setHistoryShowingFallback(false);
-    } catch (err) {
-      console.error('handleSearchHistory', err);
-      setArchivedCards(recentArchivedCards);
-      setHistoryShowingFallback(recentArchivedCards.length > 0);
-      const message = err instanceof Error ? err.message : 'Erro ao buscar histórico.';
-      alert(message);
-    } finally {
-      setIsLoadingHistory(false);
+    if (recentArchivedCards.length === 0) {
+      await loadRecentArchivedRef.current();
+      return;
     }
+    applyHistorySearchLocally(term);
+    setHistoryCascadeGen((g) => g + 1);
   };
 
   handleSearchHistoryRef.current = handleSearchHistory;
@@ -9352,6 +9329,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     isModuleMode={isModuleMode}
                     blurPlates={blurPlates}
                     garantiaOnPlate={!desktopShell && !isModuleMode}
+                    cascadeGen={historyCascadeGen}
                     onOpenCard={handleOpenHistoryCardDetails}
                     resolveTechnicianAccent={(memberId, fullName) => {
                       if (memberId) {
