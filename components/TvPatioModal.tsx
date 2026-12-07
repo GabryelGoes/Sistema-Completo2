@@ -47,6 +47,7 @@ import { tvHub } from './tv/tvHubTheme';
 import { useTvLiveBoardRotation } from '../hooks/useTvLiveBoardRotation';
 import { mapServiceOrdersToTvBoard, type TvBoardItem } from '../utils/tvBoardPreview';
 import { ModalPortal } from './ui/ModalPortal';
+import { TvPanelsSkeleton } from './skeletons/TvPanelsSkeleton';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
 import { SHELL_MODULE_OVERLAY_Z } from './ui/iosModalStyles';
 import {
@@ -1456,10 +1457,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   </button>
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center py-16 gap-3">
-                  <Loader2 className="w-10 h-10 animate-spin text-cyan-500" />
-                  <p className="text-[14px] text-zinc-500 dark:text-zinc-400">Carregando configurações da TV…</p>
-                </div>
+                <TvPanelsSkeleton />
               ))}
             {dataReady && (
               <>
