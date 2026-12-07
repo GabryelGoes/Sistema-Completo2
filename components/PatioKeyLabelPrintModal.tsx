@@ -10,7 +10,6 @@ import {
 import {
   NIIMBOT_MODEL_LABEL,
   NIIMBOT_SIZE_LABEL,
-  NIIMBOT_BLE_HELP,
   niimbotService,
   type NiimbotServiceSnapshot,
 } from '../services/niimbotService';
@@ -177,17 +176,9 @@ export function PatioKeyLabelPrintModal({ open, label, onClose }: PatioKeyLabelP
                   </div>
                 )}
               </div>
-              <p className="text-center text-[11px] text-zinc-500 dark:text-zinc-400">
-                Arte fixa do SVG-base · textos rotacionados −90° · duas faces idênticas
-              </p>
             </div>
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 custom-scrollbar sm:px-6">
-              <p className="rounded-xl bg-sky-50 px-3 py-2 text-[12px] text-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-                A composição gráfica vem do template SVG fixo. Só os dados da OS (modelo, cor,
-                cliente e placa) são preenchidos nas duas faces.
-              </p>
-
               {warnings.length > 0 ? (
                 <div className="space-y-1.5 rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-950/30">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200">
@@ -228,10 +219,6 @@ export function PatioKeyLabelPrintModal({ open, label, onClose }: PatioKeyLabelP
                 ) : null}
               </div>
 
-              <p className="text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
-                {NIIMBOT_BLE_HELP}
-              </p>
-
               <label className="block">
                 <span className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">
                   Quantidade
@@ -271,14 +258,14 @@ export function PatioKeyLabelPrintModal({ open, label, onClose }: PatioKeyLabelP
                   await niimbotService.printLabelImageUrl(dataUrl, { copies });
                 })
               }
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-[15px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-3 text-[15px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
             >
               {printing ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
                 <Printer className="h-5 w-5" />
               )}
-              {printing ? 'Imprimindo…' : copies > 1 ? `Imprimir ${copies} etiquetas` : 'Imprimir etiqueta'}
+              {printing ? 'Imprimindo…' : copies > 1 ? `Imprimir ${copies} etiquetas` : 'Imprimir'}
             </button>
           </div>
         </div>
