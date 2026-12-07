@@ -10,7 +10,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  NIIMBOT_BLE_HELP,
   NIIMBOT_MODEL_LABEL,
   NIIMBOT_SIZE_LABEL,
   niimbotService,
@@ -400,7 +399,7 @@ export function NiimbotAbsModuleLabelPrintModal({
             type="button"
             onClick={handlePrintAll}
             disabled={printing || unsupported}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-[15px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-3 text-[15px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
           >
             {printing ? (
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -423,7 +422,7 @@ export function NiimbotAbsModuleLabelPrintModal({
           type="button"
           onClick={handlePrintCurrent}
           disabled={printing || unsupported || !previewUrl}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-[15px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-3 text-[15px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
         >
           {printing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Printer className="h-5 w-5" />}
           {printing ? 'Imprimindo…' : copies > 1 ? `Imprimir ${copies} etiquetas` : 'Imprimir'}
@@ -511,9 +510,6 @@ export function NiimbotAbsModuleLabelPrintModal({
                 <div className="estoque-pc-print-col space-y-4">
                   <p className="estoque-pc-print-section-title">Impressora</p>
                   {printerBlock}
-                  <p className="text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
-                    {NIIMBOT_BLE_HELP}
-                  </p>
                   {copiesOrBatchHint}
                   {errorBlock}
                 </div>
@@ -523,9 +519,6 @@ export function NiimbotAbsModuleLabelPrintModal({
                 {identityBlock}
                 {previewBlock}
                 {printerBlock}
-                <p className="text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
-                  {NIIMBOT_BLE_HELP}
-                </p>
                 {copiesOrBatchHint}
                 {errorBlock}
               </div>

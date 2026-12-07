@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Bluetooth, BluetoothConnected, Loader2, Printer, Tag, X } from 'lucide-react';
 import {
-  NIIMBOT_BLE_HELP,
   NIIMBOT_MODEL_LABEL,
   NIIMBOT_SIZE_LABEL,
   niimbotService,
@@ -154,11 +153,6 @@ export function PatioPecasLabelPrintModal({
               </div>
             )}
 
-            <p className="rounded-xl bg-sky-50 px-3 py-2 text-[12px] text-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-              Layout SVG fixo com marca PEÇAS (carro + engrenagem). Prévia e impressão usam
-              o mesmo renderer Niimbot 50×30 mm.
-            </p>
-
             <div className="flex items-center justify-between gap-3 rounded-xl bg-zinc-50 px-3 py-2.5 dark:bg-white/[0.03]">
               <div className="flex min-w-0 items-center gap-2">
                 {connected ? (
@@ -185,10 +179,6 @@ export function PatioPecasLabelPrintModal({
                 />
               ) : null}
             </div>
-
-            <p className="text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
-              {NIIMBOT_BLE_HELP}
-            </p>
 
             <label className="block">
               <span className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">
@@ -225,7 +215,7 @@ export function PatioPecasLabelPrintModal({
                   await niimbotService.printLabelImageUrl(url, { copies });
                 })
               }
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-[15px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-3 text-[15px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
             >
               {printing ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
