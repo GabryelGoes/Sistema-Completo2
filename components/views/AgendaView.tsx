@@ -763,7 +763,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
             className="p-2.5 rounded-2xl border border-zinc-200/80 dark:border-white/[0.1] bg-white/60 dark:bg-white/[0.05] backdrop-blur-md text-zinc-600 dark:text-zinc-300 hover:bg-white/90 dark:hover:bg-white/10 transition-all disabled:opacity-50"
             title="Atualizar lista"
           >
-            {isLoading ? <DynamicPill /> : <RefreshCw className="w-5 h-5" />}
+            {isLoading ? <DynamicPill size="compact" /> : <RefreshCw className="w-5 h-5" />}
           </button>
           <button
             type="button"
@@ -1147,7 +1147,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
             className="rounded-lg border border-zinc-200/90 bg-white p-2 text-zinc-600 hover:bg-zinc-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-300"
             title="Atualizar lista"
           >
-            {isLoading ? <DynamicPill /> : <RefreshCw className="h-5 w-5" />}
+            {isLoading ? <DynamicPill size="compact" /> : <RefreshCw className="h-5 w-5" />}
           </button>
           <button
             type="button"
