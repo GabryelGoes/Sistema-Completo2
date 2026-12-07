@@ -436,39 +436,45 @@ export function MacOsBudgetBannerStack({
 
   return createPortal(
     <div
-      className={`${isDarkBanner ? 'dark' : ''} pointer-events-none fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[100050] flex max-h-[calc(100dvh-1.5rem)] w-[min(380px,calc(100vw-1.5rem))] origin-top-right scale-[0.85] flex-col items-start gap-2.5 overflow-y-auto overscroll-contain sm:right-5 sm:top-4`}
+      className={`${isDarkBanner ? 'dark' : ''} pointer-events-none fixed right-1 top-[max(0.35rem,env(safe-area-inset-top))] z-[100050] flex max-h-[calc(100dvh-0.75rem)] w-[min(420px,calc(100vw-0.5rem))] origin-top-right scale-[0.85] flex-col sm:right-3 sm:top-3`}
       aria-live="polite"
       data-budget-banner-theme={bannerTheme}
     >
-      {visible.map((item) => (
-        <BannerCard
-          key={item.id}
-          item={item}
-          theme={bannerTheme}
-          onActivate={onActivate}
-          cardRef={(el) => setCardRef(item.id, el)}
-          hiddenForGenie={genieHiddenIds.has(item.id)}
-          busy={busyIds.has(item.id)}
-          onDismissRequest={(it, el) => void handleDismissOne(it, el)}
-        />
-      ))}
+      {/*
+        Overflow só no miolo, com padding generoso: box-shadow NÃO pode ser
+        clipado (cantos vivos). Nunca overflow no shell externo.
+      */}
+      <div className="flex max-h-full min-h-0 w-full flex-col items-stretch gap-3 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 custom-scrollbar">
+        {visible.map((item) => (
+          <BannerCard
+            key={item.id}
+            item={item}
+            theme={bannerTheme}
+            onActivate={onActivate}
+            cardRef={(el) => setCardRef(item.id, el)}
+            hiddenForGenie={genieHiddenIds.has(item.id)}
+            busy={busyIds.has(item.id)}
+            onDismissRequest={(it, el) => void handleDismissOne(it, el)}
+          />
+        ))}
 
-      {visible.length > 1 ? (
-        <button
-          type="button"
-          disabled={minimizing || busyIds.size > 0}
-          onClick={() => void handleClearFromScreen()}
-          className={`pointer-events-auto mt-0.5 inline-flex w-full items-center justify-center rounded-full border px-3 py-2 text-[12px] font-semibold tracking-tight backdrop-blur-xl transition-[background-color,transform,opacity] active:scale-[0.98] disabled:opacity-50 ${
-            isDarkBanner
-              ? 'border-white/15 bg-zinc-900/90 text-zinc-100 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)] hover:bg-zinc-800'
-              : 'border-black/[0.08] bg-white/80 text-zinc-800 shadow-[0_4px_16px_rgba(0,0,0,0.10),0_10px_28px_-10px_rgba(0,0,0,0.14)] hover:bg-white/95'
-          }`}
-          title="Limpar todas da tela (permanecem no sino)"
-          aria-label="Limpar todas as notificações da tela"
-        >
-          Limpar todas
-        </button>
-      ) : null}
+        {visible.length > 1 ? (
+          <button
+            type="button"
+            disabled={minimizing || busyIds.size > 0}
+            onClick={() => void handleClearFromScreen()}
+            className={`pointer-events-auto mt-0.5 inline-flex w-full items-center justify-center rounded-full border px-3 py-2 text-[12px] font-semibold tracking-tight backdrop-blur-xl transition-[background-color,transform,opacity] active:scale-[0.98] disabled:opacity-50 ${
+              isDarkBanner
+                ? 'border-white/15 bg-zinc-900/90 text-zinc-100 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)] hover:bg-zinc-800'
+                : 'border-black/[0.08] bg-white/80 text-zinc-800 shadow-[0_2px_8px_rgba(0,0,0,0.08),0_10px_24px_rgba(0,0,0,0.12)] hover:bg-white/95'
+            }`}
+            title="Limpar todas da tela (permanecem no sino)"
+            aria-label="Limpar todas as notificações da tela"
+          >
+            Limpar todas
+          </button>
+        ) : null}
+      </div>
     </div>,
     document.body
   );

@@ -126,15 +126,15 @@ export function MacOsNotificationCard({
     setPhotoFailed(false);
   }, [photoUrl]);
 
-  // Vidro macOS/iOS: no claro, fundo leitoso + sombra suave (como Central de Notificações).
-  // No tema escuro: text-white/* (não text-zinc-*) — o CSS do modo claro força
-  // text-zinc-400/500/600/700 para preto e quebrava os banners escuros.
+  // Vidro macOS/iOS. Sombra no wrapper EXTERNO (sem overflow) — nunca no vidro
+  // com overflow-hidden, senão a sombra sai com cantos vivos.
   const glassBg = isDark
     ? 'border-white/[0.12] bg-zinc-900/95 text-white'
-    : 'border-black/[0.08] bg-white/78 text-zinc-900';
+    : 'border-black/[0.07] bg-white/82 text-zinc-900';
+  // Sombra iOS: suave, sem spread negativo (spread negativo “retangulariza” o blur).
   const dropShadow = isDark
-    ? 'shadow-[0_1px_2px_rgba(0,0,0,0.22),0_10px_28px_-6px_rgba(0,0,0,0.45)]'
-    : 'shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_14px_rgba(0,0,0,0.10),0_12px_32px_-8px_rgba(0,0,0,0.14)]';
+    ? 'shadow-[0_2px_6px_rgba(0,0,0,0.28),0_12px_28px_rgba(0,0,0,0.38)]'
+    : 'shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.08),0_14px_28px_rgba(0,0,0,0.12)]';
   const meta = isDark ? 'text-white/75' : 'text-zinc-500';
   const titleCls = isDark ? 'text-white' : 'text-zinc-900';
   const bodyCls = isDark ? 'text-white/90' : 'text-zinc-600';
@@ -172,12 +172,10 @@ export function MacOsNotificationCard({
         style={{
           WebkitBackdropFilter: isDark
             ? 'blur(40px) saturate(180%)'
-            : 'blur(48px) saturate(200%)',
+            : 'blur(48px) saturate(190%)',
           backdropFilter: isDark
             ? 'blur(40px) saturate(180%)'
-            : 'blur(48px) saturate(200%)',
-          // Ajuda o Chromium a clipar o blur no raio, sem mask (mask deixava o card “oco”).
-          transform: 'translateZ(0)',
+            : 'blur(48px) saturate(190%)',
         }}
       >
         <div
