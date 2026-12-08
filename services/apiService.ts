@@ -88,6 +88,7 @@ interface ApiServiceOrder {
   ai_analysis: string | null;
   status: string;
   garantia_tag?: boolean;
+  temporarily_absent?: boolean;
   vehicle_category?: string | null;
   vehicle_color?: string | null;
   vehicle_year?: string | null;
@@ -129,6 +130,8 @@ export interface ServiceOrderListItem {
   /** Preenchido pelo backend na listagem. */
   assigned_technician_name?: string | null;
   garantia_tag?: boolean;
+  /** Saída Temporária — fora do quadro principal do pátio. */
+  temporarily_absent?: boolean;
   /** Veículo criado pelo fluxo Chegou ao pátio (Agenda). */
   agenda_tag?: boolean;
   order_type?: ServiceOrderType;
@@ -2547,6 +2550,25 @@ export async function updateServiceOrderGarantiaTag(
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(err.error || `Falha ao atualizar etiqueta garantia (${response.status})`);
+  }
+  return response.json();
+}
+
+/** Marca ou remove Saída Temporária (veículo ausente do pátio). */
+export async function updateServiceOrderTemporarilyAbsent(
+  id: string,
+  temporarilyAbsent: boolean,
+  options?: ServiceOrderUpdateActor
+): Promise<ApiServiceOrder> {
+  const body = mergeActorIntoBody({ temporarilyAbsent }, options);
+  const response = await fetch(`${API_BASE}/service-orders/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error || `Falha ao atualizar saída temporária (${response.status})`);
   }
   return response.json();
 }

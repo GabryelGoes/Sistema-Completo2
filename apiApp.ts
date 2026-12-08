@@ -6140,7 +6140,7 @@ export function createApiApp() {
 
   // ----------------- ORDENS DE SERVIÇO -----------------
   const SERVICE_ORDERS_LIST_SELECT =
-    "id, os_number, customer_id, vehicle_model, vehicle_brand, module_identification, module_kind, module_vehicle_kind, module_product_other, plate, mileage_km, delivery_date, vehicle_observations, issue_description, ai_analysis, status, assigned_technician, garantia_tag, agenda_tag, order_type, vehicle_category, vehicle_color, vehicle_year, vehicle_engine_info, vehicle_chassis, reference_links, lab_service_links, lab_evaluated_service, lab_evaluated_at, lab_evaluated_by_name, bench_slot, bench_slot_at, bench_queued_at, oficina_shelf, external_repair, diagnostic_authorization_signed_at, diagnostic_authorization_signature_path, created_at, updated_at";
+    "id, os_number, customer_id, vehicle_model, vehicle_brand, module_identification, module_kind, module_vehicle_kind, module_product_other, plate, mileage_km, delivery_date, vehicle_observations, issue_description, ai_analysis, status, assigned_technician, garantia_tag, agenda_tag, temporarily_absent, order_type, vehicle_category, vehicle_color, vehicle_year, vehicle_engine_info, vehicle_chassis, reference_links, lab_service_links, lab_evaluated_service, lab_evaluated_at, lab_evaluated_by_name, bench_slot, bench_slot_at, bench_queued_at, oficina_shelf, external_repair, diagnostic_authorization_signed_at, diagnostic_authorization_signature_path, created_at, updated_at";
   /** Fallback quando migrações recentes ainda não foram aplicadas no projeto Supabase. */
   const SERVICE_ORDERS_LIST_SELECT_MINIMAL =
     "id, os_number, customer_id, vehicle_model, vehicle_brand, module_identification, plate, mileage_km, delivery_date, issue_description, ai_analysis, status, assigned_technician, garantia_tag, agenda_tag, order_type, vehicle_category, vehicle_color, vehicle_year, vehicle_engine_info, vehicle_chassis, reference_links, diagnostic_authorization_signed_at, diagnostic_authorization_signature_path, created_at, updated_at";
@@ -15509,6 +15509,7 @@ export function createApiApp() {
         aiAnalysis,
         assignedTechnician,
         garantiaTag,
+        temporarilyAbsent,
         mileageKm,
         deliveryDate,
         vehicleObservations,
@@ -15654,6 +15655,12 @@ export function createApiApp() {
       }
       if (garantiaTag === false) {
         updatePayload.garantia_tag = false;
+      }
+      if (temporarilyAbsent === true) {
+        updatePayload.temporarily_absent = true;
+      }
+      if (temporarilyAbsent === false) {
+        updatePayload.temporarily_absent = false;
       }
       if (bodyOrderType === "vehicle" || bodyOrderType === "module") {
         updatePayload.order_type = bodyOrderType;
