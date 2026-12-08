@@ -194,6 +194,13 @@ import {
   useModalExitValue,
   withModalExitOverlayClass,
 } from '../../hooks/useModalExitAnimation';
+import {
+  captureBoardCardOrigin,
+  prefersMetroReducedMotion,
+  runMetroSpatialClose,
+  runMetroSpatialOpen,
+  type MetroOriginSnapshot,
+} from '../../utils/metroSpatialTransition';
 import { useAppleBoardPointerDrag } from '../../hooks/useAppleBoardPointerDrag';
 import { printBudgetMechanicWithDetail, printBudgetWithDetail } from '../../utils/budgetPrintWithDetail';
 import { printLabModuleFicha } from '../../utils/labModuleFichaPrint';
@@ -1673,6 +1680,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   // Card em Visualização DETALHADA (Full Screen Modal)
   const [selectedCard, setSelectedCard] = useState<TrelloCard | null>(null);
+  /** Metro Spatial Transition — origem do card e fase da animação. */
+  const metroOriginRef = useRef<MetroOriginSnapshot | null>(null);
+  const metroShellRef = useRef<HTMLDivElement | null>(null);
+  const metroBackdropRef = useRef<HTMLDivElement | null>(null);
+  const metroPhaseRef = useRef<'idle' | 'pending' | 'running' | 'closing'>('idle');
+  const [metroPhase, setMetroPhase] = useState<'idle' | 'pending' | 'running' | 'closing'>('idle');
   const [serviceOrderDetail, setServiceOrderDetail] = useState<ServiceOrderDetail | null>(null);
   const [cardDetails, setCardDetails] = useState<{ actions: TrelloAction[], attachments: TrelloAttachment[] } | null>(null);
   /** Garante que `cardDetails.actions` só aparece se for da OS aberta (evita flash de outro veículo). */
@@ -2815,6 +2828,83 @@ export const PatioView: React.FC<PatioViewProps> = ({
     closeImmediate: closePatioPrimaryOverlaysImmediate,
   } = useAnimatedModalClose(patioPrimaryOverlayOpen, flushPatioPrimaryOverlays);
 
+  const metroSpatialActive =
+    metroPhase === 'pending' || metroPhase === 'running' || metroPhase === 'closing';
+
+  /** Abertura FLIP do modal a partir do card (Metro Spatial). */
+  useLayoutEffect(() => {
+    if (!selectedCard) return;
+    if (metroPhaseRef.current !== 'pending') return;
+    if (metroOriginRef.current?.cardId !== selectedCard.id) return;
+    const shell = metroShellRef.current;
+    const backdrop = metroBackdropRef.current;
+    const origin = metroOriginRef.current;
+    if (!shell || !origin) {
+      metroPhaseRef.current = 'idle';
+      setMetroPhase('idle');
+      return;
+    }
+    metroPhaseRef.current = 'running';
+    setMetroPhase('running');
+    const content = (shell.firstElementChild as HTMLElement | null) ?? null;
+    let cancelled = false;
+    void runMetroSpatialOpen({ shell, backdrop, origin, content }).finally(() => {
+      if (cancelled) return;
+      metroPhaseRef.current = 'idle';
+      setMetroPhase('idle');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCard?.id]);
+
+  const closeVehicleWithMetro = useCallback(() => {
+    if (isBudgetOpen && budgetOsPeekOpen) {
+      setBudgetOsPeekOpen(false);
+      return;
+    }
+    if (metroPhaseRef.current === 'closing') return;
+    const shell = metroShellRef.current;
+    const card = selectedCardRef.current;
+    if (
+      !shell ||
+      !card ||
+      selectedHistoryCard ||
+      prefersMetroReducedMotion() ||
+      metroPhaseRef.current === 'pending' ||
+      metroPhaseRef.current === 'running'
+    ) {
+      // Sem origem / mid-open / reduced-motion → fecha com o fluxo padrão (fade).
+      closePatioPrimaryOverlays();
+      return;
+    }
+    metroPhaseRef.current = 'closing';
+    setMetroPhase('closing');
+    const origin = metroOriginRef.current;
+    const content = (shell.firstElementChild as HTMLElement | null) ?? null;
+    const backdrop = metroBackdropRef.current;
+    void runMetroSpatialClose({ shell, backdrop, origin, content }).finally(() => {
+      metroOriginRef.current = null;
+      metroPhaseRef.current = 'idle';
+      setMetroPhase('idle');
+      closePatioPrimaryOverlaysImmediate();
+    });
+  }, [
+    isBudgetOpen,
+    budgetOsPeekOpen,
+    selectedHistoryCard,
+    closePatioPrimaryOverlays,
+    closePatioPrimaryOverlaysImmediate,
+  ]);
+
+  const requestClosePatioPrimary = useCallback(() => {
+    if (selectedCardRef.current && !selectedHistoryCard) {
+      closeVehicleWithMetro();
+      return;
+    }
+    closePatioPrimaryOverlays();
+  }, [selectedHistoryCard, closeVehicleWithMetro, closePatioPrimaryOverlays]);
+
   /** Sidebar: clique no ícone do módulo atual → volta ao quadro (fecha OS). */
   const moduleHomeNonceSeenRef = useRef(moduleHomeNonce);
   useEffect(() => {
@@ -2822,8 +2912,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
     moduleHomeNonceSeenRef.current = moduleHomeNonce;
     if (!isAppTabActive || moduleHomeNonce <= 0) return;
     if (!selectedCardRef.current && !selectedHistoryCard) return;
-    closePatioPrimaryOverlays();
-  }, [moduleHomeNonce, isAppTabActive, selectedHistoryCard, closePatioPrimaryOverlays]);
+    requestClosePatioPrimary();
+  }, [moduleHomeNonce, isAppTabActive, selectedHistoryCard, requestClosePatioPrimary]);
 
   /** PC: atalhos de teclado das abas da OS (D/O/A/M/S). */
   useEffect(() => {
@@ -2955,7 +3045,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       window.dispatchEvent(new CustomEvent('patio-vehicle-sheet-open', { detail: { open: false, source } }));
     };
   }, [patioPrimaryOverlayShown, isModuleMode]);
-  useBrowserBackLayer(patioPrimaryOverlayShown, closePatioPrimaryOverlays);
+  useBrowserBackLayer(patioPrimaryOverlayShown, requestClosePatioPrimary);
   useBrowserBackLayer(historyHubActive, requestCloseHistoryHub);
   /** Pilha acima do modal do veículo: gesto voltar fecha só o orçamento e mantém a ficha aberta. */
   useBrowserBackLayer(isBudgetOpen && budgetOsPeekOpen && patioPortalsVisible, () => {
@@ -3001,7 +3091,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setTouchModuleChrome({
         backMode: 'back',
         backLabel: 'Voltar',
-        onBack: () => closePatioPrimaryOverlays(),
+        onBack: () => requestClosePatioPrimary(),
         title: osTitle,
         centerSlot: (
           <button
@@ -3051,7 +3141,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     absentBoardOpen,
     isModuleMode,
     isLabOsToolsOpen,
-    closePatioPrimaryOverlays,
+    requestClosePatioPrimary,
     requestCloseHistoryHub,
     setTouchModuleChrome,
   ]);
@@ -4397,6 +4487,16 @@ export const PatioView: React.FC<PatioViewProps> = ({
       prefetchVehicleComments(card.id);
       setViewingArchivedOs(false);
       viewingArchivedOsRef.current = false;
+      if (!prefersMetroReducedMotion()) {
+        const origin = captureBoardCardOrigin(card.id);
+        metroOriginRef.current = origin;
+        metroPhaseRef.current = origin ? 'pending' : 'idle';
+        setMetroPhase(origin ? 'pending' : 'idle');
+      } else {
+        metroOriginRef.current = null;
+        metroPhaseRef.current = 'idle';
+        setMetroPhase('idle');
+      }
       // Smartphone: abertura em transição para não bloquear o toque / scroll do quadro.
       if (isSmartphone) {
         startTransition(() => setSelectedCard(card));
@@ -8819,7 +8919,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
             <div
               key={`${card.id}-g${boardCascadeGen}`}
               data-no-drag-scroll
-              data-apple-board-card={card.id}
               onPointerDown={
                 trelloDrag
                   ? (e) => {
@@ -8855,6 +8954,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               }`}
             >
               <div
+                data-apple-board-card={card.id}
                 onMouseEnter={() => prefetchVehicleComments(card.id)}
                 onPointerDown={() => prefetchVehicleComments(card.id)}
                 onClick={() => {
@@ -10493,13 +10593,25 @@ export const PatioView: React.FC<PatioViewProps> = ({
             setBudgetOsPeekOpen(false);
             return;
           }
-          closePatioPrimaryOverlays();
+          closeVehicleWithMetro();
         };
+
+        const metroOverlayClass = metroSpatialActive
+          ? ` metro-spatial-overlay metro-spatial-${metroPhase}`
+          : '';
+        const vehicleOverlayClass = withModalExitOverlayClass(
+          `${patioVehicleModalOverlayClass}${metroOverlayClass}`,
+          primaryModalExiting && !metroSpatialActive
+        );
+        const vehicleShellMotionClass = metroSpatialActive
+          ? 'metro-spatial-shell-target'
+          : modalWpAppAnimClass(primaryModalExiting);
 
         return (
         <ModalPortal forceBody>
         <div
-          className={withModalExitOverlayClass(patioVehicleModalOverlayClass, primaryModalExiting)}
+          ref={metroBackdropRef}
+          className={vehicleOverlayClass}
           onClick={
             isBudgetOpen && budgetOsPeekOpen
               ? (e) => {
@@ -10509,8 +10621,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
           }
         >
            <div
-             ref={isBudgetOpen && budgetOsPeekOpen ? setBudgetOsPeekShellNode : undefined}
-             className={`${patioVehicleModalShellClass} ${modalWpAppAnimClass(primaryModalExiting)} ${modalRingClass}${
+             ref={(el) => {
+               metroShellRef.current = el;
+               setBudgetOsPeekShellNode(isBudgetOpen && budgetOsPeekOpen ? el : null);
+             }}
+             className={`${patioVehicleModalShellClass} ${vehicleShellMotionClass} ${modalRingClass}${
                viewingArchivedOs ? ' bg-[#E8E8ED] dark:bg-[#0c0c0e]' : ''
              }`}
            >

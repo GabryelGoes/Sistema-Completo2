@@ -651,6 +651,46 @@ tr.animate-patio-board-card-in {
   transform-origin: center;
 }
 
+/* Metro Spatial Transition — perspectiva no overlay; shell anima via FLIP inline. */
+.metro-spatial-overlay {
+  perspective: 1600px;
+  perspective-origin: 50% 40%;
+}
+
+.metro-spatial-overlay.metro-spatial-pending .metro-spatial-shell-target,
+.metro-spatial-overlay.metro-spatial-running .metro-spatial-shell-target,
+.metro-spatial-overlay.metro-spatial-closing .metro-spatial-shell-target {
+  animation: none !important;
+}
+
+.metro-spatial-overlay.metro-spatial-pending.animate-in,
+.metro-spatial-overlay.metro-spatial-running.animate-in,
+.metro-spatial-overlay.metro-spatial-closing.animate-in {
+  animation: none !important;
+}
+
+.metro-spatial-overlay.metro-spatial-closing.animate-modal-backdrop-out {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+html[data-device='desktop'] .patio-vm-motion-pilot.metro-spatial-overlay.metro-spatial-pending,
+html[data-device='desktop'] .patio-vm-motion-pilot.metro-spatial-overlay.metro-spatial-running,
+html[data-device='desktop'] .patio-vm-motion-pilot.metro-spatial-overlay.metro-spatial-closing {
+  animation: none !important;
+}
+
+html[data-device='desktop']
+  .patio-vm-motion-pilot.metro-spatial-overlay
+  .metro-spatial-shell-target {
+  animation: none !important;
+}
+
+.metro-spatial-shell {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
 .animate-modal-wp-app {
   transform-origin: center bottom;
   animation: modal-wp-app-in 0.36s cubic-bezier(0.32, 0.72, 0, 1) both;
