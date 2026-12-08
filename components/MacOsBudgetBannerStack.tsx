@@ -463,7 +463,7 @@ export function MacOsBudgetBannerStack({
             type="button"
             disabled={minimizing || busyIds.size > 0}
             onClick={() => void handleClearFromScreen()}
-            className={`pointer-events-auto mt-0.5 inline-flex w-full items-center justify-center rounded-full border px-3 py-2 text-[12px] font-semibold tracking-tight backdrop-blur-xl transition-[background-color,transform,opacity] active:scale-[0.98] disabled:opacity-50 ${
+            className={`pointer-events-auto mt-0.5 inline-flex w-fit self-end items-center justify-center rounded-full border px-2 py-0.5 text-[11px] font-semibold tracking-tight backdrop-blur-xl transition-[background-color,transform,opacity] active:scale-[0.98] disabled:opacity-50 ${
               isDarkBanner
                 ? 'border-white/15 bg-zinc-900/90 text-zinc-100 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)] hover:bg-zinc-800'
                 : 'border-black/[0.08] bg-white/80 text-zinc-800 shadow-[0_2px_8px_rgba(0,0,0,0.08),0_10px_24px_rgba(0,0,0,0.12)] hover:bg-white/95'
