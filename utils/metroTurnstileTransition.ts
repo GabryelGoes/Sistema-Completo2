@@ -1,43 +1,111 @@
-/** Metro Turnstile — WP8 fiel (WAAPI, perspectiva por coluna, sem FLIP/scale). */
+/**
+ * Metro Turnstile — orquestração em duas fases sequenciais (WP8).
+ * Perspectiva no próprio transform (sem alterar overflow do Kanban).
+ */
 
 export type TurnstileSpeed = 'normal' | 'smooth' | 'slow';
+
+export type TurnstilePhase =
+  | 'idle'
+  | 'exiting-board'
+  | 'entering-os'
+  | 'os-open'
+  | 'exiting-os'
+  | 'entering-board';
 
 export const TURNSTILE_DURATION_NORMAL = 420;
 export const TURNSTILE_DURATION_SMOOTH = 750;
 export const TURNSTILE_DURATION_SLOW = 1600;
 
-const COLUMN_SCENE = 'metro-turnstile-column';
+/** Base 420ms — fase 1 (board out). */
+export const TURNSTILE_PHASE1_CARD_MS = 168;
+export const TURNSTILE_PHASE1_CASCADE_MS = 63;
+export const TURNSTILE_PHASE1_TOTAL_MS = 231;
+/** Base 420ms — fase 2 (OS in). */
+export const TURNSTILE_PHASE2_OS_MS = 189;
+
 const CARD_LAYER = 'metro-turnstile-card';
 const CARD_HIDDEN = 'metro-turnstile-card-hidden';
+const BOARD_HIDDEN = 'metro-turnstile-board-hidden';
 const BACKDROP_CLEAR = 'metro-turnstile-backdrop-clear';
 const BACKDROP_ACTIVE = 'metro-turnstile-overlay';
 const SHELL_LAYER = 'metro-turnstile-shell';
+const SHELL_HIDDEN = 'metro-turnstile-shell-hidden';
+const COLUMN_SCENE = 'metro-turnstile-column';
 
 const SPEED_STORAGE_KEY = 'metro-turnstile-speed';
 
-/** Keyframes exatos do protótipo (saída dos cards). */
-export const TURNSTILE_OUTGOING: Keyframe[] = [
-  { transform: 'translateX(0) rotateY(0)', opacity: 1, offset: 0 },
-  { transform: 'translateX(0) rotateY(-10deg)', opacity: 1, offset: 0.16 },
-  { transform: 'translateX(-25px) rotateY(-65deg)', opacity: 0.9, offset: 0.65 },
-  { transform: 'translateX(-70px) rotateY(-90deg)', opacity: 0, offset: 1 },
+/** Keyframes exatos — saída dos cards (perspectiva no transform). */
+export const CARD_OUT: Keyframe[] = [
+  {
+    transform: 'perspective(700px) translateX(0) rotateY(0deg)',
+    opacity: 1,
+    offset: 0,
+  },
+  {
+    transform: 'perspective(700px) translateX(0) rotateY(-10deg)',
+    opacity: 1,
+    offset: 0.16,
+  },
+  {
+    transform: 'perspective(700px) translateX(-25px) rotateY(-65deg)',
+    opacity: 0.9,
+    offset: 0.65,
+  },
+  {
+    transform: 'perspective(700px) translateX(-70px) rotateY(-90deg)',
+    opacity: 0,
+    offset: 1,
+  },
 ];
 
-/** Keyframes exatos do protótipo (entrada do modal). */
-export const TURNSTILE_INCOMING: Keyframe[] = [
-  { transform: 'translateX(60px) rotateY(85deg)', opacity: 0, offset: 0 },
-  { transform: 'translateX(30px) rotateY(60deg)', opacity: 0.7, offset: 0.25 },
-  { transform: 'translateX(0) rotateY(0)', opacity: 1, offset: 1 },
+/** Keyframes exatos — entrada da OS. */
+export const OS_IN: Keyframe[] = [
+  {
+    transform: 'perspective(1000px) translateX(60px) rotateY(85deg)',
+    opacity: 0,
+    offset: 0,
+  },
+  {
+    transform: 'perspective(1000px) translateX(30px) rotateY(60deg)',
+    opacity: 0.7,
+    offset: 0.25,
+  },
+  {
+    transform: 'perspective(1000px) translateX(0) rotateY(0deg)',
+    opacity: 1,
+    offset: 1,
+  },
 ];
 
-/** Saída do modal (fechamento). */
-export const TURNSTILE_MODAL_OUTGOING: Keyframe[] = [
-  { transform: 'translateX(0) rotateY(0)', opacity: 1, offset: 0 },
-  { transform: 'translateX(35px) rotateY(50deg)', opacity: 0.8, offset: 0.65 },
-  { transform: 'translateX(60px) rotateY(90deg)', opacity: 0, offset: 1 },
+/** Saída da OS (fechamento). */
+export const OS_OUT: Keyframe[] = [
+  {
+    transform: 'perspective(1000px) translateX(0) rotateY(0deg)',
+    opacity: 1,
+    offset: 0,
+  },
+  {
+    transform: 'perspective(1000px) translateX(35px) rotateY(50deg)',
+    opacity: 0.8,
+    offset: 0.65,
+  },
+  {
+    transform: 'perspective(1000px) translateX(60px) rotateY(90deg)',
+    opacity: 0,
+    offset: 1,
+  },
 ];
 
-let activeAnimations: Animation[] = [];
+type InlineSnapshot = {
+  transform: string;
+  opacity: string;
+  willChange: string;
+  pointerEvents: string;
+};
+
+const inlineSnapshots = new WeakMap<HTMLElement, InlineSnapshot>();
+const trackedAnims = new Set<Animation>();
 let generation = 0;
 
 export function prefersTurnstileReducedMotion(): boolean {
@@ -70,7 +138,18 @@ export function getTurnstileDurationMs(speed: TurnstileSpeed = getTurnstileSpeed
   return TURNSTILE_DURATION_NORMAL;
 }
 
-/** Inverte keyframes de saída (offsets espelhados) para o retorno dos cards. */
+/** Escala proporções a partir da base 420ms. */
+export function turnstileTiming(durationMs: number = getTurnstileDurationMs()) {
+  const s = durationMs / TURNSTILE_DURATION_NORMAL;
+  return {
+    total: durationMs,
+    card: TURNSTILE_PHASE1_CARD_MS * s,
+    cascade: TURNSTILE_PHASE1_CASCADE_MS * s,
+    phase1: TURNSTILE_PHASE1_TOTAL_MS * s,
+    os: TURNSTILE_PHASE2_OS_MS * s,
+  };
+}
+
 export function invertTurnstileKeyframes(frames: Keyframe[]): Keyframe[] {
   return frames
     .map((f) => ({
@@ -85,7 +164,11 @@ export function invertTurnstileKeyframes(frames: Keyframe[]): Keyframe[] {
 }
 
 function track(anim: Animation): Animation {
-  activeAnimations.push(anim);
+  trackedAnims.add(anim);
+  const clear = () => {
+    trackedAnims.delete(anim);
+  };
+  anim.finished.then(clear, clear);
   return anim;
 }
 
@@ -93,7 +176,7 @@ async function settle(anim: Animation): Promise<void> {
   try {
     await anim.finished;
   } catch {
-    /* cancelado / aborted */
+    /* cancelado */
   }
 }
 
@@ -101,9 +184,11 @@ async function settleAll(anims: Animation[]): Promise<void> {
   await Promise.all(anims.map(settle));
 }
 
+/** Cancela apenas animações criadas pelo Turnstile. */
 export function cancelTurnstileAnimations() {
   generation += 1;
-  const list = activeAnimations.splice(0, activeAnimations.length);
+  const list = Array.from(trackedAnims);
+  trackedAnims.clear();
   for (const a of list) {
     try {
       a.cancel();
@@ -113,37 +198,84 @@ export function cancelTurnstileAnimations() {
   }
 }
 
-function isElementVisible(el: HTMLElement): boolean {
+function snapshotInline(el: HTMLElement) {
+  if (inlineSnapshots.has(el)) return;
+  inlineSnapshots.set(el, {
+    transform: el.style.transform,
+    opacity: el.style.opacity,
+    willChange: el.style.willChange,
+    pointerEvents: el.style.pointerEvents,
+  });
+}
+
+function restoreInline(el: HTMLElement) {
+  const snap = inlineSnapshots.get(el);
+  if (!snap) {
+    el.style.transform = '';
+    el.style.opacity = '';
+    el.style.willChange = '';
+    el.style.pointerEvents = '';
+    return;
+  }
+  el.style.transform = snap.transform;
+  el.style.opacity = snap.opacity;
+  el.style.willChange = snap.willChange;
+  el.style.pointerEvents = snap.pointerEvents;
+  inlineSnapshots.delete(el);
+}
+
+/** Finaliza uma animação nossa sem tocar em outras via getAnimations(). */
+function commitTracked(anim: Animation, el: HTMLElement, final: { transform?: string; opacity?: string }) {
+  try {
+    anim.commitStyles?.();
+  } catch {
+    /* Safari antigo */
+  }
+  try {
+    anim.cancel();
+  } catch {
+    /* ignore */
+  }
+  trackedAnims.delete(anim);
+  if (final.transform !== undefined) el.style.transform = final.transform;
+  if (final.opacity !== undefined) el.style.opacity = final.opacity;
+}
+
+function getKanbanClipRect(): DOMRect | null {
+  const scroll =
+    document.querySelector<HTMLElement>('.patio-board-hscroll') ??
+    document.querySelector<HTMLElement>('[data-patio-board-root]');
+  return scroll?.getBoundingClientRect() ?? null;
+}
+
+function intersects(a: DOMRect, b: DOMRect): boolean {
+  return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+}
+
+/** Card visível na área do Kanban (não só na viewport). */
+function isCardInKanbanView(el: HTMLElement): boolean {
   const r = el.getBoundingClientRect();
   if (r.width < 4 || r.height < 4) return false;
   const vh = window.innerHeight || 0;
   const vw = window.innerWidth || 0;
-  return r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw;
+  if (r.bottom <= 0 || r.right <= 0 || r.top >= vh || r.left >= vw) return false;
+  const clip = getKanbanClipRect();
+  if (!clip) return true;
+  return intersects(r, clip);
 }
 
 function queryBoardCards(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[data-apple-board-card]'));
 }
 
-function queryColumns(): HTMLElement[] {
-  const cols = Array.from(
-    document.querySelectorAll<HTMLElement>('[data-patio-kanban-column], [data-turnstile-column]')
-  );
-  if (cols.length) return cols;
-  // Fallback lista / layouts sem coluna: raiz do quadro
-  const root = document.querySelector<HTMLElement>('[data-patio-board-root]');
-  return root ? [root] : [];
-}
-
 function queryColumnHeaders(): HTMLElement[] {
   return Array.from(
     document.querySelectorAll<HTMLElement>('[data-turnstile-column-header]')
-  ).filter(isElementVisible);
+  ).filter((el) => isCardInKanbanView(el) || el.getBoundingClientRect().width > 0);
 }
 
-/** Ordena cards visíveis: origem primeiro (abertura) ou origem por último (fechamento). */
 function orderedVisibleCards(originCardId: string, originLast: boolean): HTMLElement[] {
-  const cards = queryBoardCards().filter(isElementVisible);
+  const cards = queryBoardCards().filter(isCardInKanbanView);
   cards.sort((a, b) => {
     const ra = a.getBoundingClientRect();
     const rb = b.getBoundingClientRect();
@@ -152,137 +284,120 @@ function orderedVisibleCards(originCardId: string, originLast: boolean): HTMLEle
   });
   const origin = cards.find((c) => c.getAttribute('data-apple-board-card') === originCardId);
   const rest = cards.filter((c) => c.getAttribute('data-apple-board-card') !== originCardId);
-  if (!origin) return cards;
+  if (!origin) {
+    // Origem fora do clip (ex.: scroll) — ainda anima se existir no DOM.
+    const originEl = document.querySelector<HTMLElement>(
+      `[data-apple-board-card="${CSS.escape(originCardId)}"]`
+    );
+    if (originEl && !originLast) return [originEl, ...cards];
+    if (originEl && originLast) return [...cards, originEl];
+    return cards;
+  }
   return originLast ? [...rest, origin] : [origin, ...rest];
 }
 
+function cascadeDelay(index: number, count: number, cascadeMs: number): number {
+  if (count <= 1 || cascadeMs <= 0) return 0;
+  return (index / (count - 1)) * cascadeMs;
+}
+
 function prepareCardLayer(el: HTMLElement) {
+  snapshotInline(el);
   el.classList.add(CARD_LAYER);
   el.style.willChange = 'transform, opacity';
+  el.style.pointerEvents = 'none';
 }
 
-function clearCardLayer(el: HTMLElement) {
-  el.classList.remove(CARD_LAYER, CARD_HIDDEN);
-  el.style.willChange = '';
-  el.style.transform = '';
-  el.style.opacity = '';
-}
-
-const OVERFLOW_UNLOCK = 'metro-turnstile-overflow-visible';
-
-function unlockBoardOverflow() {
-  document.querySelectorAll<HTMLElement>('.patio-board-hscroll, [data-patio-board-root]').forEach((el) => {
-    el.classList.add(OVERFLOW_UNLOCK);
+function hideBoardVisually() {
+  document.querySelectorAll<HTMLElement>('[data-patio-board-root]').forEach((el) => {
+    el.classList.add(BOARD_HIDDEN);
   });
+  for (const el of queryBoardCards()) {
+    el.classList.add(CARD_HIDDEN);
+  }
 }
 
-function restoreBoardOverflow() {
-  document.querySelectorAll(`.${OVERFLOW_UNLOCK}`).forEach((el) => {
-    el.classList.remove(OVERFLOW_UNLOCK);
+function showBoardVisually() {
+  document.querySelectorAll(`.${BOARD_HIDDEN}`).forEach((el) => {
+    el.classList.remove(BOARD_HIDDEN);
   });
 }
 
 function prepareColumns() {
-  unlockBoardOverflow();
-  for (const col of queryColumns()) {
-    col.classList.add(COLUMN_SCENE);
-  }
+  const cols = document.querySelectorAll<HTMLElement>(
+    '[data-patio-kanban-column], [data-turnstile-column]'
+  );
+  cols.forEach((col) => col.classList.add(COLUMN_SCENE));
 }
 
 function clearColumns() {
-  for (const col of queryColumns()) {
-    col.classList.remove(COLUMN_SCENE);
-  }
-  restoreBoardOverflow();
+  document.querySelectorAll(`.${COLUMN_SCENE}`).forEach((el) => {
+    el.classList.remove(COLUMN_SCENE);
+  });
 }
 
 function prepareShell(shell: HTMLElement) {
+  snapshotInline(shell);
   shell.classList.add(SHELL_LAYER);
   shell.classList.remove(
-    'metro-turnstile-modal-in',
-    'metro-turnstile-modal-out',
     'animate-modal-wp-app',
-    'animate-modal-wp-app-out'
+    'animate-modal-wp-app-out',
+    SHELL_HIDDEN
   );
   shell.style.willChange = 'transform, opacity';
 }
 
-function clearShell(shell: HTMLElement) {
-  shell.classList.remove(SHELL_LAYER);
-  shell.style.willChange = '';
-  shell.style.transform = '';
-  shell.style.opacity = '';
-}
-
-function prepareBackdrop(backdrop: HTMLElement | null | undefined, clear: boolean) {
-  if (!backdrop) return;
-  backdrop.classList.add(BACKDROP_ACTIVE);
-  if (clear) backdrop.classList.add(BACKDROP_CLEAR);
-  else backdrop.classList.remove(BACKDROP_CLEAR);
-}
-
-function clearBackdrop(backdrop: HTMLElement | null | undefined) {
-  if (!backdrop) return;
-  backdrop.classList.remove(BACKDROP_ACTIVE, BACKDROP_CLEAR);
-  backdrop.style.backgroundColor = '';
-  backdrop.style.backdropFilter = '';
-  (backdrop.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter =
-    '';
-  backdrop.style.opacity = '';
-}
-
 export function clearAllTurnstileCardClasses() {
   cancelTurnstileAnimations();
-  for (const el of queryBoardCards()) clearCardLayer(el);
-  for (const h of document.querySelectorAll<HTMLElement>('[data-turnstile-column-header]')) {
-    h.style.opacity = '';
-    h.style.willChange = '';
+  for (const el of queryBoardCards()) {
+    el.classList.remove(CARD_LAYER, CARD_HIDDEN);
+    restoreInline(el);
   }
-  clearColumns();
+  for (const h of document.querySelectorAll<HTMLElement>('[data-turnstile-column-header]')) {
+    restoreInline(h);
+  }
   document.querySelectorAll(`.${SHELL_LAYER}`).forEach((n) => {
-    clearShell(n as HTMLElement);
+    const el = n as HTMLElement;
+    el.classList.remove(SHELL_LAYER, SHELL_HIDDEN);
+    restoreInline(el);
   });
   document.querySelectorAll(`.${BACKDROP_ACTIVE}`).forEach((n) => {
-    clearBackdrop(n as HTMLElement);
+    const el = n as HTMLElement;
+    el.classList.remove(BACKDROP_ACTIVE, BACKDROP_CLEAR);
+    el.style.backgroundColor = '';
+    el.style.backdropFilter = '';
+    (el.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter =
+      '';
   });
-}
-
-function cardStaggerDelay(duration: number, index: number): number {
-  return Math.min(duration * 0.045 * index, duration * 0.38);
+  showBoardVisually();
+  clearColumns();
 }
 
 /**
- * Abertura: cards saem em cascata (origem primeiro); modal entra com delay.
- * Perspectiva 700px nas colunas; backdrop transparente até o modal assentar.
+ * Fase 1 — saída dos cards + cabeçalhos.
+ * Deve ser chamada no clique, antes/independente da montagem da OS.
  */
-export async function runMetroTurnstileOpen(opts: {
+export async function animateBoardOut(opts: {
   originCardId: string;
-  shell: HTMLElement;
-  backdrop?: HTMLElement | null;
   durationMs?: number;
 }): Promise<void> {
   if (prefersTurnstileReducedMotion()) return;
 
   cancelTurnstileAnimations();
   const gen = generation;
-  const duration = opts.durationMs ?? getTurnstileDurationMs();
-  const { originCardId, shell, backdrop } = opts;
-
+  const t = turnstileTiming(opts.durationMs ?? getTurnstileDurationMs());
   prepareColumns();
-  prepareShell(shell);
-  // Cards visíveis durante a saída — sem blur/escurecimento prematuro.
-  prepareBackdrop(backdrop, true);
 
-  const cards = orderedVisibleCards(originCardId, false);
+  const cards = orderedVisibleCards(opts.originCardId, false);
   const headers = queryColumnHeaders();
 
   const cardAnims = cards.map((el, i) => {
-    prepareCardLayer(el);
     el.classList.remove(CARD_HIDDEN);
+    prepareCardLayer(el);
     return track(
-      el.animate(TURNSTILE_OUTGOING, {
-        duration: duration * 0.57,
-        delay: cardStaggerDelay(duration, i),
+      el.animate(CARD_OUT, {
+        duration: t.card,
+        delay: cascadeDelay(i, cards.length, t.cascade),
         easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
         fill: 'forwards',
       })
@@ -290,7 +405,9 @@ export async function runMetroTurnstileOpen(opts: {
   });
 
   const headerAnims = headers.map((el) => {
+    snapshotInline(el);
     el.style.willChange = 'opacity';
+    el.style.pointerEvents = 'none';
     return track(
       el.animate(
         [
@@ -298,7 +415,7 @@ export async function runMetroTurnstileOpen(opts: {
           { opacity: 0, offset: 1 },
         ],
         {
-          duration: duration * 0.6,
+          duration: t.phase1,
           easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
           fill: 'forwards',
         }
@@ -306,51 +423,200 @@ export async function runMetroTurnstileOpen(opts: {
     );
   });
 
+  await settleAll([...cardAnims, ...headerAnims]);
+  if (gen !== generation) return;
+
+  cardAnims.forEach((anim, i) => {
+    const el = cards[i];
+    if (!el) return;
+    commitTracked(anim, el, {
+      transform: 'perspective(700px) translateX(-70px) rotateY(-90deg)',
+      opacity: '0',
+    });
+    el.classList.add(CARD_HIDDEN);
+    el.style.willChange = '';
+  });
+  headerAnims.forEach((anim, i) => {
+    const el = headers[i];
+    if (!el) return;
+    commitTracked(anim, el, { opacity: '0' });
+    el.style.willChange = '';
+  });
+
+  hideBoardVisually();
+  clearColumns();
+}
+
+/**
+ * Fase 2 — entrada da OS (só após animateBoardOut).
+ * Backdrop entra suavemente junto com a OS (não na fase 1).
+ */
+export async function animateServiceOrderIn(opts: {
+  shell: HTMLElement;
+  backdrop?: HTMLElement | null;
+  durationMs?: number;
+}): Promise<void> {
+  if (prefersTurnstileReducedMotion()) {
+    opts.shell.classList.remove(SHELL_HIDDEN);
+    opts.backdrop?.classList.remove(BACKDROP_CLEAR);
+    return;
+  }
+
+  const gen = generation;
+  const t = turnstileTiming(opts.durationMs ?? getTurnstileDurationMs());
+  const { shell, backdrop } = opts;
+
+  prepareShell(shell);
+  shell.classList.remove(SHELL_HIDDEN);
+
+  if (backdrop) {
+    backdrop.classList.add(BACKDROP_ACTIVE);
+    backdrop.classList.remove(BACKDROP_CLEAR);
+    // Integra fundo na fase 2 (sem cobrir a saída dos cards).
+    track(
+      backdrop.animate(
+        [
+          {
+            backgroundColor: 'rgba(0,0,0,0)',
+            backdropFilter: 'blur(0px)',
+            webkitBackdropFilter: 'blur(0px)',
+          } as Keyframe,
+          {
+            backgroundColor: 'rgba(0,0,0,0.4)',
+            backdropFilter: 'blur(2px)',
+            webkitBackdropFilter: 'blur(2px)',
+          } as Keyframe,
+        ],
+        {
+          duration: t.os,
+          easing: 'cubic-bezier(0.12, 0.75, 0.2, 1)',
+          fill: 'forwards',
+        }
+      )
+    );
+  }
+
   const modalAnim = track(
-    shell.animate(TURNSTILE_INCOMING, {
-      duration: duration * 0.58,
-      delay: duration * 0.42,
+    shell.animate(OS_IN, {
+      duration: t.os,
+      delay: 0,
       easing: 'cubic-bezier(0.12, 0.75, 0.2, 1)',
       fill: 'both',
     })
   );
 
-  await settleAll([...cardAnims, ...headerAnims, modalAnim]);
+  await settle(modalAnim);
   if (gen !== generation) return;
 
-  // Mantém cards/headers ocultos atrás do modal.
-  for (const el of cards) {
-    el.getAnimations().forEach((a) => a.commitStyles?.());
-    el.classList.add(CARD_HIDDEN);
-    el.style.willChange = '';
-  }
-  for (const h of headers) {
-    h.getAnimations().forEach((a) => a.commitStyles?.());
-    h.style.opacity = '0';
-    h.style.willChange = '';
-  }
-
-  modalAnim.commitStyles?.();
-  shell.style.transform = 'none';
-  shell.style.opacity = '1';
+  commitTracked(modalAnim, shell, {
+    transform: 'none',
+    opacity: '1',
+  });
   shell.style.willChange = '';
+  shell.style.pointerEvents = '';
 
-  // Restabelece blur/escurecimento só depois do modal assentar (sem animar opacity do overlay,
-  // que também afetaria o shell filho).
   if (backdrop) {
-    backdrop.classList.remove(BACKDROP_CLEAR);
+    // Remove estilos WAAPI do backdrop e deixa as classes Tailwind.
+    const bgAnims = Array.from(trackedAnims).filter((a) => {
+      try {
+        return (a.effect as KeyframeEffect | null)?.target === backdrop;
+      } catch {
+        return false;
+      }
+    });
+    for (const a of bgAnims) {
+      try {
+        a.cancel();
+      } catch {
+        /* ignore */
+      }
+      trackedAnims.delete(a);
+    }
+    backdrop.style.backgroundColor = '';
+    backdrop.style.backdropFilter = '';
+    (backdrop.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter =
+      '';
   }
-
-  clearColumns();
 }
 
 /**
- * Fechamento: modal sai; cards voltam com keyframes invertidos (origem por último).
+ * Fechamento fase A — OS sai completamente.
  */
-export async function runMetroTurnstileClose(opts: {
-  originCardId: string | null;
+export async function animateServiceOrderOut(opts: {
   shell: HTMLElement;
   backdrop?: HTMLElement | null;
+  durationMs?: number;
+}): Promise<void> {
+  if (prefersTurnstileReducedMotion()) {
+    opts.shell.style.opacity = '0';
+    return;
+  }
+
+  const gen = generation;
+  const t = turnstileTiming(opts.durationMs ?? getTurnstileDurationMs());
+  const { shell, backdrop } = opts;
+
+  prepareShell(shell);
+
+  if (backdrop) {
+    backdrop.classList.add(BACKDROP_ACTIVE);
+    track(
+      backdrop.animate(
+        [
+          {
+            backgroundColor: 'rgba(0,0,0,0.4)',
+            backdropFilter: 'blur(2px)',
+            webkitBackdropFilter: 'blur(2px)',
+          } as Keyframe,
+          {
+            backgroundColor: 'rgba(0,0,0,0)',
+            backdropFilter: 'blur(0px)',
+            webkitBackdropFilter: 'blur(0px)',
+          } as Keyframe,
+        ],
+        {
+          duration: t.os,
+          easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
+          fill: 'forwards',
+        }
+      )
+    );
+  }
+
+  const modalAnim = track(
+    shell.animate(OS_OUT, {
+      duration: t.os,
+      easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
+      fill: 'forwards',
+    })
+  );
+
+  await settle(modalAnim);
+  if (gen !== generation) return;
+
+  commitTracked(modalAnim, shell, {
+    transform: 'perspective(1000px) translateX(60px) rotateY(90deg)',
+    opacity: '0',
+  });
+  shell.classList.add(SHELL_HIDDEN);
+  shell.style.pointerEvents = 'none';
+  shell.style.willChange = '';
+
+  if (backdrop) {
+    backdrop.classList.add(BACKDROP_CLEAR);
+    backdrop.style.backgroundColor = '';
+    backdrop.style.backdropFilter = '';
+    (backdrop.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter =
+      '';
+  }
+}
+
+/**
+ * Fechamento fase B — cards voltam (origem por último).
+ * Keyframes = CARD_OUT invertidos (offsets espelhados).
+ */
+export async function animateBoardIn(opts: {
+  originCardId: string | null;
   durationMs?: number;
 }): Promise<void> {
   if (prefersTurnstileReducedMotion()) {
@@ -358,100 +624,104 @@ export async function runMetroTurnstileClose(opts: {
     return;
   }
 
-  cancelTurnstileAnimations();
   const gen = generation;
-  const duration = opts.durationMs ?? getTurnstileDurationMs();
-  const { originCardId, shell, backdrop } = opts;
-
+  const t = turnstileTiming(opts.durationMs ?? getTurnstileDurationMs());
   prepareColumns();
-  prepareShell(shell);
-  // Durante o fechamento, backdrop limpo para ver a cascata de retorno.
-  prepareBackdrop(backdrop, true);
+  showBoardVisually();
 
-  const modalAnim = track(
-    shell.animate(TURNSTILE_MODAL_OUTGOING, {
-      duration: duration * 0.58,
-      delay: 0,
-      easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
-      fill: 'forwards',
-    })
-  );
-
-  const cards = originCardId
-    ? orderedVisibleCards(originCardId, true)
-    : queryBoardCards().filter(isElementVisible);
+  const cards = opts.originCardId
+    ? orderedVisibleCards(opts.originCardId, true)
+    : queryBoardCards().filter(isCardInKanbanView);
   const headers = queryColumnHeaders();
-  const cardReturn = invertTurnstileKeyframes(TURNSTILE_OUTGOING);
+  const cardIn = invertTurnstileKeyframes(CARD_OUT);
 
-  // Cards iniciam após o modal começar a sair (sobreposição parcial).
-  const cardBaseDelay = duration * 0.12;
-  const cardAnims = cards.map((el, i) => {
+  // Evita flash: estado inicial = final do CARD_OUT antes de animar.
+  for (const el of cards) {
     el.classList.remove(CARD_HIDDEN);
     prepareCardLayer(el);
-    return track(
-      el.animate(cardReturn, {
-        duration: duration * 0.57,
-        delay: cardBaseDelay + cardStaggerDelay(duration, i),
+    el.style.transform = 'perspective(700px) translateX(-70px) rotateY(-90deg)';
+    el.style.opacity = '0';
+  }
+  for (const h of headers) {
+    snapshotInline(h);
+    h.style.opacity = '0';
+    h.style.willChange = 'opacity';
+  }
+
+  // Força reflow para o estado inicial pintar antes da animação.
+  void document.body.offsetHeight;
+
+  const cardAnims = cards.map((el, i) =>
+    track(
+      el.animate(cardIn, {
+        duration: t.card,
+        delay: cascadeDelay(i, cards.length, t.cascade),
         easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
         fill: 'forwards',
       })
-    );
-  });
+    )
+  );
 
-  const headerAnims = headers.map((el) => {
-    el.style.willChange = 'opacity';
-    return track(
+  const headerAnims = headers.map((el) =>
+    track(
       el.animate(
         [
           { opacity: 0, offset: 0 },
           { opacity: 1, offset: 1 },
         ],
         {
-          duration: duration * 0.6,
-          delay: cardBaseDelay,
+          duration: t.phase1,
           easing: 'cubic-bezier(0.12, 0.75, 0.2, 1)',
           fill: 'forwards',
         }
       )
-    );
-  });
+    )
+  );
 
-  await settleAll([modalAnim, ...cardAnims, ...headerAnims]);
+  await settleAll([...cardAnims, ...headerAnims]);
   if (gen !== generation) return;
 
-  // Modal permanece oculto — evita flash de 1 frame antes do unmount.
-  modalAnim.commitStyles?.();
-  shell.style.opacity = '0';
-  shell.style.pointerEvents = 'none';
-  shell.style.willChange = '';
-
-  for (const el of cards) {
-    el.getAnimations().forEach((a) => {
-      try {
-        a.cancel();
-      } catch {
-        /* ignore */
-      }
-    });
-    clearCardLayer(el);
-  }
-  for (const h of headers) {
-    h.getAnimations().forEach((a) => {
-      try {
-        a.cancel();
-      } catch {
-        /* ignore */
-      }
-    });
-    h.style.opacity = '';
-    h.style.willChange = '';
-  }
+  cardAnims.forEach((anim, i) => {
+    const el = cards[i];
+    if (!el) return;
+    commitTracked(anim, el, {});
+    el.classList.remove(CARD_LAYER, CARD_HIDDEN);
+    restoreInline(el);
+  });
+  headerAnims.forEach((anim, i) => {
+    const el = headers[i];
+    if (!el) return;
+    commitTracked(anim, el, {});
+    restoreInline(el);
+  });
 
   clearColumns();
-  clearBackdrop(backdrop);
-  // Mantém shell em opacity 0 até o React desmontar.
 }
 
 export function boardCardExists(cardId: string): boolean {
   return !!document.querySelector(`[data-apple-board-card="${CSS.escape(cardId)}"]`);
+}
+
+export function waitForElement(
+  getEl: () => HTMLElement | null,
+  timeoutMs = 500
+): Promise<HTMLElement | null> {
+  const existing = getEl();
+  if (existing) return Promise.resolve(existing);
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const tick = () => {
+      const el = getEl();
+      if (el) {
+        resolve(el);
+        return;
+      }
+      if (performance.now() - start > timeoutMs) {
+        resolve(null);
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
 }

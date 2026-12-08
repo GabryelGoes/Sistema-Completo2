@@ -651,17 +651,12 @@ tr.animate-patio-board-card-in {
   transform-origin: center;
 }
 
-/* Metro Turnstile — WP8: perspectiva por coluna; movimento via WAAPI. */
+/* Metro Turnstile — fases sequenciais; perspectiva no transform (WAAPI). */
 .metro-turnstile-column {
+  /* reforço Safari; a profundidade principal vem de perspective() no transform */
   perspective: 700px;
   perspective-origin: center center;
-  transform-style: preserve-3d;
-  /* Evita clipping que achata a rotação Y. */
-  overflow: visible !important;
-}
-
-.metro-turnstile-overflow-visible {
-  overflow: visible !important;
+  -webkit-perspective: 700px;
 }
 
 .metro-turnstile-card {
@@ -669,31 +664,57 @@ tr.animate-patio-board-card-in {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transform-style: preserve-3d;
-  /* Não misturar transition CSS com WAAPI (parece achatamento). */
+  -webkit-transform-style: preserve-3d;
   transition: none !important;
 }
 
 .metro-turnstile-card-hidden {
   opacity: 0 !important;
   pointer-events: none !important;
-  transform: translateX(-70px) rotateY(-90deg);
-  transform-origin: left center;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+  visibility: hidden;
 }
 
-/* Overlay: perspectiva 1000px no modal; sem blur/escurecimento prematuro. */
+.metro-turnstile-board-hidden {
+  pointer-events: none !important;
+}
+
+.metro-turnstile-shell-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 .metro-turnstile-overlay {
   perspective: 1000px;
   perspective-origin: center center;
+  -webkit-perspective: 1000px;
 }
 
 .metro-turnstile-overlay.animate-in,
 .metro-turnstile-overlay.animate-modal-backdrop-out,
-.metro-turnstile-overlay.metro-turnstile-pending,
-.metro-turnstile-overlay.metro-turnstile-running,
-.metro-turnstile-overlay.metro-turnstile-closing {
+.metro-turnstile-overlay.metro-turnstile-exiting-board,
+.metro-turnstile-overlay.metro-turnstile-entering-os,
+.metro-turnstile-overlay.metro-turnstile-os-open,
+.metro-turnstile-overlay.metro-turnstile-exiting-os,
+.metro-turnstile-overlay.metro-turnstile-entering-board {
   animation: none !important;
+}
+
+/* Fase 1 / retorno do quadro: OS montada mas invisível; sem backdrop. */
+.metro-turnstile-overlay.metro-turnstile-exiting-board,
+.metro-turnstile-overlay.metro-turnstile-entering-board {
+  background-color: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: none !important;
+}
+
+.metro-turnstile-overlay.metro-turnstile-exiting-board .metro-turnstile-shell,
+.metro-turnstile-overlay.metro-turnstile-exiting-board > .metro-turnstile-shell {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 .metro-turnstile-backdrop-clear {
@@ -708,9 +729,9 @@ tr.animate-patio-board-card-in {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
 }
 
-/* Evita wp-app / motion-pilot competirem com o Turnstile. */
 html[data-device='desktop'] .patio-vm-motion-pilot.metro-turnstile-overlay {
   animation: none !important;
 }
@@ -722,10 +743,12 @@ html[data-device='desktop'] .patio-vm-motion-pilot.metro-turnstile-overlay > .me
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .metro-turnstile-card-hidden {
+  .metro-turnstile-card-hidden,
+  .metro-turnstile-shell-hidden {
     opacity: 1 !important;
-    transform: none !important;
+    visibility: visible !important;
     pointer-events: auto !important;
+    transform: none !important;
   }
 }
 
