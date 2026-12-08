@@ -150,6 +150,8 @@ export interface BoardCard {
   garantiaTag?: boolean;
   /** Veículo veio da Agenda (Chegou ao pátio). */
   agendaTag?: boolean;
+  /** Saída Temporária: OS aberta, veículo fora do pátio. */
+  temporarilyAbsent?: boolean;
   mileageKm?: string | null;
   deliveryDate?: string | null;
   /** Observações internas da oficina sobre o veículo (modal Pátio). */

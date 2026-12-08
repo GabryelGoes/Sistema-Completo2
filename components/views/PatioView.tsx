@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useState, useRef, useCallback, useMe
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
-import { RefreshCw, AlertCircle, ChevronDown, ChevronRight, ChevronLeft, User, X, Check, CheckCircle2, Circle, Plus, FileText, Calendar, Clock, Paperclip, ExternalLink, Trash2, DollarSign, Hash, Minus, Pencil, Save, Eye, History, Search, Copy, ArrowRight, Camera, Image as ImageIcon, FolderOpen, Upload, FilePlus, ArchiveRestore, Printer, Smartphone, Mail, MapPin, Share2, Sparkles, Tag, Link2, Wrench, Gauge, MoreHorizontal, LayoutGrid, Columns3, Users, SortDesc, SortAsc, ListOrdered, List, Truck, RotateCw, RotateCcw, ClipboardList } from 'lucide-react';
+import { RefreshCw, AlertCircle, ChevronDown, ChevronRight, ChevronLeft, User, X, Check, CheckCircle2, Circle, Plus, FileText, Calendar, Clock, Paperclip, ExternalLink, Trash2, DollarSign, Hash, Minus, Pencil, Save, Eye, History, CarFront, Search, Copy, ArrowRight, Camera, Image as ImageIcon, FolderOpen, Upload, FilePlus, ArchiveRestore, Printer, Smartphone, Mail, MapPin, Share2, Sparkles, Tag, Link2, Wrench, Gauge, MoreHorizontal, LayoutGrid, Columns3, Users, SortDesc, SortAsc, ListOrdered, List, Truck, RotateCw, RotateCcw, ClipboardList, LogOut, LogIn } from 'lucide-react';
 import { PdfViewerModal } from '../PdfViewerModal';
 import { MechanicIcon } from '../ui/MechanicIcon';
 import { ReminderIcon } from '../ui/ReminderIcon';
@@ -28,6 +28,7 @@ import {
   updateServiceOrderDescription,
   updateServiceOrderTechnician,
   updateServiceOrderGarantiaTag,
+  updateServiceOrderTemporarilyAbsent,
   updateServiceOrderMileage,
   updateServiceOrderDeliveryDate,
   updateServiceOrderVehicleObservations,
@@ -587,6 +588,7 @@ function serviceOrderDetailToListItem(detail: ServiceOrderDetail): ServiceOrderL
   const d = detail as ServiceOrderDetail & {
     assigned_technician?: string | null;
     garantia_tag?: boolean;
+    temporarily_absent?: boolean;
     agenda_tag?: boolean;
   };
   return {
@@ -604,6 +606,7 @@ function serviceOrderDetailToListItem(detail: ServiceOrderDetail): ServiceOrderL
     status: detail.status as ServiceOrderStatus,
     assigned_technician: d.assigned_technician ?? null,
     garantia_tag: d.garantia_tag,
+    temporarily_absent: d.temporarily_absent,
     agenda_tag: d.agenda_tag,
     order_type: detail.order_type,
     vehicle_category: detail.vehicle_category,
@@ -656,6 +659,7 @@ function orderToCard(o: ServiceOrderListItem, technicianNameMap?: Record<string,
     members: techName ? [{ id: techId!, fullName: capitalizeFirst(techName), username: '' }] : [],
     checklists: [],
     garantiaTag: o.garantia_tag === true,
+    temporarilyAbsent: o.temporarily_absent === true,
     agendaTag: o.agenda_tag === true,
     mileageKm: o.mileage_km ?? null,
     deliveryDate: o.delivery_date ?? null,
@@ -1661,6 +1665,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
   /** Módulos enviados para conserto externo (fora do quadro/bancada). */
   const [externalRepairCards, setExternalRepairCards] = useState<TrelloCard[]>([]);
   const [externalRepairModalOpen, setExternalRepairModalOpen] = useState(false);
+  /** Veículos com Saída Temporária (fora do quadro principal). */
+  const [absentCards, setAbsentCards] = useState<TrelloCard[]>([]);
+  /** Quadro dedicado "Veículos Ausentes". */
+  const [absentBoardOpen, setAbsentBoardOpen] = useState(false);
+  const [temporarilyAbsentBusyId, setTemporarilyAbsentBusyId] = useState<string | null>(null);
 
   // Card em Visualização DETALHADA (Full Screen Modal)
   const [selectedCard, setSelectedCard] = useState<TrelloCard | null>(null);
@@ -2956,6 +2965,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
   useBrowserBackLayer(isPatioHeaderToolsOpen && patioPortalsVisible, () => setIsPatioHeaderToolsOpen(false));
   useBrowserBackLayer(isLabOsToolsOpen && patioPortalsVisible, () => setIsLabOsToolsOpen(false));
   useBrowserBackLayer(isRemindersOpen && patioPortalsVisible, () => setIsRemindersOpen(false));
+  useBrowserBackLayer(
+    absentBoardOpen && !isModuleMode && patioPortalsVisible && !selectedCard && !historyHubActive,
+    () => setAbsentBoardOpen(false)
+  );
   /** PC: Esc/voltar fecha só a ficha do cliente (acima da OS na pilha). */
   useBrowserBackLayer(patioPcFichaOpen && patioPortalsVisible, () => setIsDadosFichaExpanded(false));
 
@@ -2966,6 +2979,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
   /** Tablet/mobile: Voltar/⋯ na ModuleTopbar enquanto OS ou Histórico estão em tela cheia. */
   useEffect(() => {
     if (desktopShell) {
+      if (absentBoardOpen && !isModuleMode && patioPortalsVisible && !selectedCard && !historyHubActive) {
+        setTouchModuleChrome({
+          backMode: 'back',
+          backLabel: 'Voltar',
+          onBack: () => setAbsentBoardOpen(false),
+          title: 'Veículos Ausentes',
+        });
+        return () => setTouchModuleChrome(null);
+      }
       setTouchModuleChrome(null);
       return;
     }
@@ -3006,6 +3028,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
       });
       return () => setTouchModuleChrome(null);
     }
+    if (absentBoardOpen && !isModuleMode && patioPortalsVisible) {
+      setTouchModuleChrome({
+        backMode: 'back',
+        backLabel: 'Voltar',
+        onBack: () => setAbsentBoardOpen(false),
+        title: 'Veículos Ausentes',
+      });
+      return () => setTouchModuleChrome(null);
+    }
     setTouchModuleChrome(null);
     return () => setTouchModuleChrome(null);
   }, [
@@ -3017,6 +3048,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     selectedCard?.moduleProductOther,
     patioPortalsVisible,
     historyHubActive,
+    absentBoardOpen,
     isModuleMode,
     isLabOsToolsOpen,
     closePatioPrimaryOverlays,
@@ -3362,6 +3394,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       const freshCard = orderToCard(listItem, nameMap, orderType);
       setSelectedCard((prev) => (prev?.id === id ? freshCard : prev));
       setCards((prev) => prev.map((c) => (c.id === id ? freshCard : c)));
+      setAbsentCards((prev) => prev.map((c) => (c.id === id ? freshCard : c)));
       setExternalRepairCards((prev) => prev.map((c) => (c.id === id ? freshCard : c)));
       const nextAttachments = photos.map((p, i) => ({
         id: p.path || String(i),
@@ -3665,8 +3698,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
         flowKind === 'module'
           ? onlyActive.filter((o) => o.status !== EXTERNAL_REPAIR_STATUS)
           : onlyActive;
+      // Veículos em Saída Temporária saem do quadro principal (só no fluxo veículo).
+      const absentOrders =
+        flowKind === 'vehicle'
+          ? boardOrders.filter((o) => o.temporarily_absent === true)
+          : [];
+      const presentOrders =
+        flowKind === 'vehicle'
+          ? boardOrders.filter((o) => o.temporarily_absent !== true)
+          : boardOrders;
       const byId = new Map<string, TrelloCard>();
-      for (const o of boardOrders) {
+      for (const o of presentOrders) {
         const row: ServiceOrderListItem = {
           ...o,
           status: normalizeStatusForFlow(o.status, flowKind),
@@ -3677,6 +3719,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
       const nextBoardCards = [...byId.values()].sort(
         (a, b) => new Date(b.dateLastActivity).getTime() - new Date(a.dateLastActivity).getTime()
       );
+      const nextAbsentCards = absentOrders
+        .map((o) => {
+          const row: ServiceOrderListItem = {
+            ...o,
+            status: normalizeStatusForFlow(o.status, flowKind),
+          };
+          return orderToCard(row, nameMap, orderType);
+        })
+        .sort((a, b) => new Date(b.dateLastActivity).getTime() - new Date(a.dateLastActivity).getTime());
       const movingId = stageChangingCardIdRef.current;
       const mergedBoardCards =
         movingId
@@ -3699,6 +3750,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
         )
         .sort((a, b) => new Date(b.dateLastActivity).getTime() - new Date(a.dateLastActivity).getTime());
       setCards(mergedBoardCards);
+      setAbsentCards(nextAbsentCards);
       setExternalRepairCards(nextExternalCards);
       setAllMembers([]);
       setError(null);
@@ -3708,6 +3760,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       if (openId) {
         const fresh =
           mergedBoardCards.find((c) => c.id === openId) ??
+          nextAbsentCards.find((c) => c.id === openId) ??
           nextExternalCards.find((c) => c.id === openId) ??
           null;
         if (fresh) {
@@ -3716,6 +3769,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
             if (
               prev.idList === fresh.idList &&
               prev.garantiaTag === fresh.garantiaTag &&
+              prev.temporarilyAbsent === fresh.temporarilyAbsent &&
               prev.dateLastActivity === fresh.dateLastActivity &&
               prev.benchSlot === fresh.benchSlot &&
               prev.benchQueuedAt === fresh.benchQueuedAt
@@ -4115,6 +4169,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
     const card =
       cards.find((c) => c.id === openServiceOrderIdProp) ??
+      absentCards.find((c) => c.id === openServiceOrderIdProp) ??
       externalRepairCards.find((c) => c.id === openServiceOrderIdProp) ??
       null;
 
@@ -4122,6 +4177,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setSelectedHistoryCard(null);
       setViewingArchivedOs(false);
       viewingArchivedOsRef.current = false;
+      if (!isModuleMode && card.temporarilyAbsent) setAbsentBoardOpen(true);
       setSelectedCard(card);
       // Sem seção para rolar: libera o pedido já (senão o id fica preso no pai e cada refresh da lista reabre o modal).
       if (!openServiceOrderSection) {
@@ -4162,6 +4218,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
         setSelectedHistoryCard(null);
         setViewingArchivedOs(false);
         viewingArchivedOsRef.current = false;
+        if (!isModuleMode && nextCard.temporarilyAbsent) setAbsentBoardOpen(true);
         setSelectedCard(nextCard);
         if (!openServiceOrderSection) {
           openServiceOrderHandledRef.current = true;
@@ -4181,12 +4238,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
     openServiceOrderIdProp,
     openServiceOrderScanToken,
     cards,
+    absentCards,
     externalRepairCards,
     initialLoading,
     onOpenServiceOrderHandled,
     openServiceOrderSection,
     orderType,
     flowKind,
+    isModuleMode,
     systemTechnicians,
   ]);
 
@@ -4834,21 +4893,20 @@ export const PatioView: React.FC<PatioViewProps> = ({
       activityAt: string,
       bench?: { benchSlot: number | null; benchQueuedAt: string | null }
     ) => {
-      setCards((prev) =>
-        prev.map((c) =>
-          c.id === card.id
-            ? {
-                ...c,
-                idList: listId,
-                garantiaTag,
-                dateLastActivity: activityAt,
-                ...(bench
-                  ? { benchSlot: bench.benchSlot, benchQueuedAt: bench.benchQueuedAt }
-                  : {}),
-              }
-            : c
-        )
-      );
+      const patchCard = (c: TrelloCard): TrelloCard =>
+        c.id === card.id
+          ? {
+              ...c,
+              idList: listId,
+              garantiaTag,
+              dateLastActivity: activityAt,
+              ...(bench
+                ? { benchSlot: bench.benchSlot, benchQueuedAt: bench.benchQueuedAt }
+                : {}),
+            }
+          : c;
+      setCards((prev) => prev.map(patchCard));
+      setAbsentCards((prev) => prev.map(patchCard));
       const sel = selectedCardRef.current;
       if (sel?.id === card.id) {
         setSelectedCard({
@@ -4931,7 +4989,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
     setRemovingGarantiaId(cardId);
     try {
       await updateServiceOrderGarantiaTag(cardId, false, actorOptions);
-      setCards((prev) => prev.map((c) => (c.id === cardId ? { ...c, garantiaTag: false } : c)));
+      const clearGarantia = (c: TrelloCard) =>
+        c.id === cardId ? { ...c, garantiaTag: false } : c;
+      setCards((prev) => prev.map(clearGarantia));
+      setAbsentCards((prev) => prev.map(clearGarantia));
       setSelectedCard((prev) =>
         prev && prev.id === cardId ? { ...prev, garantiaTag: false } : prev
       );
@@ -4958,7 +5019,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
         await performStageChangeForCard(selectedCard, 'GARANTIA');
       } else {
         await updateServiceOrderGarantiaTag(cardId, true, actorOptions);
-        setCards((prev) => prev.map((c) => (c.id === cardId ? { ...c, garantiaTag: true } : c)));
+        const markGarantia = (c: TrelloCard) =>
+          c.id === cardId ? { ...c, garantiaTag: true } : c;
+        setCards((prev) => prev.map(markGarantia));
+        setAbsentCards((prev) => prev.map(markGarantia));
         setSelectedCard((prev) =>
           prev && prev.id === cardId ? { ...prev, garantiaTag: true } : prev
         );
@@ -4967,6 +5031,49 @@ export const PatioView: React.FC<PatioViewProps> = ({
       alert(err?.message ?? 'Erro ao marcar como Garantia.');
     } finally {
       setRemovingGarantiaId(null);
+    }
+  };
+
+  const applyTemporarilyAbsentLocal = (card: TrelloCard, absent: boolean) => {
+    const next = { ...card, temporarilyAbsent: absent };
+    if (absent) {
+      setCards((prev) => prev.filter((c) => c.id !== card.id));
+      setAbsentCards((prev) => {
+        const without = prev.filter((c) => c.id !== card.id);
+        return [next, ...without].sort(
+          (a, b) => new Date(b.dateLastActivity).getTime() - new Date(a.dateLastActivity).getTime()
+        );
+      });
+    } else {
+      setAbsentCards((prev) => prev.filter((c) => c.id !== card.id));
+      setCards((prev) => {
+        const without = prev.filter((c) => c.id !== card.id);
+        return [next, ...without].sort(
+          (a, b) => new Date(b.dateLastActivity).getTime() - new Date(a.dateLastActivity).getTime()
+        );
+      });
+    }
+    setSelectedCard((prev) => (prev && prev.id === card.id ? next : prev));
+  };
+
+  const handleTemporarilyAbsentChange = async (absent: boolean) => {
+    if (!selectedCard || isModuleMode) return;
+    if (Boolean(selectedCard.temporarilyAbsent) === absent) return;
+    const cardId = selectedCard.id;
+    setTemporarilyAbsentBusyId(cardId);
+    try {
+      await updateServiceOrderTemporarilyAbsent(cardId, absent, actorOptions);
+      applyTemporarilyAbsentLocal(selectedCard, absent);
+      if (absent) {
+        // Após saída, o card deixa o quadro presente — fecha a ficha se estiver no pátio.
+        if (!absentBoardOpen) {
+          closePatioPrimaryOverlays();
+        }
+      }
+    } catch (err: any) {
+      alert(err?.message ?? (absent ? 'Erro ao registrar saída temporária.' : 'Erro ao registrar retorno.'));
+    } finally {
+      setTemporarilyAbsentBusyId(null);
     }
   };
 
@@ -5096,6 +5203,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     try {
       await deleteServiceOrderWithPassword(selectedCard.id, deleteVehiclePassword.trim());
       setCards((prev) => prev.filter((c) => c.id !== selectedCard.id));
+      setAbsentCards((prev) => prev.filter((c) => c.id !== selectedCard.id));
       closePatioPrimaryOverlaysImmediate();
       setIsDeleteVehicleOpen(false);
       setDeleteVehiclePassword('');
@@ -6954,6 +7062,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     try {
       await updateServiceOrderStatus(cardId, 'CANCELLED', actorOptions);
       setCards((prev) => prev.filter((c) => c.id !== cardId));
+      setAbsentCards((prev) => prev.filter((c) => c.id !== cardId));
     } catch (error: any) {
       alert(error?.message ?? "Erro ao arquivar.");
     } finally {
@@ -7649,7 +7758,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
     systemTechnicians.some(t => t.id === m.id || m.fullName.toLowerCase().includes(t.display_name?.toLowerCase() ?? ""))
   );
 
+  const boardCards = !isModuleMode && absentBoardOpen ? absentCards : cards;
   const activeBoardCount = cards.length;
+  const absentBoardCount = absentCards.length;
   const activeBoardCountUnit = isModuleMode
     ? activeBoardCount === 1
       ? 'módulo'
@@ -8219,7 +8330,35 @@ export const PatioView: React.FC<PatioViewProps> = ({
               </div>
             ) : (
             <div className="grid w-full grid-cols-1 items-center gap-y-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-4">
-              <div className="hidden min-w-0 md:block md:justify-self-start" aria-hidden />
+              <div className="hidden min-w-0 md:flex md:justify-self-start md:items-center">
+                {!isModuleMode ? (
+                  absentBoardOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => setAbsentBoardOpen(false)}
+                      className={`${patioCompactActionBtn} ${headerActionsOneLine ? headerPillSize : ''}`}
+                    >
+                      <ChevronLeft className="h-4 w-4 text-[#007AFF]" strokeWidth={2.4} aria-hidden />
+                      <span>Pátio</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setAbsentBoardOpen(true)}
+                      className={`${patioCompactActionBtn} ${headerActionsOneLine ? headerPillSize : ''}`}
+                      title="Veículos com saída temporária"
+                    >
+                      {absentBoardCount > 0 ? (
+                        <span className="pointer-events-none absolute -right-1 -top-1 inline-flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold leading-none text-white dark:border-zinc-900">
+                          {absentBoardCount > 99 ? '99+' : absentBoardCount}
+                        </span>
+                      ) : null}
+                      <CarFront className="h-4 w-4 text-[#FF3B30]" strokeWidth={2} aria-hidden />
+                      <span>Veículos Ausentes</span>
+                    </button>
+                  )
+                ) : null}
+              </div>
               <div className="relative z-10 flex justify-center md:justify-self-center md:px-2">
                 <button
                   type="button"
@@ -8290,7 +8429,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
               className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-4 pb-[max(0.4rem,env(safe-area-inset-bottom))]"
               aria-label={isModuleMode ? 'Ações do laboratório' : 'Ações do pátio'}
             >
-              <div className="pointer-events-auto flex w-full max-w-[21.5rem] items-center gap-0.5 rounded-[1.85rem] border border-white/55 bg-white/72 px-1.5 py-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.28),0_2px_10px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.12] dark:bg-zinc-900/68 dark:shadow-[0_14px_44px_-14px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]">
+              <div className={`pointer-events-auto flex w-full items-center gap-0.5 rounded-[1.85rem] border border-white/55 bg-white/72 px-1.5 py-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.28),0_2px_10px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.12] dark:bg-zinc-900/68 dark:shadow-[0_14px_44px_-14px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] ${
+                isModuleMode ? 'max-w-[21.5rem]' : 'max-w-[26.5rem]'
+              }`}>
                 <button
                   type="button"
                   onClick={() => {
@@ -8324,6 +8465,35 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     Histórico
                   </span>
                 </button>
+                {!isModuleMode ? (
+                  <button
+                    type="button"
+                    onClick={() => setAbsentBoardOpen((o) => !o)}
+                    className={`relative flex min-h-[3rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.15rem] px-0.5 py-1 transition-colors hover:bg-black/[0.04] active:scale-[0.96] dark:hover:bg-white/[0.08] ${
+                      absentBoardOpen
+                        ? 'bg-[#FF3B30]/12 text-[#FF3B30] dark:bg-[#FF453A]/18 dark:text-[#FF6961]'
+                        : 'text-[#1C1C1E] dark:text-zinc-100'
+                    }`}
+                    title="Veículos ausentes"
+                    aria-pressed={absentBoardOpen}
+                  >
+                    {absentBoardCount > 0 ? (
+                      <span className="pointer-events-none absolute right-1.5 top-0.5 inline-flex min-h-[1rem] min-w-[1rem] items-center justify-center rounded-full bg-[#FF3B30] px-1 text-[8px] font-bold leading-none text-white ring-2 ring-white/90 dark:ring-zinc-900/80">
+                        {absentBoardCount > 99 ? '99+' : absentBoardCount}
+                      </span>
+                    ) : null}
+                    <CarFront
+                      className={`h-[1.15rem] w-[1.15rem] ${
+                        absentBoardOpen ? 'text-[#FF3B30] dark:text-[#FF6961]' : 'text-[#007AFF] dark:text-[#0A84FF]'
+                      }`}
+                      strokeWidth={1.9}
+                      aria-hidden
+                    />
+                    <span className="max-w-full truncate text-[10px] font-medium tracking-[-0.01em] text-[#3A3A3C] dark:text-zinc-300">
+                      Ausentes
+                    </span>
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() =>
@@ -8433,11 +8603,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
         };
         const sortedCardsList =
           boardLayoutMode === 'recent_first'
-            ? [...cards].sort(byRecentGlobal)
-            : [...cards].sort(byStage);
+            ? [...boardCards].sort(byRecentGlobal)
+            : [...boardCards].sort(byStage);
         const stageColumnsSorted = [...boardStages].sort((a, b) => a.pos - b.pos);
         const techIdsKnown = new Set(TECHNICIANS.map((t) => t.id));
-        const showMechanicOtherCol = cards.some((c) => {
+        const showMechanicOtherCol = boardCards.some((c) => {
           const mid = c.members?.[0]?.id;
           return Boolean(mid && !techIdsKnown.has(mid));
         });
@@ -8454,7 +8624,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
           { key: '__none__', label: 'Sem técnico', style: defaultTechStyle, photo: null },
         ];
         const cardsInMechanicCol = (colKey: string): TrelloCard[] => {
-          const base = [...cards].sort(byStage);
+          const base = [...boardCards].sort(byStage);
           if (colKey === '__none__') return base.filter((c) => !c.members?.length);
           if (colKey === '__other__')
             return base.filter((c) => {
@@ -8464,7 +8634,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
           return base.filter((c) => c.members?.[0]?.id === colKey);
         };
         const cardsForStageColumn = (listId: string) => {
-          const filtered = cards.filter((c) => c.idList === listId);
+          const filtered = boardCards.filter((c) => c.idList === listId);
           if (listId === WAITING_EVAL_STAGE) {
             return [...filtered].sort(compareWaitingEvalArrival);
           }
@@ -9068,7 +9238,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               ? (
                   <LabListaBoard
                     variant={isModuleMode ? 'lab' : 'patio'}
-                    cards={[...cards].sort((a, b) => {
+                    cards={[...boardCards].sort((a, b) => {
                       const cardTime = (c: TrelloCard) => {
                         const created = c.createdAt ? new Date(c.createdAt).getTime() : NaN;
                         if (!Number.isNaN(created)) return created;
@@ -9263,12 +9433,16 @@ export const PatioView: React.FC<PatioViewProps> = ({
           )
         : null}
 
-      {cards.length === 0 && !isBudgetOpen && (
+      {boardCards.length === 0 && !isBudgetOpen && (
           <div className={`${iosPageGlass} !border-0 !shadow-none ring-0 flex flex-col items-center justify-center py-16 text-center sm:py-20`}>
             <div className="mb-5">
               {isModuleMode ? (
                 <IosAccentIconSquircle variant="tile" strokeWidth={2.2}>
                   <img src="/icons/laboratorio-ios.png" alt="" className="h-full w-full object-cover" />
+                </IosAccentIconSquircle>
+              ) : absentBoardOpen ? (
+                <IosAccentIconSquircle variant="tile" strokeWidth={2.2}>
+                  <CarFront className="h-8 w-8 text-[#FF3B30]" strokeWidth={2.2} aria-hidden />
                 </IosAccentIconSquircle>
               ) : (
                 <IosAccentIconSquircle variant="tile" strokeWidth={2.2}>
@@ -9277,11 +9451,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
               )}
             </div>
             <p className="text-[17px] font-semibold tracking-tight text-zinc-900 dark:text-white">
-              {isModuleMode ? 'Nenhum módulo no laboratório' : 'Nenhum veículo no pátio'}
+              {isModuleMode
+                ? 'Nenhum módulo no laboratório'
+                : absentBoardOpen
+                  ? 'Nenhum veículo ausente'
+                  : 'Nenhum veículo no pátio'}
             </p>
             <p className="mt-2 flex items-center justify-center gap-1.5 text-[13px] text-zinc-500 dark:text-zinc-400">
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-yellow" />
-              Quando houver OS ativas, aparecem aqui em cartões de vidro.
+              {absentBoardOpen && !isModuleMode
+                ? 'Use Saída Temporária no menu ⋯ da OS para registrar ausência.'
+                : 'Quando houver OS ativas, aparecem aqui em cartões de vidro.'}
             </p>
           </div>
       )}
@@ -10643,6 +10823,46 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                 </button>
                               </>
                             ) : null}
+                            {can('canEditFicha') ? (
+                              selectedCard.temporarilyAbsent ? (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={temporarilyAbsentBusyId === selectedCard.id}
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 disabled:opacity-50 dark:hover:bg-white/[0.08]"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    void handleTemporarilyAbsentChange(false);
+                                  }}
+                                >
+                                  {temporarilyAbsentBusyId === selectedCard.id ? (
+                                    <DynamicPill size="compact" className="shrink-0" />
+                                  ) : (
+                                    <LogIn className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} aria-hidden />
+                                  )}
+                                  Retorno
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={temporarilyAbsentBusyId === selectedCard.id}
+                                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100/90 disabled:opacity-50 dark:hover:bg-white/[0.08]"
+                                  onClick={() => {
+                                    setIsLabOsToolsOpen(false);
+                                    void handleTemporarilyAbsentChange(true);
+                                  }}
+                                >
+                                  {temporarilyAbsentBusyId === selectedCard.id ? (
+                                    <DynamicPill size="compact" className="shrink-0" />
+                                  ) : (
+                                    <LogOut className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" strokeWidth={2.25} aria-hidden />
+                                  )}
+                                  Saída Temporária
+                                </button>
+                              )
+                            ) : null}
+
                             {can('canEditFicha') ? (
                               selectedCard.garantiaTag ? (
                                 <button
@@ -13612,6 +13832,46 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                           <Tag className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" strokeWidth={2.25} aria-hidden />
                                           Etiqueta de Peças
                                         </button>
+                                        {can('canEditFicha') ? (
+                                          selectedCard.temporarilyAbsent ? (
+                                            <button
+                                              type="button"
+                                              role="menuitem"
+                                              disabled={temporarilyAbsentBusyId === selectedCard.id}
+                                              className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:hover:bg-zinc-800"
+                                              onClick={() => {
+                                                setIsLabOsToolsOpen(false);
+                                                void handleTemporarilyAbsentChange(false);
+                                              }}
+                                            >
+                                              {temporarilyAbsentBusyId === selectedCard.id ? (
+                                                <DynamicPill size="compact" className="shrink-0" />
+                                              ) : (
+                                                <LogIn className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} aria-hidden />
+                                              )}
+                                              Retorno
+                                            </button>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              role="menuitem"
+                                              disabled={temporarilyAbsentBusyId === selectedCard.id}
+                                              className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:hover:bg-zinc-800"
+                                              onClick={() => {
+                                                setIsLabOsToolsOpen(false);
+                                                void handleTemporarilyAbsentChange(true);
+                                              }}
+                                            >
+                                              {temporarilyAbsentBusyId === selectedCard.id ? (
+                                                <DynamicPill size="compact" className="shrink-0" />
+                                              ) : (
+                                                <LogOut className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" strokeWidth={2.25} aria-hidden />
+                                              )}
+                                              Saída Temporária
+                                            </button>
+                                          )
+                                        ) : null}
+
                                         {can('canDeleteCards') ? (
                                           <button
                                             type="button"

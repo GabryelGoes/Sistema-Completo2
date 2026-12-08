@@ -14,6 +14,7 @@ export const SERVICE_ORDER_PUT_FIELDS = [
   "aiAnalysis",
   "assignedTechnician",
   "garantiaTag",
+  "temporarilyAbsent",
   "mileageKm",
   "deliveryDate",
   "vehicleObservations",
@@ -98,7 +99,13 @@ function fieldAllowed(
     if (next === "ORCAMENTO_APROVADO") return canMoveStage(permissions) || canApproveBudget(permissions);
     return canMoveStage(permissions);
   }
-  if (field === "garantiaTag" || field === "diagnosticAuthorizationSignaturePath") return canMoveStage(permissions);
+  if (
+    field === "garantiaTag" ||
+    field === "temporarilyAbsent" ||
+    field === "diagnosticAuthorizationSignaturePath"
+  ) {
+    return canMoveStage(permissions);
+  }
   if (field === "labServiceLinks") {
     return granted(permissions, "access_patio") || granted(permissions, "access_laboratorio");
   }
