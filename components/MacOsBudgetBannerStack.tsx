@@ -1,14 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Notification } from '../services/apiService';
-import { findDesktopNotificationsBellTarget } from '../utils/macGenieMinimize';
-import {
-  GenieNotificationDismiss,
-  GenieNotificationDismissMany,
-  genieOriginFromElement,
-  genieOriginFromSelector,
-  type GenieOrigin,
-} from '../utils/GenieNotificationDismiss';
+import { softSlideDismissMany, softSlideDismissOne } from '../utils/softSlideDismiss';
 import {
   MacOsNotificationCard,
   type MacOsNotificationCardModel,
@@ -281,41 +274,33 @@ type BannerCardProps = {
   item: MacOsBudgetBannerItem;
   theme: 'dark' | 'light';
   onActivate: (item: MacOsBudgetBannerItem) => void;
+  slotRef?: (el: HTMLDivElement | null) => void;
   cardRef?: (el: HTMLDivElement | null) => void;
-  hiddenForGenie?: boolean;
   busy?: boolean;
-  onDismissRequest: (item: MacOsBudgetBannerItem, el: HTMLDivElement | null) => void;
+  onDismissRequest: (item: MacOsBudgetBannerItem) => void;
 };
 
 function BannerCard({
   item,
   theme,
   onActivate,
+  slotRef,
   cardRef,
-  hiddenForGenie,
   busy,
   onDismissRequest,
 }: BannerCardProps) {
-  const localRef = useRef<HTMLDivElement | null>(null);
-
-  const setRefs = (el: HTMLDivElement | null) => {
-    localRef.current = el;
-    cardRef?.(el);
-  };
-
   return (
-    <div className="pointer-events-auto w-full">
+    <div ref={slotRef} className="banner-soft-slide-slot pointer-events-auto w-full">
       <MacOsNotificationCard
         model={budgetBannerToCardModel(item)}
         theme={theme}
-        cardRef={setRefs}
-        hidden={hiddenForGenie}
+        cardRef={cardRef}
         busy={busy}
         onActivate={() => {
-          if (hiddenForGenie || busy) return;
+          if (busy) return;
           onActivate(item);
         }}
-        onDismiss={() => onDismissRequest(item, localRef.current)}
+        onDismiss={() => onDismissRequest(item)}
       />
     </div>
   );
@@ -331,11 +316,6 @@ export type MacOsBudgetBannerStackProps = {
    */
   onMinimize: (items: MacOsBudgetBannerItem[]) => void;
   onActivate: (item: MacOsBudgetBannerItem) => void;
-  /**
-   * Destino do efeito Genie (ícone do sino, ponto, seletor…).
-   * Se omitido, usa o sino do cabeçalho PC.
-   */
-  genieOrigin?: GenieOrigin;
 };
 
 /** Banners estilo macOS/iOS (canto superior direito) — X e “Limpar todas” (só com 2+) tiram da tela (vão para o sino). */
@@ -344,14 +324,18 @@ export function MacOsBudgetBannerStack({
   theme = 'light',
   onMinimize,
   onActivate,
-  genieOrigin: genieOriginProp,
 }: MacOsBudgetBannerStackProps) {
+  const slotElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const cardElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const [minimizing, setMinimizing] = useState(false);
   const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
-  const [genieHiddenIds, setGenieHiddenIds] = useState<Set<string>>(() => new Set());
   const bannerTheme = theme === 'dark' ? 'dark' : 'light';
   const isDarkBanner = bannerTheme === 'dark';
+
+  const setSlotRef = useCallback((id: string, el: HTMLDivElement | null) => {
+    if (el) slotElsRef.current.set(id, el);
+    else slotElsRef.current.delete(id);
+  }, []);
 
   const setCardRef = useCallback((id: string, el: HTMLDivElement | null) => {
     if (el) cardElsRef.current.set(id, el);
@@ -359,7 +343,6 @@ export function MacOsBudgetBannerStack({
   }, []);
 
   useEffect(() => {
-    setGenieHiddenIds(new Set());
     setMinimizing(false);
   }, [items.length > 0 ? items[0]?.id : '']);
 
@@ -367,41 +350,15 @@ export function MacOsBudgetBannerStack({
   const visible = items.slice(0, MAX_VISIBLE);
   if (visible.length === 0) return null;
 
-  const resolveBellOrigin = (): GenieOrigin => {
-    if (genieOriginProp) return genieOriginProp;
-    const bell = findDesktopNotificationsBellTarget();
-    return genieOriginFromElement(bell) ?? genieOriginFromSelector('[data-desktop-notif-bell]');
-  };
-
-  const runGenieToBell = async (sources: HTMLElement[]) => {
-    if (sources.length === 0) {
-      await new Promise<void>((r) => window.setTimeout(r, 120));
-      return;
-    }
-    await GenieNotificationDismissMany({
-      sources,
-      genieOrigin: resolveBellOrigin(),
-      durationMs: 420,
-      staggerMs: 32,
-      stripCount: 16,
-      leaveSourcesHidden: true,
-    });
-  };
-
-  /** X: some para o sino e permanece na central. */
-  const handleDismissOne = async (item: MacOsBudgetBannerItem, el: HTMLDivElement | null) => {
+  /** X: Soft Slide para a direita; permanece na central do sino. */
+  const handleDismissOne = async (item: MacOsBudgetBannerItem) => {
     if (minimizing || busyIds.has(item.id)) return;
     setBusyIds((prev) => new Set(prev).add(item.id));
-    const source = el ?? cardElsRef.current.get(item.id) ?? null;
+    const slot = slotElsRef.current.get(item.id) ?? null;
+    const card = cardElsRef.current.get(item.id) ?? null;
     try {
-      if (source) {
-        await GenieNotificationDismiss({
-          source,
-          genieOrigin: resolveBellOrigin(),
-          durationMs: 400,
-          stripCount: 16,
-          leaveSourceHidden: true,
-        });
+      if (slot && card) {
+        await softSlideDismissOne({ slot, card });
       }
     } finally {
       onMinimize([item]);
@@ -413,24 +370,25 @@ export function MacOsBudgetBannerStack({
     }
   };
 
-  /** Limpar todas: some da tela, mantém na central do sino. */
+  /** Limpar todas: Soft Slide em sequência leve; mantém na central do sino. */
   const handleClearFromScreen = async () => {
     if (minimizing || visible.length === 0 || busyIds.size > 0) return;
     setMinimizing(true);
     const snapshot = [...visible];
-    const sources = snapshot
-      .map((item) => cardElsRef.current.get(item.id))
-      .filter((el): el is HTMLDivElement => Boolean(el));
-
-    const animPromise = runGenieToBell(sources);
-    setGenieHiddenIds(new Set(snapshot.map((v) => v.id)));
+    const entries = snapshot
+      .map((item) => {
+        const slot = slotElsRef.current.get(item.id);
+        const card = cardElsRef.current.get(item.id);
+        if (!slot || !card) return null;
+        return { slot, card };
+      })
+      .filter((entry): entry is { slot: HTMLDivElement; card: HTMLDivElement } => Boolean(entry));
 
     try {
-      await animPromise;
+      await softSlideDismissMany({ entries, staggerMs: 36 });
     } finally {
       onMinimize(snapshot);
       setMinimizing(false);
-      setGenieHiddenIds(new Set());
     }
   };
 
@@ -443,6 +401,7 @@ export function MacOsBudgetBannerStack({
       {/*
         Overflow só no miolo, com padding generoso: box-shadow NÃO pode ser
         clipado (cantos vivos). Nunca overflow no shell externo.
+        overflow-x-hidden evita rolagem horizontal do Soft Slide.
       */}
       <div className="flex max-h-full min-h-0 w-full flex-col items-stretch gap-3 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 custom-scrollbar">
         {visible.map((item) => (
@@ -451,10 +410,10 @@ export function MacOsBudgetBannerStack({
             item={item}
             theme={bannerTheme}
             onActivate={onActivate}
+            slotRef={(el) => setSlotRef(item.id, el)}
             cardRef={(el) => setCardRef(item.id, el)}
-            hiddenForGenie={genieHiddenIds.has(item.id)}
-            busy={busyIds.has(item.id)}
-            onDismissRequest={(it, el) => void handleDismissOne(it, el)}
+            busy={busyIds.has(item.id) || minimizing}
+            onDismissRequest={(it) => void handleDismissOne(it)}
           />
         ))}
 
