@@ -651,99 +651,26 @@ tr.animate-patio-board-card-in {
   transform-origin: center;
 }
 
-/* Metro Turnstile — WP8: rotação Y em cascata (sem FLIP/scale). */
-@keyframes turnstile-card-out {
-  0% {
-    transform: translateX(0) rotateY(0deg);
-    opacity: 1;
-  }
-  16% {
-    transform: translateX(0) rotateY(-10deg);
-    opacity: 1;
-  }
-  65% {
-    transform: translateX(-25px) rotateY(-65deg);
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateX(-70px) rotateY(-90deg);
-    opacity: 0;
-  }
+/* Metro Turnstile — WP8: perspectiva por coluna; movimento via WAAPI. */
+.metro-turnstile-column {
+  perspective: 700px;
+  perspective-origin: center center;
+  transform-style: preserve-3d;
+  /* Evita clipping que achata a rotação Y. */
+  overflow: visible !important;
 }
 
-@keyframes turnstile-card-in {
-  0% {
-    transform: translateX(-70px) rotateY(-90deg);
-    opacity: 0;
-  }
-  35% {
-    transform: translateX(-25px) rotateY(-65deg);
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateX(0) rotateY(0deg);
-    opacity: 1;
-  }
+.metro-turnstile-overflow-visible {
+  overflow: visible !important;
 }
 
-@keyframes turnstile-modal-in {
-  0% {
-    transform: translateX(60px) rotateY(85deg);
-    opacity: 0;
-  }
-  25% {
-    transform: translateX(30px) rotateY(60deg);
-    opacity: 0.7;
-  }
-  100% {
-    transform: translateX(0) rotateY(0deg);
-    opacity: 1;
-  }
-}
-
-@keyframes turnstile-modal-out {
-  0% {
-    transform: translateX(0) rotateY(0deg);
-    opacity: 1;
-  }
-  35% {
-    transform: translateX(30px) rotateY(50deg);
-    opacity: 0.75;
-  }
-  100% {
-    transform: translateX(70px) rotateY(90deg);
-    opacity: 0;
-  }
-}
-
-.metro-turnstile-board {
-  perspective: 1000px;
-  perspective-origin: 40% 45%;
-}
-
-.metro-turnstile-overlay {
-  perspective: 1000px;
-  perspective-origin: 55% 45%;
-}
-
-.metro-turnstile-overlay.animate-in,
-.metro-turnstile-overlay.animate-modal-backdrop-out {
-  animation: none !important;
-}
-
-.metro-turnstile-card-out,
-.metro-turnstile-card-in {
+.metro-turnstile-card {
   transform-origin: left center;
   backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   transform-style: preserve-3d;
-}
-
-.metro-turnstile-card-out {
-  animation: turnstile-card-out 240ms cubic-bezier(0.4, 0, 0.6, 1) both;
-}
-
-.metro-turnstile-card-in {
-  animation: turnstile-card-in 240ms cubic-bezier(0.12, 0.75, 0.2, 1) both;
+  /* Não misturar transition CSS com WAAPI (parece achatamento). */
+  transition: none !important;
 }
 
 .metro-turnstile-card-hidden {
@@ -752,43 +679,49 @@ tr.animate-patio-board-card-in {
   transform: translateX(-70px) rotateY(-90deg);
   transform-origin: left center;
   backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
-.metro-turnstile-modal-in,
-.metro-turnstile-modal-out {
+/* Overlay: perspectiva 1000px no modal; sem blur/escurecimento prematuro. */
+.metro-turnstile-overlay {
+  perspective: 1000px;
+  perspective-origin: center center;
+}
+
+.metro-turnstile-overlay.animate-in,
+.metro-turnstile-overlay.animate-modal-backdrop-out,
+.metro-turnstile-overlay.metro-turnstile-pending,
+.metro-turnstile-overlay.metro-turnstile-running,
+.metro-turnstile-overlay.metro-turnstile-closing {
+  animation: none !important;
+}
+
+.metro-turnstile-backdrop-clear {
+  background-color: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.metro-turnstile-shell {
   transform-origin: left center;
   backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   transform-style: preserve-3d;
-  will-change: transform, opacity;
 }
 
-.metro-turnstile-modal-in {
-  animation: turnstile-modal-in 245ms cubic-bezier(0.12, 0.75, 0.2, 1) both;
-  animation-delay: 175ms;
+/* Evita wp-app / motion-pilot competirem com o Turnstile. */
+html[data-device='desktop'] .patio-vm-motion-pilot.metro-turnstile-overlay {
+  animation: none !important;
 }
 
-.metro-turnstile-modal-out {
-  animation: turnstile-modal-out 245ms cubic-bezier(0.4, 0, 0.6, 1) both;
-}
-
-html[data-device='desktop'] .patio-vm-motion-pilot .metro-turnstile-modal-in {
-  animation: turnstile-modal-in 245ms cubic-bezier(0.12, 0.75, 0.2, 1) both !important;
-  animation-delay: 175ms !important;
-}
-
-html[data-device='desktop'] .patio-vm-motion-pilot .metro-turnstile-modal-out {
-  animation: turnstile-modal-out 245ms cubic-bezier(0.4, 0, 0.6, 1) both !important;
+html[data-device='desktop'] .patio-vm-motion-pilot .metro-turnstile-shell,
+html[data-device='desktop'] .patio-vm-motion-pilot.metro-turnstile-overlay > .metro-turnstile-shell {
+  animation: none !important;
+  transform-origin: left center !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .metro-turnstile-card-out,
-  .metro-turnstile-card-in,
-  .metro-turnstile-modal-in,
-  .metro-turnstile-modal-out {
-    animation: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-  }
   .metro-turnstile-card-hidden {
     opacity: 1 !important;
     transform: none !important;
