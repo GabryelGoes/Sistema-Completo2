@@ -88,7 +88,7 @@ function CompactStepper({
  * Controles de zoom de cartões (+ largura de coluna Trello ou nº de colunas da grade).
  */
 export function BoardCardZoomMenuSection({
-  scope: _scope,
+  scope,
   modeLabel,
   stepIndex,
   onStepChange,
@@ -124,8 +124,10 @@ export function BoardCardZoomMenuSection({
   return (
     <div className="space-y-3 border-t border-zinc-100 px-3 pb-2.5 pt-2.5 dark:border-white/[0.07]">
       <p className="text-[11px] font-medium leading-snug text-zinc-500 dark:text-zinc-400">
-        Modo <span className="font-semibold text-zinc-700 dark:text-zinc-200">{modeLabel}</span> — salvo neste
-        dispositivo
+        Modo <span className="font-semibold text-zinc-700 dark:text-zinc-200">{modeLabel}</span>
+        {!trelloMode && scope === 'budgets'
+          ? ' — tamanho compartilhado com Por veículo'
+          : ' — salvo neste dispositivo'}
       </p>
 
       <CompactStepper
