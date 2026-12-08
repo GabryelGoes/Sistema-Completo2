@@ -25,8 +25,20 @@ type LayoutStore = Record<
   }
 >;
 
+/**
+ * No hub de Orçamentos, todos os modos em grade (por veículo, recém-criados,
+ * última atividade, aprovados, aguardando, em execução) compartilham a mesma
+ * densidade de card — a de “por veículo”. Só “por etapa” (Trello) fica aparte.
+ */
+export function resolveBoardDensityMode(scope: BoardCardZoomScope, mode: string): string {
+  if (scope === 'budgets' && mode !== 'by_stage' && mode !== 'trello' && mode !== 'by_mechanic') {
+    return 'vehicles';
+  }
+  return mode;
+}
+
 function prefKey(scope: BoardCardZoomScope, mode: string): string {
-  return `${scope}::${mode}`;
+  return `${scope}::${resolveBoardDensityMode(scope, mode)}`;
 }
 
 function readZoomStore(): ZoomStore {
