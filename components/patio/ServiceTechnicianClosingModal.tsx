@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2, User, Wrench, X } from 'lucide-react';
+import { Plus, Trash2, User, X } from 'lucide-react';
 import { ModalPortal } from '../ui/ModalPortal';
 import { useBrowserBackLayer } from '../ui/BackNavigationContext';
-import { IosAccentIconSquircle } from '../ui/IosAccentIconSquircle';
 import { MechanicIcon } from '../ui/MechanicIcon';
 import { useDesktopShellLayout } from '../ui/DesktopShellContext';
 import {
@@ -377,34 +376,23 @@ export const ServiceTechnicianClosingModal: React.FC<ServiceTechnicianClosingMod
           <div
             className={`patio-os-sec-header shrink-0 border-b border-zinc-200/60 px-6 pb-5 pt-7 dark:border-white/[0.07] sm:px-8 sm:pt-8 ${modalHeaderFooterClass}`}
           >
-            <div className="flex items-start gap-3 pr-10">
-              <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
-                <Wrench className="h-6 w-6" />
-              </IosAccentIconSquircle>
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
-                  Finalizar veículo
-                </p>
-                <h2
-                  id="service-tech-closing-title"
-                  className="patio-os-sec-title text-[22px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[24px]"
-                >
-                  Técnicos por serviço
-                </h2>
-                <p className="patio-os-sec-subtitle mt-1 truncate text-[13px] text-zinc-500 dark:text-zinc-400" title={vehicleLabel}>
-                  {vehicleLabel}
-                </p>
-              </div>
+            <div className="pr-10">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                Finalizar veículo
+              </p>
+              <h2
+                id="service-tech-closing-title"
+                className="patio-os-sec-title text-[22px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[24px]"
+              >
+                Técnicos por serviço
+              </h2>
+              <p className="patio-os-sec-subtitle mt-1 truncate text-[13px] text-zinc-500 dark:text-zinc-400" title={vehicleLabel}>
+                {vehicleLabel}
+              </p>
             </div>
           </div>
 
           <div className="patio-os-sec-body min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F2F2F7] px-6 py-5 dark:bg-black/25 custom-scrollbar sm:px-8">
-            <p className="mb-4 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Para mover o veículo para <strong className="font-semibold text-zinc-800 dark:text-zinc-200">Finalizado</strong>,
-              confirme os técnicos dos serviços aprovados. Serviços e peças adicionados aqui entram no orçamento do
-              veículo já aprovados, no relatório por técnico e no histórico de manutenções da placa. A baixa de estoque
-              é feita à parte (leitor ou manual).
-            </p>
             {approvedServices.length > 0 ? (
               <p className="mb-4 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-2.5 text-[12px] leading-relaxed text-sky-900 dark:text-sky-200">
                 {approvedServices.length === 1

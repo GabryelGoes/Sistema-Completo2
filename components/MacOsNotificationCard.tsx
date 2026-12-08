@@ -96,12 +96,12 @@ export type MacOsNotificationCardProps = {
   theme: 'dark' | 'light';
   onActivate?: () => void;
   onDismiss?: () => void;
-  /** Ref do wrapper completo (para animação genie). */
+  /** Ref do wrapper completo (para Soft Slide / animações de saída). */
   cardRef?: (el: HTMLDivElement | null) => void;
   hidden?: boolean;
   leaving?: boolean;
   compact?: boolean;
-  /** Enquanto true, ignora cliques (ex.: genie em andamento). */
+  /** Enquanto true, ignora cliques (ex.: Soft Slide em andamento). */
   busy?: boolean;
 };
 
