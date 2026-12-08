@@ -195,12 +195,12 @@ import {
   withModalExitOverlayClass,
 } from '../../hooks/useModalExitAnimation';
 import {
-  captureBoardCardOrigin,
-  prefersMetroReducedMotion,
-  runMetroSpatialClose,
-  runMetroSpatialOpen,
-  type MetroOriginSnapshot,
-} from '../../utils/metroSpatialTransition';
+  boardCardExists,
+  clearAllTurnstileCardClasses,
+  prefersTurnstileReducedMotion,
+  runMetroTurnstileClose,
+  runMetroTurnstileOpen,
+} from '../../utils/metroTurnstileTransition';
 import { useAppleBoardPointerDrag } from '../../hooks/useAppleBoardPointerDrag';
 import { printBudgetMechanicWithDetail, printBudgetWithDetail } from '../../utils/budgetPrintWithDetail';
 import { printLabModuleFicha } from '../../utils/labModuleFichaPrint';
@@ -1680,12 +1680,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   // Card em Visualização DETALHADA (Full Screen Modal)
   const [selectedCard, setSelectedCard] = useState<TrelloCard | null>(null);
-  /** Metro Spatial Transition — origem do card e fase da animação. */
-  const metroOriginRef = useRef<MetroOriginSnapshot | null>(null);
+  /** Metro Turnstile — card de origem e fase da animação. */
+  const metroOriginCardIdRef = useRef<string | null>(null);
   const metroShellRef = useRef<HTMLDivElement | null>(null);
   const metroBackdropRef = useRef<HTMLDivElement | null>(null);
-  const metroPhaseRef = useRef<'idle' | 'pending' | 'running' | 'closing'>('idle');
-  const [metroPhase, setMetroPhase] = useState<'idle' | 'pending' | 'running' | 'closing'>('idle');
+  const metroPhaseRef = useRef<'idle' | 'pending' | 'running' | 'settled' | 'closing'>('idle');
+  const [metroPhase, setMetroPhase] = useState<'idle' | 'pending' | 'running' | 'settled' | 'closing'>('idle');
   const [serviceOrderDetail, setServiceOrderDetail] = useState<ServiceOrderDetail | null>(null);
   const [cardDetails, setCardDetails] = useState<{ actions: TrelloAction[], attachments: TrelloAttachment[] } | null>(null);
   /** Garante que `cardDetails.actions` só aparece se for da OS aberta (evita flash de outro veículo). */
@@ -2799,6 +2799,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const serviceTechClosingTitleParts = serviceTechClosing ? parsePatioCardTitle(serviceTechClosing.name) : null;
 
   const flushPatioPrimaryOverlays = useCallback(() => {
+    clearAllTurnstileCardClasses();
+    metroOriginCardIdRef.current = null;
+    metroPhaseRef.current = 'idle';
+    setMetroPhase('idle');
     setPreviewImages(null);
     const clearCard = () => setSelectedCard(null);
     if (isSmartphone) startTransition(clearCard);
@@ -2828,30 +2832,27 @@ export const PatioView: React.FC<PatioViewProps> = ({
     closeImmediate: closePatioPrimaryOverlaysImmediate,
   } = useAnimatedModalClose(patioPrimaryOverlayOpen, flushPatioPrimaryOverlays);
 
-  const metroSpatialActive =
-    metroPhase === 'pending' || metroPhase === 'running' || metroPhase === 'closing';
 
-  /** Abertura FLIP do modal a partir do card (Metro Spatial). */
+  /** Abertura Turnstile: cards em cascata + modal só com rotateY (sem scale). */
   useLayoutEffect(() => {
     if (!selectedCard) return;
     if (metroPhaseRef.current !== 'pending') return;
-    if (metroOriginRef.current?.cardId !== selectedCard.id) return;
+    if (metroOriginCardIdRef.current !== selectedCard.id) return;
     const shell = metroShellRef.current;
     const backdrop = metroBackdropRef.current;
-    const origin = metroOriginRef.current;
-    if (!shell || !origin) {
+    const originCardId = metroOriginCardIdRef.current;
+    if (!shell || !originCardId) {
       metroPhaseRef.current = 'idle';
       setMetroPhase('idle');
       return;
     }
     metroPhaseRef.current = 'running';
     setMetroPhase('running');
-    const content = (shell.firstElementChild as HTMLElement | null) ?? null;
     let cancelled = false;
-    void runMetroSpatialOpen({ shell, backdrop, origin, content }).finally(() => {
+    void runMetroTurnstileOpen({ originCardId, shell, backdrop }).finally(() => {
       if (cancelled) return;
-      metroPhaseRef.current = 'idle';
-      setMetroPhase('idle');
+      metroPhaseRef.current = 'settled';
+      setMetroPhase('settled');
     });
     return () => {
       cancelled = true;
@@ -2870,21 +2871,21 @@ export const PatioView: React.FC<PatioViewProps> = ({
       !shell ||
       !card ||
       selectedHistoryCard ||
-      prefersMetroReducedMotion() ||
+      prefersTurnstileReducedMotion() ||
       metroPhaseRef.current === 'pending' ||
       metroPhaseRef.current === 'running'
     ) {
-      // Sem origem / mid-open / reduced-motion → fecha com o fluxo padrão (fade).
+      clearAllTurnstileCardClasses();
+      metroOriginCardIdRef.current = null;
       closePatioPrimaryOverlays();
       return;
     }
     metroPhaseRef.current = 'closing';
     setMetroPhase('closing');
-    const origin = metroOriginRef.current;
-    const content = (shell.firstElementChild as HTMLElement | null) ?? null;
+    const originCardId = metroOriginCardIdRef.current;
     const backdrop = metroBackdropRef.current;
-    void runMetroSpatialClose({ shell, backdrop, origin, content }).finally(() => {
-      metroOriginRef.current = null;
+    void runMetroTurnstileClose({ originCardId, shell, backdrop }).finally(() => {
+      metroOriginCardIdRef.current = null;
       metroPhaseRef.current = 'idle';
       setMetroPhase('idle');
       closePatioPrimaryOverlaysImmediate();
@@ -4487,13 +4488,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
       prefetchVehicleComments(card.id);
       setViewingArchivedOs(false);
       viewingArchivedOsRef.current = false;
-      if (!prefersMetroReducedMotion()) {
-        const origin = captureBoardCardOrigin(card.id);
-        metroOriginRef.current = origin;
-        metroPhaseRef.current = origin ? 'pending' : 'idle';
-        setMetroPhase(origin ? 'pending' : 'idle');
+      if (!prefersTurnstileReducedMotion() && boardCardExists(card.id)) {
+        metroOriginCardIdRef.current = card.id;
+        metroPhaseRef.current = 'pending';
+        setMetroPhase('pending');
       } else {
-        metroOriginRef.current = null;
+        metroOriginCardIdRef.current = null;
         metroPhaseRef.current = 'idle';
         setMetroPhase('idle');
       }
@@ -9330,6 +9330,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
         return (
           <div
             key={boardLayoutMode}
+            data-patio-board-root=""
             className={`${layoutMotion}${
               labListaPinnedHeader ? ' flex h-full min-h-0 flex-1 flex-col' : ''
             }`}
@@ -10596,16 +10597,24 @@ export const PatioView: React.FC<PatioViewProps> = ({
           closeVehicleWithMetro();
         };
 
-        const metroOverlayClass = metroSpatialActive
-          ? ` metro-spatial-overlay metro-spatial-${metroPhase}`
-          : '';
+        const useTurnstileChrome =
+          metroPhase === 'pending' ||
+          metroPhase === 'running' ||
+          metroPhase === 'settled' ||
+          metroPhase === 'closing';
+        const metroOverlayClass = useTurnstileChrome ? ' metro-turnstile-overlay' : '';
         const vehicleOverlayClass = withModalExitOverlayClass(
           `${patioVehicleModalOverlayClass}${metroOverlayClass}`,
-          primaryModalExiting && !metroSpatialActive
+          primaryModalExiting && metroPhase !== 'closing' && metroPhase !== 'settled'
         );
-        const vehicleShellMotionClass = metroSpatialActive
-          ? 'metro-spatial-shell-target'
-          : modalWpAppAnimClass(primaryModalExiting);
+        const vehicleShellMotionClass =
+          metroPhase === 'closing'
+            ? 'metro-turnstile-modal-out'
+            : metroPhase === 'pending' || metroPhase === 'running'
+              ? 'metro-turnstile-modal-in'
+              : metroPhase === 'settled'
+                ? ''
+                : modalWpAppAnimClass(primaryModalExiting);
 
         return (
         <ModalPortal forceBody>
