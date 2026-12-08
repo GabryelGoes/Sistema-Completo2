@@ -44,14 +44,14 @@ export const SERVICE_ORDER_STAGES: StageConfig[] = [
   { id: "EM_SERVICO", name: "Em serviço", style: "bg-blue-600 text-white border-blue-600", ringClass: "ring-2 ring-blue-600 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 7 },
   { id: "FASE_DE_TESTE", name: "Fase de teste", style: "bg-green-900 text-white border-green-800", ringClass: "ring-2 ring-green-800 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 8 },
   { id: "FINALIZADO", name: "Finalizado", style: "bg-green-400 text-green-950 border-green-500", ringClass: "ring-2 ring-green-500 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 9 },
-  { id: "ORCAMENTO_NAO_APROVADO", name: "Orçamento não aprovado", style: "bg-violet-600 text-white border-violet-600", ringClass: "ring-2 ring-violet-600 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 10 },
+  { id: "ORCAMENTO_NAO_APROVADO", name: "Não Aprovado", style: "bg-violet-600 text-white border-violet-600", ringClass: "ring-2 ring-violet-600 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 10 },
 ];
 
 /**
  * Fluxo do Laboratório — etapas operacionais:
  * Aguardando avaliação → Em análise → Aguardando aprovação → Reparo aprovado →
  * Aguardando peças → Em reparo → Finalizado → Pronto pra entrega
- * (+ Garantia / Sem conserto / Orçamento não aprovado).
+ * (+ Garantia / Sem conserto / Não Aprovado).
  */
 export const LABORATORY_SERVICE_ORDER_STAGES: StageConfig[] = [
   { id: "GARANTIA", name: "Garantia", style: "bg-red-600 text-white border-red-600", ringClass: "ring-2 ring-red-600 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 0 },
@@ -67,7 +67,7 @@ export const LABORATORY_SERVICE_ORDER_STAGES: StageConfig[] = [
   { id: "SEM_CONSERTO", name: "Sem conserto", style: "bg-[#9A6434] text-white border-[#9A6434]", ringClass: "ring-2 ring-[#9A6434] ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 8 },
   /** Mantém o verde claro anterior de “Pronto pra retirada”. */
   { id: "PRONTO_PRA_RETIRADA", name: "Pronto pra entrega", style: "bg-green-400 text-green-950 border-green-500", ringClass: "ring-2 ring-green-500 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 9 },
-  { id: "ORCAMENTO_NAO_APROVADO", name: "Orçamento não aprovado", style: "bg-violet-600 text-white border-violet-600", ringClass: "ring-2 ring-violet-600 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 10 },
+  { id: "ORCAMENTO_NAO_APROVADO", name: "Não Aprovado", style: "bg-violet-600 text-white border-violet-600", ringClass: "ring-2 ring-violet-600 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-[#0a0a0a]", pos: 10 },
 ];
 
 /**

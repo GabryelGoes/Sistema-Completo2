@@ -36,7 +36,7 @@ const PATIO_STAGE_PRIORITY: Record<string, number> = {
   'Em Serviço': 10,
   'Fase de Teste': 11,
   Finalizado: 12,
-  'Orçamento Não Aprovado': 13,
+  'Não Aprovado': 13,
 };
 
 const LAB_STAGE_PRIORITY: Record<string, number> = {
@@ -50,7 +50,7 @@ const LAB_STAGE_PRIORITY: Record<string, number> = {
   Finalizado: 7,
   'Sem Conserto': 8,
   'Pronto pra Entrega': 9,
-  'Orçamento Não Aprovado': 10,
+  'Não Aprovado': 10,
 };
 
 const PATIO_STATUS_TO_STAGE: Record<string, string> = {
@@ -64,7 +64,7 @@ const PATIO_STATUS_TO_STAGE: Record<string, string> = {
   FASE_DE_TESTE: 'Fase de Teste',
   FINALIZADO: 'Finalizado',
   GARANTIA: 'Garantia',
-  ORCAMENTO_NAO_APROVADO: 'Orçamento Não Aprovado',
+  ORCAMENTO_NAO_APROVADO: 'Não Aprovado',
 };
 
 const LAB_STATUS_TO_STAGE: Record<string, string> = {
@@ -80,7 +80,7 @@ const LAB_STATUS_TO_STAGE: Record<string, string> = {
   SEM_CONSERTO: 'Sem Conserto',
   PRONTO_PRA_RETIRADA: 'Pronto pra Entrega',
   GARANTIA: 'Garantia',
-  ORCAMENTO_NAO_APROVADO: 'Orçamento Não Aprovado',
+  ORCAMENTO_NAO_APROVADO: 'Não Aprovado',
   FINALIZADO: 'Finalizado',
   FASE_DE_TESTE: 'Finalizado',
 };

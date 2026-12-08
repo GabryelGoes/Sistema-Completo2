@@ -8871,17 +8871,22 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
           const canAssignMember = can('canAssignTechnician'); 
           
-          // Condição para botão ENTREGAR: finalizado (pátio) ou pronto pra entrega/retirada (laboratório)
+          // ENTREGAR: Finalizado / Não Aprovado (pátio) ou pronto pra entrega (lab)
+          const isNotApprovedStage =
+            card.idList === 'ORCAMENTO_NAO_APROVADO' ||
+            listNameLower.includes('não aprovado') ||
+            listNameLower.includes('nao aprovado');
           const showDeliverButton =
             (!isModuleMode &&
-              (card.idList === 'FINALIZADO' || listNameLower.includes('finalizado'))) ||
+              (card.idList === 'FINALIZADO' ||
+                listNameLower.includes('finalizado') ||
+                isNotApprovedStage)) ||
             (isModuleMode &&
               (card.idList === 'PRONTO_PRA_RETIRADA' ||
                 listNameLower.includes('pronto pra entrega') ||
-                listNameLower.includes('pronto pra retirada')));
-
-          // Condição para botão de ENTREGUE em 'não aprovado'
-          const showNotApprovedDeliverButton = listNameLower.includes('não aprovado');
+                listNameLower.includes('pronto pra retirada') ||
+                isNotApprovedStage));
+          const showNotApprovedDeliverButton = isNotApprovedStage;
 
           const isGarantia = card.garantiaTag === true;
           const fromPatio = isModuleMode && isLabModuleFromPatio(card.desc);
@@ -9267,20 +9272,20 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        const msg = showDeliverButton
+                        const msg = showNotApprovedDeliverButton
                           ? isModuleMode
-                            ? 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.'
-                            : 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.'
-                          : isModuleMode
                             ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                            : 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.';
+                            : 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.'
+                          : isModuleMode
+                            ? 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.'
+                            : 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.';
                         if (archivingId === card.id) return;
                         if (window.confirm(msg)) {
                           handleDeliverVehicle(card.id);
                         }
                       }}
                       onPointerDown={(e) => e.stopPropagation()}
-                      className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-emerald-500/70 bg-white/90 font-semibold text-emerald-700 shadow-sm transition-colors hover:bg-emerald-50 hover:text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200 ${
+                      className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-zinc-300/80 bg-zinc-100/90 font-semibold text-zinc-800 shadow-sm transition-colors hover:bg-zinc-200/90 dark:border-white/15 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-700/90 ${
                         boardPanoramic
                           ? 'min-h-[calc(40px*1.6146)] px-3 py-2 text-[11px]'
                           : 'min-h-[44px] px-3 py-2.5 text-[12px]'
@@ -9289,19 +9294,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       {archivingId === card.id ? (
                         <DynamicPill size="compact" />
                       ) : (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
                       )}
-                      {isModuleMode ? 'Entregue' : 'ENTREGAR'}
+                      Entregar
                     </button>
                   ) : null}
                 </div>
                 ) : null
               ) : (
               <div
-                className={`relative w-full shrink-0 ${
-                  boardPanoramic
-                    ? 'space-y-[calc(0.375rem*1.6146)]'
-                    : 'space-y-2'
+                className={`relative flex w-full shrink-0 items-stretch gap-2 ${
+                  boardPanoramic ? '' : ''
                 }`}
               >
                 <button
@@ -9309,7 +9312,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenMoveModal(card, e); }}
                   onPointerDown={(e) => e.stopPropagation()}
                   className={`
-                    flex w-full cursor-pointer items-center gap-2 rounded-2xl border-0 shadow-none transition-[filter,transform] duration-200 ease-out
+                    flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-2xl border-0 shadow-none transition-[filter,transform] duration-200 ease-out
                     ${
                       boardPanoramic
                         ? 'min-h-[calc(50px*1.6146)] py-[calc(0.5rem*1.6146)] pl-3.5 pr-2.5 text-[13px]'
@@ -9322,43 +9325,47 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   <span className="min-w-0 flex-1 truncate text-left text-[17.6px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[18.7px] portrait:text-[12.67px] portrait:sm:text-[13.46px]">
                     {statusConfig.label}
                   </span>
-                  {can('canArchiveCard') && (showDeliverButton || showNotApprovedDeliverButton) && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const msg = showDeliverButton
-                          ? isModuleMode
-                            ? 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.'
-                            : 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.'
-                          : isModuleMode
-                            ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                            : 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.';
-                        if (archivingId === card.id) return;
-                        if (window.confirm(msg)) {
-                          handleDeliverVehicle(card.id);
-                        }
-                      }}
-                      className={`inline-flex shrink-0 items-center rounded-full font-semibold bg-white/90 text-emerald-700 border border-emerald-500/70 shadow-sm hover:bg-emerald-50 hover:text-emerald-800 transition-colors ${
-                        showDeliverButton
-                          ? 'gap-1.5 px-3 py-2 text-[11px]'
-                          : 'gap-1 px-2.5 py-1 text-[10px]'
-                      }`}
-                    >
-                      {archivingId === card.id ? (
-                        <DynamicPill size="compact" />
-                      ) : (
-                        <CheckCircle2 className="w-3 h-3" />
-                      )}
-                      {isModuleMode ? 'Entregue' : 'ENTREGAR'}
-                    </button>
-                  )}
                   <ChevronDown
                     className={`shrink-0 text-black opacity-90 dark:text-black ${boardPanoramic ? 'h-4 w-4 portrait:h-[10.8px] portrait:w-[10.8px]' : 'h-[18px] w-[18px] portrait:h-[12.96px] portrait:w-[12.96px]'}`}
                     strokeWidth={2.5}
                     aria-hidden
                   />
                 </button>
+                {can('canArchiveCard') && (showDeliverButton || showNotApprovedDeliverButton) ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const msg = showNotApprovedDeliverButton
+                        ? isModuleMode
+                          ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
+                          : 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.'
+                        : isModuleMode
+                          ? 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.'
+                          : 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.';
+                      if (archivingId === card.id) return;
+                      if (window.confirm(msg)) {
+                        handleDeliverVehicle(card.id);
+                      }
+                    }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 ${
+                      boardPanoramic
+                        ? 'min-h-[calc(50px*1.6146)] px-3 text-[11px]'
+                        : 'min-h-[57px] px-3.5 text-[12px]'
+                    }`}
+                    title="Entregar"
+                    aria-label="Entregar"
+                  >
+                    {archivingId === card.id ? (
+                      <DynamicPill size="compact" />
+                    ) : (
+                      <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+                    )}
+                    Entregar
+                  </button>
+                ) : null}
               </div>
               )}
 

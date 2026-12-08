@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Car, Check, CheckCircle2, ChevronDown, Clock, Package, User } from 'lucide-react';
+import { ArrowRight, Car, Check, ChevronDown, Clock, Package, User } from 'lucide-react';
 import type { TrelloCard } from '../../types';
 import { parsePatioCardTitle } from '../../utils/patioCardTitle';
 import { isLabModuleFromPatio } from '../../utils/externalRepair';
@@ -610,10 +610,14 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     const showDeliver =
       canDeliver &&
       typeof onDeliver === 'function' &&
-      (card.idList === 'PRONTO_PRA_RETIRADA' ||
+      (card.idList === 'FINALIZADO' ||
+        card.idList === 'ORCAMENTO_NAO_APROVADO' ||
+        card.idList === 'PRONTO_PRA_RETIRADA' ||
+        listNameLower.includes('finalizado') ||
         listNameLower.includes('pronto pra entrega') ||
         listNameLower.includes('pronto pra retirada') ||
-        listNameLower.includes('não aprovado'));
+        listNameLower.includes('não aprovado') ||
+        listNameLower.includes('nao aprovado'));
     const isStripeRow = rowIndex % 2 === 1;
     return {
       card,
@@ -689,17 +693,17 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
           : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
         if (window.confirm(msg)) onDeliver?.(card);
       }}
-      className={`inline-flex shrink-0 items-center rounded-full border border-emerald-500/70 bg-white/90 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 hover:text-emerald-800 ${
+      className={`inline-flex shrink-0 items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
         compact ? 'gap-0.5 px-1.5 py-0.5 text-[9px]' : 'gap-1 px-2.5 py-1 text-[10px]'
       }`}
-      aria-label="Entregue — arquivar OS"
+      aria-label="Entregar — arquivar OS"
     >
       {archivingId === card.id ? (
         <DynamicPill size="compact" />
       ) : (
-        <CheckCircle2 className="h-3 w-3" aria-hidden />
+        <ArrowRight className="h-3 w-3" strokeWidth={2.5} aria-hidden />
       )}
-      {compact ? 'OK' : 'Entregue'}
+      {compact ? 'OK' : 'Entregar'}
     </span>
   );
 
