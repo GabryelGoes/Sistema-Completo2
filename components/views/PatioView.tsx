@@ -9057,9 +9057,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     ) : null}
                   </div>
                   <div className="flex justify-self-center">
-                    {showOriginCue ? (
+                    {/* Cards do pátio com peças no lab: sem ícone de laboratório (o topete já indica). */}
+                    {showOriginCue && !hasLabUndelivered ? (
                       <PatioBoardOriginIcon
-                        kind={hasLabUndelivered ? 'laboratorio' : 'patio'}
+                        kind="patio"
                         ready={originReady}
                         size={boardPanoramic ? 'cardCompact' : 'card'}
                       />
@@ -9713,21 +9714,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                 size={isPatioPcModal ? patioVehicleVm.brandLogoSize : 'modal'}
                               />
                               <div className={`inline-flex items-center ${isPatioPcModal ? 'gap-2.5' : 'gap-3.5'}`}>
-                                {Array.isArray(selectedHistoryCard.labServiceLinks) &&
-                                selectedHistoryCard.labServiceLinks.some((l) => {
-                                  const st = labLinkedStatusByOrderId[l.laboratoryOrderId];
-                                  return st !== 'CANCELLED';
-                                }) ? (
-                                  <PatioBoardOriginIcon
-                                    kind="laboratorio"
-                                    ready={selectedHistoryCard.labServiceLinks.some(
-                                      (l) =>
-                                        labLinkedStatusByOrderId[l.laboratoryOrderId] ===
-                                        'PRONTO_PRA_RETIRADA'
-                                    )}
-                                    size="modal"
-                                  />
-                                ) : null}
                                 <MercosulPlateMockup
                                   plate={historyCardTitleParts?.plateOrModule || '---'}
                                   blurPlates={blurPlates}
@@ -10122,11 +10108,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
           (modalStageStatus === 'PRONTO_PRA_RETIRADA' ||
             modalListName.toLowerCase().includes('pronto pra entrega') ||
             modalListName.toLowerCase().includes('pronto pra retirada'));
-        const modalShowOriginIcon = modalHasLabUndelivered || modalFromPatio;
-        const modalOriginReady = modalHasLabUndelivered ? modalLabReady : modalLabModuleReady;
-        const modalOriginKind = modalHasLabUndelivered ? 'laboratorio' : 'patio';
+        // Pátio: não exibe ícone de laboratório por peças vinculadas (só origem pátio→lab no módulo).
+        const modalShowOriginIcon = modalFromPatio && !modalHasLabUndelivered;
+        const modalOriginReady = modalLabModuleReady;
         const modalOriginIcon = modalShowOriginIcon ? (
-          <PatioBoardOriginIcon kind={modalOriginKind} ready={modalOriginReady} size="modal" />
+          <PatioBoardOriginIcon kind="patio" ready={modalOriginReady} size="modal" />
         ) : null;
         const modalRingClass = (() => {
           if (viewingArchivedOs) {
