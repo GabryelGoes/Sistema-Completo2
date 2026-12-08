@@ -194,21 +194,6 @@ import {
   useModalExitValue,
   withModalExitOverlayClass,
 } from '../../hooks/useModalExitAnimation';
-import {
-  animateBoardIn,
-  animateBoardOut,
-  animateServiceOrderIn,
-  animateServiceOrderOut,
-  boardCardExists,
-  clearAllTurnstileCardClasses,
-  getTurnstileDurationMs,
-  getTurnstileSpeed,
-  prefersTurnstileReducedMotion,
-  setTurnstileSpeed,
-  waitForElement,
-  type TurnstilePhase,
-  type TurnstileSpeed,
-} from '../../utils/metroTurnstileTransition';
 import { useAppleBoardPointerDrag } from '../../hooks/useAppleBoardPointerDrag';
 import { printBudgetMechanicWithDetail, printBudgetWithDetail } from '../../utils/budgetPrintWithDetail';
 import { printLabModuleFicha } from '../../utils/labModuleFichaPrint';
@@ -1688,14 +1673,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   // Card em Visualização DETALHADA (Full Screen Modal)
   const [selectedCard, setSelectedCard] = useState<TrelloCard | null>(null);
-  /** Metro Turnstile — card de origem e fase da animação. */
-  const metroOriginCardIdRef = useRef<string | null>(null);
-  const metroShellRef = useRef<HTMLDivElement | null>(null);
-  const metroBackdropRef = useRef<HTMLDivElement | null>(null);
-  const metroPhaseRef = useRef<TurnstilePhase>('idle');
-  const metroGenRef = useRef(0);
-  const [metroPhase, setMetroPhase] = useState<TurnstilePhase>('idle');
-  const [turnstileSpeed, setTurnstileSpeedState] = useState<TurnstileSpeed>(() => getTurnstileSpeed());
   const [serviceOrderDetail, setServiceOrderDetail] = useState<ServiceOrderDetail | null>(null);
   const [cardDetails, setCardDetails] = useState<{ actions: TrelloAction[], attachments: TrelloAttachment[] } | null>(null);
   /** Garante que `cardDetails.actions` só aparece se for da OS aberta (evita flash de outro veículo). */
@@ -2809,11 +2786,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const serviceTechClosingTitleParts = serviceTechClosing ? parsePatioCardTitle(serviceTechClosing.name) : null;
 
   const flushPatioPrimaryOverlays = useCallback(() => {
-    metroGenRef.current += 1;
-    clearAllTurnstileCardClasses();
-    metroOriginCardIdRef.current = null;
-    metroPhaseRef.current = 'idle';
-    setMetroPhase('idle');
     setPreviewImages(null);
     const clearCard = () => setSelectedCard(null);
     if (isSmartphone) startTransition(clearCard);
@@ -2844,73 +2816,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
   } = useAnimatedModalClose(patioPrimaryOverlayOpen, flushPatioPrimaryOverlays);
 
 
-  const setTurnstilePhase = useCallback((phase: TurnstilePhase) => {
-    metroPhaseRef.current = phase;
-    setMetroPhase(phase);
-  }, []);
-
-  const closeVehicleWithMetro = useCallback(() => {
-    if (isBudgetOpen && budgetOsPeekOpen) {
-      setBudgetOsPeekOpen(false);
-      return;
-    }
-    const phase = metroPhaseRef.current;
-    if (phase === 'exiting-os' || phase === 'entering-board') return;
-    const shell = metroShellRef.current;
-    const card = selectedCardRef.current;
-    if (
-      !shell ||
-      !card ||
-      selectedHistoryCard ||
-      prefersTurnstileReducedMotion() ||
-      phase === 'exiting-board' ||
-      phase === 'entering-os'
-    ) {
-      clearAllTurnstileCardClasses();
-      metroOriginCardIdRef.current = null;
-      setTurnstilePhase('idle');
-      closePatioPrimaryOverlays();
-      return;
-    }
-    const gen = ++metroGenRef.current;
-    const originCardId = metroOriginCardIdRef.current;
-    const backdrop = metroBackdropRef.current;
-    const durationMs = getTurnstileDurationMs();
-    setTurnstilePhase('exiting-os');
-    void (async () => {
-      const outOk = await animateServiceOrderOut({ shell, backdrop, durationMs });
-      if (gen !== metroGenRef.current) return;
-      if (!outOk) {
-        clearAllTurnstileCardClasses();
-        metroOriginCardIdRef.current = null;
-        setTurnstilePhase('idle');
-        closePatioPrimaryOverlaysImmediate();
-        return;
-      }
-      setTurnstilePhase('entering-board');
-      const inOk = await animateBoardIn({ originCardId, durationMs });
-      if (gen !== metroGenRef.current) return;
-      if (!inOk) clearAllTurnstileCardClasses();
-      metroOriginCardIdRef.current = null;
-      setTurnstilePhase('idle');
-      closePatioPrimaryOverlaysImmediate();
-    })();
-  }, [
-    isBudgetOpen,
-    budgetOsPeekOpen,
-    selectedHistoryCard,
-    closePatioPrimaryOverlays,
-    closePatioPrimaryOverlaysImmediate,
-    setTurnstilePhase,
-  ]);
-
-  const requestClosePatioPrimary = useCallback(() => {
-    if (selectedCardRef.current && !selectedHistoryCard) {
-      closeVehicleWithMetro();
-      return;
-    }
-    closePatioPrimaryOverlays();
-  }, [selectedHistoryCard, closeVehicleWithMetro, closePatioPrimaryOverlays]);
+  const requestClosePatioPrimary = closePatioPrimaryOverlays;
 
   /** Sidebar: clique no ícone do módulo atual → volta ao quadro (fecha OS). */
   const moduleHomeNonceSeenRef = useRef(moduleHomeNonce);
@@ -4491,62 +4397,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   const openVehicleCard = useCallback(
     (card: TrelloCard) => {
-      // Dados leves em paralelo; árvore pesada da OS só após a fase 1.
       prefetchVehicleComments(card.id);
       setViewingArchivedOs(false);
       viewingArchivedOsRef.current = false;
-
-      const useTurnstile =
-        !prefersTurnstileReducedMotion() && boardCardExists(card.id);
-
-      if (!useTurnstile) {
-        metroOriginCardIdRef.current = null;
-        metroPhaseRef.current = 'idle';
-        setMetroPhase('idle');
-        if (isSmartphone) startTransition(() => setSelectedCard(card));
-        else setSelectedCard(card);
-        return;
-      }
-
-      const gen = ++metroGenRef.current;
-      const durationMs = getTurnstileDurationMs();
-      metroOriginCardIdRef.current = card.id;
-      metroPhaseRef.current = 'exiting-board';
-      setMetroPhase('exiting-board');
-
-      void (async () => {
-        // Fase 1: camada independente — OS ainda NÃO monta.
-        const ok = await animateBoardOut({ originCardId: card.id, durationMs });
-        if (gen !== metroGenRef.current) return;
-        if (!ok) {
-          clearAllTurnstileCardClasses();
-          metroPhaseRef.current = 'idle';
-          setMetroPhase('idle');
-          return;
-        }
-
-        // Barreira concluída: agora monta a OS e entra (fase 2).
-        metroPhaseRef.current = 'entering-os';
-        setMetroPhase('entering-os');
+      // Smartphone: abertura em transição para não bloquear o toque / scroll do quadro.
+      if (isSmartphone) {
+        startTransition(() => setSelectedCard(card));
+      } else {
         setSelectedCard(card);
-
-        const shell = await waitForElement(() => metroShellRef.current);
-        if (gen !== metroGenRef.current) return;
-        if (!shell) {
-          metroPhaseRef.current = 'os-open';
-          setMetroPhase('os-open');
-          return;
-        }
-        const entered = await animateServiceOrderIn({
-          shell,
-          backdrop: metroBackdropRef.current,
-          durationMs,
-        });
-        if (gen !== metroGenRef.current) return;
-        if (!entered) return;
-        metroPhaseRef.current = 'os-open';
-        setMetroPhase('os-open');
-      })();
+      }
     },
     [prefetchVehicleComments, isSmartphone]
   );
@@ -9379,39 +9238,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
           'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 motion-safe:ease-out';
 
         return (
-          <>
-          {import.meta.env.DEV ? (
-            <div
-              className="pointer-events-auto fixed bottom-3 left-3 z-[400] flex items-center gap-1 rounded-xl border border-zinc-300/80 bg-white/95 px-2 py-1.5 text-[11px] font-semibold shadow-lg dark:border-white/15 dark:bg-zinc-900/95"
-              title="Metro Turnstile — velocidade de validação (somente DEV)"
-            >
-              <span className="mr-1 text-zinc-500 dark:text-zinc-400">Turnstile</span>
-              {(
-                [
-                  ['normal', '560'],
-                  ['smooth', '1000'],
-                  ['slow', '2000'],
-                ] as const
-              ).map(([speed, label]) => (
-                <button
-                  key={speed}
-                  type="button"
-                  onClick={() => {
-                    setTurnstileSpeed(speed);
-                    setTurnstileSpeedState(speed);
-                  }}
-                  className={`rounded-lg px-2 py-1 transition ${
-                    turnstileSpeed === speed
-                      ? 'bg-[#007AFF] text-white'
-                      : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
           <div
             key={boardLayoutMode}
             data-patio-board-root=""
@@ -9510,7 +9336,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         }}
                       >
                         <div
-                          data-turnstile-column-header=""
                           className={`sticky top-0 z-[1] flex shrink-0 items-center justify-between gap-2 ${boardColumnHeaderTopClass} border-b border-zinc-200/60 px-3 py-2.5 dark:border-white/[0.08] sm:px-3.5 ${stage.style}`}
                         >
                           <span className="min-w-0 truncate text-[12px] font-bold uppercase tracking-wide sm:text-[13px]">
@@ -9552,7 +9377,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       {mechanicColumns.map((col) => (
                         <div
                           key={col.key}
-                          data-turnstile-column={col.key}
                           className={`flex shrink-0 snap-start snap-always flex-col ${boardColumnShellClass}`}
                           style={{
                             width: `min(${patioTrelloColumnRem}rem, calc(100vw - 2.5rem))`,
@@ -9560,8 +9384,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           }}
                         >
                           <div
-                            data-turnstile-column-header=""
-                            className={`flex shrink-0 items-center gap-2 ${boardColumnHeaderTopClass} border-b border-zinc-200/60 bg-white/60 px-3 py-2.5 dark:border-white/[0.08] dark:bg-zinc-950/50 sm:px-3.5`}
+                              className={`flex shrink-0 items-center gap-2 ${boardColumnHeaderTopClass} border-b border-zinc-200/60 bg-white/60 px-3 py-2.5 dark:border-white/[0.08] dark:bg-zinc-950/50 sm:px-3.5`}
                           >
                             {col.photo ? (
                               <img
@@ -9601,7 +9424,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     </div>
                   )}
           </div>
-          </>
         );
       })()}
       </div>
@@ -10684,34 +10506,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
             setBudgetOsPeekOpen(false);
             return;
           }
-          closeVehicleWithMetro();
+          closePatioPrimaryOverlays();
         };
-
-        const useTurnstileChrome =
-          metroPhase === 'exiting-board' ||
-          metroPhase === 'entering-os' ||
-          metroPhase === 'os-open' ||
-          metroPhase === 'exiting-os' ||
-          metroPhase === 'entering-board';
-        const metroOverlayClass = useTurnstileChrome
-          ? ` metro-turnstile-overlay metro-turnstile-${metroPhase}`
-          : '';
-        const vehicleOverlayClass = withModalExitOverlayClass(
-          `${patioVehicleModalOverlayClass}${metroOverlayClass}`,
-          primaryModalExiting && !useTurnstileChrome
-        );
-        // Turnstile: movimento só via WAAPI — sem wp-app concorrente.
-        const vehicleShellMotionClass = useTurnstileChrome
-          ? metroPhase === 'entering-os'
-            ? 'metro-turnstile-shell metro-turnstile-shell-hidden'
-            : 'metro-turnstile-shell'
-          : modalWpAppAnimClass(primaryModalExiting);
 
         return (
         <ModalPortal forceBody>
         <div
-          ref={metroBackdropRef}
-          className={vehicleOverlayClass}
+          className={withModalExitOverlayClass(patioVehicleModalOverlayClass, primaryModalExiting)}
           onClick={
             isBudgetOpen && budgetOsPeekOpen
               ? (e) => {
@@ -10721,11 +10522,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
           }
         >
            <div
-             ref={(el) => {
-               metroShellRef.current = el;
-               setBudgetOsPeekShellNode(isBudgetOpen && budgetOsPeekOpen ? el : null);
-             }}
-             className={`${patioVehicleModalShellClass} ${vehicleShellMotionClass} ${modalRingClass}${
+             ref={isBudgetOpen && budgetOsPeekOpen ? setBudgetOsPeekShellNode : undefined}
+             className={`${patioVehicleModalShellClass} ${modalWpAppAnimClass(primaryModalExiting)} ${modalRingClass}${
                viewingArchivedOs ? ' bg-[#E8E8ED] dark:bg-[#0c0c0e]' : ''
              }`}
            >
