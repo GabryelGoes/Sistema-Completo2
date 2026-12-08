@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, CheckCheck, Clock, Eye, FolderOpen, Pencil, SmilePlus, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
@@ -14,6 +14,8 @@ import { getVehiclePhotoPublicUrl } from '../../utils/vehicleStoragePublicUrl';
 
 import { DynamicPill } from '../ui/DynamicPill';
 export const COMMENT_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '✅'] as const;
+
+const COMMENT_MENU_WIDTH = 288;
 
 export type OsCommentBubbleProps = {
   action: BoardAction;
@@ -75,8 +77,11 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
   const patioOsPcLayout = usePatioOsPcLayout();
   const [menuOpen, setMenuOpen] = useState(false);
   const [sheet, setSheet] = useState<'menu' | 'views' | 'react' | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const [marking, setMarking] = useState(false);
   const [reacting, setReacting] = useState(false);
+  const bubbleRef = useRef<HTMLButtonElement | null>(null);
+  const menuPanelRef = useRef<HTMLDivElement | null>(null);
   const displayText = useMemo(
     () => stripOsChatPhotosMarker(action.data.text),
     [action.data.text]
@@ -127,6 +132,22 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
     return [...map.values()];
   }, [currentReaderKey, reactions]);
 
+  const placeMenu = useCallback(() => {
+    const el = bubbleRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const panelW = Math.min(COMMENT_MENU_WIDTH, window.innerWidth - 24);
+    const panelH = menuPanelRef.current?.offsetHeight ?? (sheet === 'react' ? 260 : sheet === 'views' ? 300 : 280);
+    const gap = 6;
+    let left = mine ? r.right - panelW : r.left;
+    left = Math.max(12, Math.min(left, window.innerWidth - panelW - 12));
+    let top = r.bottom + gap;
+    if (top + panelH > window.innerHeight - 12) {
+      top = Math.max(12, r.top - gap - panelH);
+    }
+    setMenuPos({ top, left, width: panelW });
+  }, [mine, sheet]);
+
   const openMenu = () => {
     setSheet('menu');
     setMenuOpen(true);
@@ -135,7 +156,22 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
   const closeMenu = () => {
     setMenuOpen(false);
     setSheet(null);
+    setMenuPos(null);
   };
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    placeMenu();
+    const raf = requestAnimationFrame(() => placeMenu());
+    const onReposition = () => placeMenu();
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    };
+  }, [menuOpen, sheet, placeMenu]);
 
   const handleMarkRead = async () => {
     if (marking) return;
@@ -268,9 +304,12 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
         ) : (
           <>
             <button
+              ref={bubbleRef}
               type="button"
               onClick={isPendingSend ? undefined : openMenu}
               disabled={isPendingSend}
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
               className={`max-w-full overflow-hidden text-left transition active:scale-[0.99] ${
                 mine
                   ? 'rounded-2xl rounded-br-md bg-[#D6EBFF] text-zinc-900 shadow-sm dark:bg-[#0A84FF] dark:text-white'
@@ -404,181 +443,183 @@ export const OsCommentBubble: React.FC<OsCommentBubbleProps> = ({
       </div>
 
       {menuOpen ? (
-        <ModalPortal onRequestClose={closeMenu}>
+        <ModalPortal forceBody onRequestClose={closeMenu}>
           <div
-            className={patioOsSecModalPcClass(
-              patioOsPcLayout,
-              'fixed inset-0 z-[240] flex items-end justify-center bg-black/45 p-3 sm:items-center patio-os-sec-overlay'
-            )}
-            data-patio-os-sec-role={patioOsPcLayout ? 'overlay' : undefined}
+            className="fixed inset-0 z-[240]"
             onClick={closeMenu}
             role="presentation"
+            aria-hidden
+          />
+          <div
+            ref={menuPanelRef}
+            className={patioOsSecModalPcClass(
+              patioOsPcLayout,
+              'fixed z-[241] max-h-[min(70vh,28rem)] overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-[0_16px_40px_-12px_rgba(0,0,0,0.35)] dark:border-white/12 dark:bg-zinc-900 patio-os-sec-popover'
+            )}
+            data-patio-os-sec-role={patioOsPcLayout ? 'popover' : undefined}
+            style={
+              menuPos
+                ? { top: menuPos.top, left: menuPos.left, width: menuPos.width }
+                : { top: -9999, left: -9999, width: COMMENT_MENU_WIDTH, visibility: 'hidden' }
+            }
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Opções da mensagem"
           >
-            <div
-              className={patioOsSecModalPcClass(
-                patioOsPcLayout,
-                'w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-900 patio-os-sec-shell'
-              )}
-              data-patio-os-sec-role={patioOsPcLayout ? 'shell' : undefined}
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Opções da mensagem"
-            >
-              <div className="patio-os-sec-header flex items-center justify-between border-b border-zinc-100 px-4 py-3 dark:border-white/[0.08]">
-                <p className="patio-os-sec-title text-[14px] font-semibold text-zinc-900 dark:text-white">
-                  {sheet === 'views'
-                    ? 'Visualizações'
-                    : sheet === 'react'
-                      ? 'Reagir'
-                      : 'Mensagem'}
-                </p>
+            <div className="patio-os-sec-header flex items-center justify-between border-b border-zinc-100 px-3 py-2.5 dark:border-white/[0.08]">
+              <p className="patio-os-sec-title text-[13px] font-semibold text-zinc-900 dark:text-white">
+                {sheet === 'views'
+                  ? 'Visualizações'
+                  : sheet === 'react'
+                    ? 'Reagir'
+                    : 'Mensagem'}
+              </p>
+              <button
+                type="button"
+                onClick={closeMenu}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/10"
+                aria-label="Fechar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {sheet === 'menu' ? (
+              <div className="flex flex-col p-1.5">
+                {mine ? (
+                  <button
+                    type="button"
+                    onClick={() => setSheet('views')}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-zinc-800 hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-white/[0.06]"
+                  >
+                    <Eye className="h-4 w-4 text-[#007AFF]" />
+                    Ver quem visualizou
+                    {readByOthers.length > 0 ? (
+                      <span className="ml-auto text-[12px] tabular-nums text-zinc-500">
+                        {readByOthers.length}
+                      </span>
+                    ) : null}
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  onClick={closeMenu}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/10"
-                  aria-label="Fechar"
+                  onClick={() => setSheet('react')}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-zinc-800 hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-white/[0.06]"
                 >
-                  <X className="h-4 w-4" />
+                  <SmilePlus className="h-4 w-4 text-[#007AFF]" />
+                  Reagir
+                </button>
+                {mine ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      onEdit();
+                    }}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-zinc-800 hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-white/[0.06]"
+                  >
+                    <Pencil className="h-4 w-4 text-[#007AFF]" />
+                    Editar mensagem
+                  </button>
+                ) : null}
+                {!mine && requiresExplicitRead && !viewedByMe ? (
+                  <button
+                    type="button"
+                    disabled={marking}
+                    onClick={() => void handleMarkRead()}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 dark:text-zinc-100 dark:hover:bg-white/[0.06]"
+                  >
+                    {marking ? (
+                      <DynamicPill size="compact" />
+                    ) : (
+                      <CheckCheck className="h-4 w-4 text-[#007AFF]" />
+                    )}
+                    Marcar como lida
+                  </button>
+                ) : null}
+                {mine ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      closeMenu();
+                      onDelete();
+                    }}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                  >
+                    Excluir
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {sheet === 'views' ? (
+              <div className="max-h-[min(50vh,18rem)] overflow-y-auto p-1.5">
+                {readByOthers.length === 0 ? (
+                  <p className="px-3 py-5 text-center text-[13px] text-zinc-500">
+                    Ninguém visualizou ainda.
+                  </p>
+                ) : (
+                  readByOthers.map((v) => (
+                    <div
+                      key={`${v.reader_key}-${v.viewed_at}`}
+                      className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[14px] font-semibold text-zinc-900 dark:text-white">
+                          {v.reader_display_name || 'Usuário'}
+                        </p>
+                        <p className="text-[11px] text-zinc-500">{formatViewTime(v.viewed_at)}</p>
+                      </div>
+                      <CheckCheck className="h-4 w-4 shrink-0 text-[#53BDEB]" strokeWidth={2.4} />
+                    </div>
+                  ))
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSheet('menu')}
+                  className="mt-1 w-full rounded-xl px-3 py-2 text-[13px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/10"
+                >
+                  Voltar
                 </button>
               </div>
+            ) : null}
 
-              {sheet === 'menu' ? (
-                <div className="flex flex-col p-2">
-                  {mine ? (
-                    <button
-                      type="button"
-                      onClick={() => setSheet('views')}
-                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-[14px] font-medium text-zinc-800 hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-white/[0.06]"
-                    >
-                      <Eye className="h-4 w-4 text-[#007AFF]" />
-                      Ver quem visualizou
-                      {readByOthers.length > 0 ? (
-                        <span className="ml-auto text-[12px] tabular-nums text-zinc-500">
-                          {readByOthers.length}
-                        </span>
-                      ) : null}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => setSheet('react')}
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-[14px] font-medium text-zinc-800 hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-white/[0.06]"
-                  >
-                    <SmilePlus className="h-4 w-4 text-[#007AFF]" />
-                    Reagir
-                  </button>
-                  {mine ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeMenu();
-                        onEdit();
-                      }}
-                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-[14px] font-medium text-zinc-800 hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-white/[0.06]"
-                    >
-                      <Pencil className="h-4 w-4 text-[#007AFF]" />
-                      Editar mensagem
-                    </button>
-                  ) : null}
-                  {!mine && requiresExplicitRead && !viewedByMe ? (
-                    <button
-                      type="button"
-                      disabled={marking}
-                      onClick={() => void handleMarkRead()}
-                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-[14px] font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 dark:text-zinc-100 dark:hover:bg-white/[0.06]"
-                    >
-                      {marking ? (
-                        <DynamicPill size="compact" />
-                      ) : (
-                        <CheckCheck className="h-4 w-4 text-[#007AFF]" />
-                      )}
-                      Marcar como lida
-                    </button>
-                  ) : null}
-                  {mine ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        closeMenu();
-                        onDelete();
-                      }}
-                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-[14px] font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
-                    >
-                      Excluir
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {sheet === 'views' ? (
-                <div className="max-h-[50vh] overflow-y-auto p-2">
-                  {readByOthers.length === 0 ? (
-                    <p className="px-3 py-6 text-center text-[13px] text-zinc-500">
-                      Ninguém visualizou ainda.
-                    </p>
-                  ) : (
-                    readByOthers.map((v) => (
-                      <div
-                        key={`${v.reader_key}-${v.viewed_at}`}
-                        className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5"
+            {sheet === 'react' ? (
+              <div className="p-3">
+                <div className="grid grid-cols-4 gap-2">
+                  {COMMENT_REACTION_EMOJIS.map((emoji) => {
+                    const active = reactions.some(
+                      (r) => r.emoji === emoji && r.reactor_key === currentReaderKey
+                    );
+                    return (
+                      <button
+                        key={emoji}
+                        type="button"
+                        disabled={reacting}
+                        onClick={() => void handleToggleReaction(emoji)}
+                        className={`flex h-11 items-center justify-center rounded-2xl text-[22px] transition active:scale-95 disabled:opacity-50 ${
+                          active
+                            ? 'bg-[#007AFF]/15 ring-2 ring-[#007AFF]/35'
+                            : 'bg-zinc-50 hover:bg-zinc-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.1]'
+                        }`}
+                        aria-label={`Reagir ${emoji}`}
                       >
-                        <div className="min-w-0">
-                          <p className="truncate text-[14px] font-semibold text-zinc-900 dark:text-white">
-                            {v.reader_display_name || 'Usuário'}
-                          </p>
-                          <p className="text-[11px] text-zinc-500">{formatViewTime(v.viewed_at)}</p>
-                        </div>
-                        <CheckCheck className="h-4 w-4 shrink-0 text-[#53BDEB]" strokeWidth={2.4} />
-                      </div>
-                    ))
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setSheet('menu')}
-                    className="mt-1 w-full rounded-xl px-3 py-2.5 text-[13px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/10"
-                  >
-                    Voltar
-                  </button>
+                        {emoji}
+                      </button>
+                    );
+                  })}
                 </div>
-              ) : null}
-
-              {sheet === 'react' ? (
-                <div className="p-4">
-                  <div className="grid grid-cols-4 gap-2">
-                    {COMMENT_REACTION_EMOJIS.map((emoji) => {
-                      const active = reactions.some(
-                        (r) => r.emoji === emoji && r.reactor_key === currentReaderKey
-                      );
-                      return (
-                        <button
-                          key={emoji}
-                          type="button"
-                          disabled={reacting}
-                          onClick={() => void handleToggleReaction(emoji)}
-                          className={`flex h-12 items-center justify-center rounded-2xl text-[22px] transition active:scale-95 disabled:opacity-50 ${
-                            active
-                              ? 'bg-[#007AFF]/15 ring-2 ring-[#007AFF]/35'
-                              : 'bg-zinc-50 hover:bg-zinc-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.1]'
-                          }`}
-                          aria-label={`Reagir ${emoji}`}
-                        >
-                          {emoji}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSheet('menu')}
-                    className="mt-3 w-full rounded-xl px-3 py-2.5 text-[13px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/10"
-                  >
-                    Voltar
-                  </button>
-                </div>
-              ) : null}
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setSheet('menu')}
+                  className="mt-2 w-full rounded-xl px-3 py-2 text-[13px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/10"
+                >
+                  Voltar
+                </button>
+              </div>
+            ) : null}
           </div>
         </ModalPortal>
       ) : null}
