@@ -2878,11 +2878,19 @@ export const PatioView: React.FC<PatioViewProps> = ({
     const durationMs = getTurnstileDurationMs();
     setTurnstilePhase('exiting-os');
     void (async () => {
-      await animateServiceOrderOut({ shell, backdrop, durationMs });
+      const outOk = await animateServiceOrderOut({ shell, backdrop, durationMs });
       if (gen !== metroGenRef.current) return;
+      if (!outOk) {
+        clearAllTurnstileCardClasses();
+        metroOriginCardIdRef.current = null;
+        setTurnstilePhase('idle');
+        closePatioPrimaryOverlaysImmediate();
+        return;
+      }
       setTurnstilePhase('entering-board');
-      await animateBoardIn({ originCardId, durationMs });
+      const inOk = await animateBoardIn({ originCardId, durationMs });
       if (gen !== metroGenRef.current) return;
+      if (!inOk) clearAllTurnstileCardClasses();
       metroOriginCardIdRef.current = null;
       setTurnstilePhase('idle');
       closePatioPrimaryOverlaysImmediate();
@@ -4483,6 +4491,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   const openVehicleCard = useCallback(
     (card: TrelloCard) => {
+      // Dados leves em paralelo; árvore pesada da OS só após a fase 1.
       prefetchVehicleComments(card.id);
       setViewingArchivedOs(false);
       viewingArchivedOsRef.current = false;
@@ -4499,24 +4508,27 @@ export const PatioView: React.FC<PatioViewProps> = ({
         return;
       }
 
-      // Orquestração: fase 1 no clique; OS monta invisível; dados em paralelo.
       const gen = ++metroGenRef.current;
       const durationMs = getTurnstileDurationMs();
       metroOriginCardIdRef.current = card.id;
       metroPhaseRef.current = 'exiting-board';
       setMetroPhase('exiting-board');
 
-      // Fase 1 começa imediatamente (não espera montagem do modal).
-      const boardOutPromise = animateBoardOut({ originCardId: card.id, durationMs });
-
-      // Monta OS oculta + inicia carga (skeletons se ainda sem dados).
-      setSelectedCard(card);
-
       void (async () => {
-        await boardOutPromise;
+        // Fase 1: camada independente — OS ainda NÃO monta.
+        const ok = await animateBoardOut({ originCardId: card.id, durationMs });
         if (gen !== metroGenRef.current) return;
+        if (!ok) {
+          clearAllTurnstileCardClasses();
+          metroPhaseRef.current = 'idle';
+          setMetroPhase('idle');
+          return;
+        }
+
+        // Barreira concluída: agora monta a OS e entra (fase 2).
         metroPhaseRef.current = 'entering-os';
         setMetroPhase('entering-os');
+        setSelectedCard(card);
 
         const shell = await waitForElement(() => metroShellRef.current);
         if (gen !== metroGenRef.current) return;
@@ -4525,12 +4537,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
           setMetroPhase('os-open');
           return;
         }
-        await animateServiceOrderIn({
+        const entered = await animateServiceOrderIn({
           shell,
           backdrop: metroBackdropRef.current,
           durationMs,
         });
         if (gen !== metroGenRef.current) return;
+        if (!entered) return;
         metroPhaseRef.current = 'os-open';
         setMetroPhase('os-open');
       })();
@@ -9368,9 +9381,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
               <span className="mr-1 text-zinc-500 dark:text-zinc-400">Turnstile</span>
               {(
                 [
-                  ['normal', '420'],
-                  ['smooth', '750'],
-                  ['slow', '1600'],
+                  ['normal', '560'],
+                  ['smooth', '1000'],
+                  ['slow', '2000'],
                 ] as const
               ).map(([speed, label]) => (
                 <button
@@ -10682,7 +10695,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
         );
         // Turnstile: movimento só via WAAPI — sem wp-app concorrente.
         const vehicleShellMotionClass = useTurnstileChrome
-          ? metroPhase === 'exiting-board'
+          ? metroPhase === 'entering-os'
             ? 'metro-turnstile-shell metro-turnstile-shell-hidden'
             : 'metro-turnstile-shell'
           : modalWpAppAnimClass(primaryModalExiting);
