@@ -5069,6 +5069,16 @@ export const PatioView: React.FC<PatioViewProps> = ({
         if (!absentBoardOpen) {
           closePatioPrimaryOverlays();
         }
+      } else {
+        // Retorno: volta ao Pátio e dispara cascata nos cards.
+        setAbsentBoardOpen(false);
+        closePatioPrimaryOverlays();
+        boardCascadePlayedRef.current = true;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            setBoardCascadeGen((g) => g + 1);
+          });
+        });
       }
     } catch (err: any) {
       alert(err?.message ?? (absent ? 'Erro ao registrar saída temporária.' : 'Erro ao registrar retorno.'));
@@ -9435,21 +9445,19 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
       {boardCards.length === 0 && !isBudgetOpen && (
           <div className={`${iosPageGlass} !border-0 !shadow-none ring-0 flex flex-col items-center justify-center py-16 text-center sm:py-20`}>
-            <div className="mb-5">
-              {isModuleMode ? (
-                <IosAccentIconSquircle variant="tile" strokeWidth={2.2}>
-                  <img src="/icons/laboratorio-ios.png" alt="" className="h-full w-full object-cover" />
-                </IosAccentIconSquircle>
-              ) : absentBoardOpen ? (
-                <IosAccentIconSquircle variant="tile" strokeWidth={2.2}>
-                  <CarFront className="h-8 w-8 text-[#FF3B30]" strokeWidth={2.2} aria-hidden />
-                </IosAccentIconSquircle>
-              ) : (
-                <IosAccentIconSquircle variant="tile" strokeWidth={2.2}>
-                  <img src="/icons/patio-ios.png" alt="" className="h-full w-full object-cover" />
-                </IosAccentIconSquircle>
-              )}
-            </div>
+            {!(absentBoardOpen && !isModuleMode) ? (
+              <div className="mb-5">
+                {isModuleMode ? (
+                  <IosAccentIconSquircle variant="tile" strokeWidth={2.2}>
+                    <img src="/icons/laboratorio-ios.png" alt="" className="h-full w-full object-cover" />
+                  </IosAccentIconSquircle>
+                ) : (
+                  <IosAccentIconSquircle variant="tile" strokeWidth={2.2}>
+                    <img src="/icons/patio-ios.png" alt="" className="h-full w-full object-cover" />
+                  </IosAccentIconSquircle>
+                )}
+              </div>
+            ) : null}
             <p className="text-[17px] font-semibold tracking-tight text-zinc-900 dark:text-white">
               {isModuleMode
                 ? 'Nenhum módulo no laboratório'
