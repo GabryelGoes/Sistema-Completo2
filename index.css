@@ -651,31 +651,32 @@ tr.animate-patio-board-card-in {
   transform-origin: center;
 }
 
-/* Metro Turnstile — fases sequenciais; perspectiva no transform (WAAPI). */
-.metro-turnstile-column {
-  /* reforço Safari; a profundidade principal vem de perspective() no transform */
-  perspective: 700px;
-  perspective-origin: center center;
-  -webkit-perspective: 700px;
+/* Metro Turnstile — TurnstileTransitionLayer (clones fixos, fases rígidas). */
+.turnstile-transition-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 245;
+  pointer-events: none;
+  overflow: visible;
 }
 
-.metro-turnstile-card {
+.turnstile-transition-clone,
+.turnstile-transition-header-clone {
+  pointer-events: none;
   transform-origin: left center;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+}
+
+.turnstile-transition-clone {
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
+}
+
+.turnstile-origin-hidden {
+  visibility: hidden !important;
+  pointer-events: none !important;
   transition: none !important;
-}
-
-.metro-turnstile-card-hidden {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  visibility: hidden;
-}
-
-.metro-turnstile-board-hidden {
-  pointer-events: none !important;
 }
 
 .metro-turnstile-shell-hidden {
@@ -700,7 +701,7 @@ tr.animate-patio-board-card-in {
   animation: none !important;
 }
 
-/* Fase 1 / retorno do quadro: OS montada mas invisível; sem backdrop. */
+/* Antes da fase 2: sem OS / sem backdrop. */
 .metro-turnstile-overlay.metro-turnstile-exiting-board,
 .metro-turnstile-overlay.metro-turnstile-entering-board {
   background-color: transparent !important;
@@ -743,12 +744,11 @@ html[data-device='desktop'] .patio-vm-motion-pilot.metro-turnstile-overlay > .me
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .metro-turnstile-card-hidden,
+  .turnstile-origin-hidden,
   .metro-turnstile-shell-hidden {
-    opacity: 1 !important;
     visibility: visible !important;
+    opacity: 1 !important;
     pointer-events: auto !important;
-    transform: none !important;
   }
 }
 
