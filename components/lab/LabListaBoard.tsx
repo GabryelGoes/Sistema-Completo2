@@ -735,6 +735,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                   <div
                     role="link"
                     tabIndex={0}
+                    data-apple-board-card={card.id}
                     onClick={(e) => openCardUnlessControl(e, card)}
                     onKeyDown={(e) => {
                       if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -919,6 +920,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                 <div
                   role="link"
                   tabIndex={0}
+                  data-apple-board-card={card.id}
                   onClick={(e) => openCardUnlessControl(e, card)}
                   onKeyDown={(e) => {
                     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -1108,6 +1110,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                 key={`${card.id}-g${cascadeGen}`}
                 role="link"
                 tabIndex={0}
+                data-apple-board-card={card.id}
                 style={cascadeStyleForIndex(rowIndex)}
                 onClick={(e) => openCardUnlessControl(e, card)}
                 onKeyDown={(e) => {
