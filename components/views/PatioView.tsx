@@ -9221,8 +9221,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     onPointerDown={(e) => e.stopPropagation()}
                     className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 ${
                       boardPanoramic
-                        ? 'min-h-[calc(50px*1.6146)] px-3 text-[11px]'
-                        : 'min-h-[57px] px-3.5 text-[12px]'
+                        ? 'min-h-[calc(50px*1.6146)] min-w-[6.75rem] px-4 text-[11px]'
+                        : 'min-h-[57px] min-w-[7.25rem] px-5 text-[12px]'
                     }`}
                     title="Entregar"
                     aria-label="Entregar"
