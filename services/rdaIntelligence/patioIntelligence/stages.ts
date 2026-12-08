@@ -30,7 +30,7 @@ export const PATIO_STAGE_LABELS: Record<PatioStageId, string> = {
   EM_SERVICO: "Em serviço",
   FASE_DE_TESTE: "Fase de teste",
   FINALIZADO: "Finalizado",
-  ORCAMENTO_NAO_APROVADO: "Orçamento não aprovado",
+  ORCAMENTO_NAO_APROVADO: "Não Aprovado",
 };
 
 /** Etapas ativas no fluxo (exclui terminal/arquivado). */

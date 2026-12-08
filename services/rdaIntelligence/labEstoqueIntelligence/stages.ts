@@ -31,7 +31,7 @@ export const LAB_STAGE_LABELS: Record<LabStageId, string> = {
   FINALIZADO: "Finalizado",
   SEM_CONSERTO: "Sem conserto",
   PRONTO_PRA_RETIRADA: "Pronto pra entrega",
-  ORCAMENTO_NAO_APROVADO: "Orçamento não aprovado",
+  ORCAMENTO_NAO_APROVADO: "Não Aprovado",
   EM_CONSERTO_EXTERNO: "Em conserto externo",
 };
 

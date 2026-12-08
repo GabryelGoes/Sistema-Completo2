@@ -51,13 +51,13 @@ export function buildTvPatioDisplayHtml(): string {
       FASE_DE_TESTE: 'Fase de Teste',
       FINALIZADO: 'Finalizado',
       GARANTIA: 'Garantia',
-      ORCAMENTO_NAO_APROVADO: 'Orçamento Não Aprovado',
+      ORCAMENTO_NAO_APROVADO: 'Não Aprovado',
     };
     const PRIORITY = {
       'Garantia': 1, 'Aguardando Avaliação': 2, 'Avaliação Técnica': 4,
       'Aguardando Aprovação': 5, 'Orçamento Aprovado': 7, 'Aguardando Peças': 8,
       'Peças Disponíveis': 9, 'Em Serviço': 10, 'Fase de Teste': 11,
-      'Finalizado': 12, 'Orçamento Não Aprovado': 13,
+      'Finalizado': 12, 'Não Aprovado': 13,
     };
     function stageClass(stage) {
       const s = stage.toLowerCase();
