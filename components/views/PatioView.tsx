@@ -3068,11 +3068,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
   ]);
 
   /**
-   * PC: ao rolar os cards da coluna esquerda (queixa, mídia…), o chrome encolhe
+   * PC: ao rolar a coluna esquerda (queixa, mídia…), o chrome encolhe
    * (esconde Cliente/Km/Entrada/Técnico; mantém nome + placa; abas sobem junto).
    *
-   * IntersectionObserver na sentinela do miolo — não depende de scrollTop, que
-   * oscila quando o collapse muda a altura do sticky. Trava curta evita tremer.
+   * Root = .patio-vm-desktop-left (scroll próprio). IntersectionObserver na
+   * sentinela do miolo — não depende de scrollTop, que oscila quando o collapse
+   * muda a altura do sticky. Trava curta evita tremer.
    */
   useEffect(() => {
     if (!isPatioPcModal || !selectedCard || patioPcFichaOpen) {
@@ -11129,9 +11130,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 ref={
                   isPatioTabletLikeModal && !isModuleMode
                     ? patioOsTouchScrollRef
-                    : isPatioPcModal
-                      ? patioVmDesktopScrollRef
-                      : undefined
+                    : undefined
                 }
                 className={patioVehicleVm.scroll}
               >
@@ -11281,10 +11280,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   ) : null}
                   {/*
                     PC: coluna esquerda (chrome + miolo) isolada do aside.
-                    Sem isso o aside em grid-row 1/-1 infla a row do chrome e abre
-                    vão (~100px) entre as abas e Orçamentos/Arquivos/Manutenções.
+                    Ref de scroll no left: cada coluna rola sozinha (grid externo
+                    overflow:hidden). Aside não compartilha rows com o chrome.
                   */}
-                  <div className={isPatioPcModal ? 'patio-vm-desktop-left' : 'contents'}>
+                  <div
+                    ref={isPatioPcModal ? patioVmDesktopScrollRef : undefined}
+                    className={isPatioPcModal ? 'patio-vm-desktop-left' : 'contents'}
+                  >
                   <div
                     ref={isPatioPcModal ? patioVmDesktopChromeRef : undefined}
                     className={
