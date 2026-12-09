@@ -358,20 +358,15 @@ export const VehicleOsStockCheckoutSection: React.FC<VehicleOsStockCheckoutSecti
   return (
     <div
       ref={sectionRef}
-      className={`${insetCardClass} min-w-0 overflow-visible shadow-none`}
+      className={`${insetCardClass} min-w-0 overflow-hidden shadow-none`}
     >
-      <div className="relative z-20 flex items-center justify-between gap-2 overflow-visible border-b border-black/[0.06] bg-white/85 px-2.5 py-2 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4">
+      <div className="relative z-20 flex items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 py-2 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
           <div className={uiOsModalSectionAppIcon}>
             <img src="/icons/estoque-ios.png" alt="" className="h-full w-full object-cover" />
           </div>
           <div className="min-w-0">
             <p className={uiOsModalCardSectionTitle}>Peças do estoque</p>
-            {claimUsbScanner ? (
-              <p className="mt-0.5 truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                leitor USB ativo
-              </p>
-            ) : null}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">

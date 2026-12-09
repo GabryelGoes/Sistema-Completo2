@@ -311,12 +311,12 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   flex-direction: column;
   min-width: 0;
   /* Opaco: cards não aparecem atrás do cabeçalho/abas. */
-  background-color: #ffffff;
+  background-color: var(--rda-surface, #ffffff);
   isolation: isolate;
 }
 
 html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-chrome {
-  background-color: #18181b;
+  background-color: var(--rda-surface, #242426);
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-header,
@@ -401,14 +401,14 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   position: sticky;
   top: 0;
   z-index: 12;
-  /* Mesmo paper do aside — não introduz cor nova. */
-  background-color: #f2f2f7;
+  /* Mesmo canvas do aside — evita retângulo preto atrás da etapa no dark. */
+  background-color: var(--rda-canvas, #e8e8ed);
   padding-bottom: 0.35rem;
   margin-bottom: 0.1rem;
 }
 
 html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-ops {
-  background-color: #0a0a0a;
+  background-color: var(--rda-canvas, #151517);
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-section-head {
@@ -504,20 +504,29 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   z-index: 2;
   flex-shrink: 0;
   margin: 0;
-  background-color: #ffffff;
-  border-top: 1px solid rgba(24, 24, 27, 0.12);
-  border-radius: 0 0 9px 9px;
+  background-color: var(--rda-surface, #ffffff);
+  border-top: 1px solid var(--rda-separator, rgba(0, 0, 0, 0.06));
+  border-radius: 0 0 var(--rda-radius-card, 12px) var(--rda-radius-card, 12px);
   overflow: hidden;
 }
 
 html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-composer {
-  background-color: #1a1d21;
-  border-top-color: rgba(255, 255, 255, 0.12);
+  background-color: var(--rda-surface, #242426);
+  border-top-color: var(--rda-separator, rgba(255, 255, 255, 0.06));
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-composer > div {
   border-top: 0;
   background-color: transparent;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-composer textarea.patio-os-comment-input {
+  height: auto;
+  min-height: 44px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  line-height: 1.35;
+  vertical-align: middle;
 }
 
 /* Meta KM/Entrada empilhados: input sem largura fixa do modo split */

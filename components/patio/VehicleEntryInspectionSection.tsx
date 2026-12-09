@@ -79,7 +79,7 @@ export const VehicleEntryInspectionSection: React.FC<VehicleEntryInspectionSecti
         </div>
       </div>
 
-      <div className="space-y-3 px-3 py-3 sm:px-4">
+      <div className="space-y-3 border-t border-zinc-200/60 bg-zinc-50/90 px-3 py-3 dark:border-white/[0.06] dark:bg-white/[0.02] sm:px-4 sm:py-3.5">
         {loading ? (
           <div className="flex items-center gap-2 text-[12px] text-zinc-500">
             <DynamicPill size="compact" /> Carregando…
