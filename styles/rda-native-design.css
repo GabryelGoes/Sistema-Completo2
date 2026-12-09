@@ -1,0 +1,523 @@
+/**
+ * RDA Native Design — tokens e utilitários desktop (PC).
+ * Skill: .cursor/skills/rda-native-design/SKILL.md
+ * Escopo: html[data-device='desktop'] (e classes .rda-native-*).
+ */
+
+:root {
+  --rda-canvas: #e8e8ed;
+  --rda-surface: #ffffff;
+  --rda-group: #f5f5f7;
+  --rda-input: #eaeaf0;
+  --rda-text: #1c1c1e;
+  --rda-text-secondary: #777780;
+  --rda-action: #007aff;
+  --rda-action-hover: #0066d6;
+  --rda-separator: rgba(0, 0, 0, 0.06);
+  --rda-danger: #ff3b30;
+  --rda-danger-soft: rgba(255, 59, 48, 0.12);
+  --rda-focus-ring: rgba(0, 122, 255, 0.28);
+
+  --rda-radius-modal: 17px;
+  --rda-radius-card: 12px;
+  --rda-radius-group: 11px;
+  --rda-radius-field: 7px;
+  --rda-radius-button: 8px;
+
+  --rda-field-height: 34px;
+  --rda-button-width: 108px;
+  --rda-button-height: 34px;
+  --rda-modal-header-height: 46px;
+  --rda-modal-pad: 16px;
+  --rda-gap-group: 12px;
+  --rda-gap-field: 10px;
+  --rda-gap-actions: 8px;
+
+  --rda-modal-open-ms: 200ms;
+  --rda-modal-close-ms: 160ms;
+  --rda-modal-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --rda-modal-shift: 6px;
+}
+
+html.dark {
+  --rda-canvas: #151517;
+  --rda-surface: #242426;
+  --rda-group: #2c2c2f;
+  --rda-input: #363639;
+  --rda-text: #f5f5f7;
+  --rda-text-secondary: #a1a1aa;
+  --rda-separator: rgba(255, 255, 255, 0.06);
+  --rda-danger-soft: rgba(255, 59, 48, 0.18);
+  --rda-focus-ring: rgba(0, 122, 255, 0.4);
+}
+
+/* ——— Overlay + modal shell ——— */
+.rda-native-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.4);
+  animation: rda-native-overlay-in var(--rda-modal-open-ms) var(--rda-modal-ease) both;
+}
+
+.rda-native-overlay[data-exiting='true'] {
+  animation: rda-native-overlay-out var(--rda-modal-close-ms) var(--rda-modal-ease) both;
+}
+
+.rda-native-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, var(--rda-modal-width, 780px));
+  max-height: min(88dvh, calc(100dvh - 24px));
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--rda-radius-modal);
+  background: var(--rda-surface);
+  color: var(--rda-text);
+  box-shadow: 0 18px 48px -20px rgba(0, 0, 0, 0.35);
+  animation: rda-native-modal-in var(--rda-modal-open-ms) var(--rda-modal-ease) both;
+}
+
+.rda-native-overlay[data-exiting='true'] .rda-native-modal {
+  animation: rda-native-modal-out var(--rda-modal-close-ms) var(--rda-modal-ease) both;
+}
+
+.rda-native-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  height: var(--rda-modal-header-height);
+  padding: 0 var(--rda-modal-pad) 0 var(--rda-modal-pad);
+  border-bottom: 1px solid var(--rda-separator);
+}
+
+.rda-native-modal__title {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--app-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--rda-text);
+}
+
+.rda-native-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rda-input);
+  color: var(--rda-text-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.rda-native-modal__close:hover {
+  background: color-mix(in srgb, var(--rda-input) 80%, var(--rda-text) 20%);
+}
+
+.rda-native-modal__close:active {
+  transform: scale(0.94);
+}
+
+.rda-native-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--rda-modal-pad);
+  background: var(--rda-canvas);
+}
+
+.rda-native-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--rda-gap-actions);
+  flex-shrink: 0;
+  padding: 12px var(--rda-modal-pad);
+  border-top: 1px solid var(--rda-separator);
+  background: var(--rda-surface);
+}
+
+/* ——— Sections / groups ——— */
+.rda-native-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rda-gap-field);
+  padding: 12px;
+  border-radius: var(--rda-radius-group);
+  background: var(--rda-group);
+}
+
+.rda-native-section__title {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rda-text);
+}
+
+.rda-native-section__subtitle {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rda-text-secondary);
+}
+
+.rda-native-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rda-gap-field);
+}
+
+.rda-native-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rda-native-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--rda-text-secondary);
+}
+
+.rda-native-input,
+.rda-native-textarea,
+.rda-native-select {
+  width: 100%;
+  height: var(--rda-field-height);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  outline: none;
+  transition: box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.rda-native-textarea {
+  height: auto;
+  min-height: 88px;
+  padding: 8px 12px;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.rda-native-input::placeholder,
+.rda-native-textarea::placeholder {
+  color: var(--rda-text-secondary);
+  opacity: 0.75;
+}
+
+.rda-native-input:focus,
+.rda-native-textarea:focus,
+.rda-native-select:focus {
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
+}
+
+.rda-native-input:disabled,
+.rda-native-textarea:disabled,
+.rda-native-select:disabled,
+.rda-native-input[readonly],
+.rda-native-textarea[readonly] {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.rda-native-input[aria-invalid='true'],
+.rda-native-textarea[aria-invalid='true'] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rda-danger) 45%, transparent);
+}
+
+.rda-native-readonly-value {
+  min-height: var(--rda-field-height);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ——— Buttons ——— */
+.rda-native-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--rda-button-height);
+  min-width: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--rda-radius-button);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, opacity 120ms ease, transform 100ms ease;
+}
+
+.rda-native-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.rda-native-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rda-native-btn--primary {
+  background: var(--rda-action);
+  color: #ffffff;
+}
+
+.rda-native-btn--primary:hover:not(:disabled) {
+  background: var(--rda-action-hover);
+}
+
+.rda-native-btn--secondary {
+  background: var(--rda-input);
+  color: var(--rda-text);
+}
+
+.rda-native-btn--secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--rda-input) 78%, var(--rda-text) 22%);
+}
+
+.rda-native-btn--danger {
+  background: var(--rda-danger-soft);
+  color: var(--rda-danger);
+}
+
+.rda-native-btn--form {
+  width: var(--rda-button-width);
+  min-width: var(--rda-button-width);
+  max-width: var(--rda-button-width);
+  flex: 0 0 var(--rda-button-width);
+  padding: 0;
+}
+
+.rda-native-form-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--rda-gap-actions);
+}
+
+/* ——— Dados da ficha (PC) ——— */
+.rda-native-ficha-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--rda-gap-group);
+}
+
+@media (min-width: 720px) {
+  .rda-native-ficha-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.rda-native-ficha-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rda-gap-group);
+  min-width: 0;
+}
+
+/* Escopo do formulário legado dentro do modal RDA (PC). */
+.rda-ficha-scope .rda-native-ficha-grid > .order-1,
+.rda-ficha-scope .rda-native-ficha-grid > .order-2 {
+  min-width: 0;
+}
+
+.rda-ficha-scope .rda-native-label-ios,
+.rda-ficha-scope label.rda-native-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rda-text-secondary);
+}
+
+.rda-ficha-scope input:not([type='checkbox']):not([type='radio']),
+.rda-ficha-scope select,
+.rda-ficha-scope textarea {
+  width: 100%;
+  min-height: var(--rda-field-height);
+  border: 0 !important;
+  border-radius: var(--rda-radius-field) !important;
+  background: var(--rda-input) !important;
+  color: var(--rda-text) !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.rda-ficha-scope textarea {
+  min-height: 88px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.rda-ficha-scope input:focus,
+.rda-ficha-scope select:focus,
+.rda-ficha-scope textarea:focus {
+  box-shadow: 0 0 0 2px var(--rda-focus-ring) !important;
+  outline: none;
+}
+
+.rda-ficha-scope .rda-native-section,
+.rda-ficha-scope .rda-ficha-group {
+  background: var(--rda-group);
+  border: 0 !important;
+  border-radius: var(--rda-radius-group) !important;
+  box-shadow: none !important;
+}
+
+.rda-native-ficha-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--rda-gap-field);
+}
+
+@media (min-width: 520px) {
+  .rda-native-ficha-row--2 {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rda-native-ficha-row--3 {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+/* ——— Página OS desktop: superfícies alinhadas aos tokens ——— */
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface {
+  background: var(--rda-canvas);
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vehicle-modal__shell {
+  background: var(--rda-canvas);
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-desktop-header {
+  background: var(--rda-surface);
+  border-bottom-color: var(--rda-separator);
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-aside-col {
+  background: var(--rda-canvas);
+  border-color: var(--rda-separator);
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-card {
+  border: 0;
+  border-radius: var(--rda-radius-card);
+  background: var(--rda-surface);
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-meta-card {
+  border: 0;
+  border-radius: var(--rda-radius-group);
+  background: var(--rda-group);
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-meta-card:hover {
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-meta-card[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--rda-action) 14%, var(--rda-group));
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-os-surface .rda-native-os-input {
+  height: var(--rda-field-height);
+  border: 0;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 13px;
+  padding: 0 12px;
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-os-surface .rda-native-os-input:focus {
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
+  outline: none;
+}
+
+@keyframes rda-native-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rda-native-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rda-native-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rda-modal-shift));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rda-native-modal-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(var(--rda-modal-shift));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rda-native-overlay,
+  .rda-native-overlay[data-exiting='true'],
+  .rda-native-modal,
+  .rda-native-overlay[data-exiting='true'] .rda-native-modal {
+    animation: none;
+  }
+}
