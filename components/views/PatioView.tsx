@@ -12617,6 +12617,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               ? 'patio-vm-dados-v3 flex min-w-0 flex-col gap-6'
                               : 'contents'
                           }
+                          {...(isPatioPcModal ? { 'data-patio-vm-tab-panel': '' } : {})}
                         >
                         <>
                         {/* Queixa: no tablet veículo fica no cabeçalho rolável; edição só na ficha. */}
@@ -12843,6 +12844,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                          <div
                            ref={budgetsSectionRef}
                            className={isPatioPcModal ? 'patio-vm-orc-v4' : undefined}
+                           {...(isPatioPcModal ? { 'data-patio-vm-tab-panel': '' } : {})}
                          >
                           {(() => {
                             const cardBudgetCount = savedBudgets.filter(
@@ -12901,7 +12903,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   touchEmptyBudgets
                                     ? 'space-y-0 px-2.5 py-1.5 sm:px-3 sm:py-2'
                                     : isPatioPcModal
-                                      ? 'space-y-4 px-3.5 py-3.5 sm:px-4 sm:py-4'
+                                      ? 'space-y-3 px-3 pt-2.5 pb-3 sm:px-3.5 sm:pt-2.5 sm:pb-3.5'
                                       : 'space-y-3 px-3 py-3 sm:px-4 sm:py-4'
                                 }`}
                               >
@@ -12912,7 +12914,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                     touchEmptyBudgets
                                       ? 'max-h-none p-0'
                                       : isPatioPcModal
-                                        ? 'grid max-h-[min(28rem,48vh)] grid-cols-2 gap-3 p-3.5 xl:grid-cols-3'
+                                        ? 'grid max-h-[min(28rem,48vh)] grid-cols-2 gap-3 p-2.5 xl:grid-cols-3'
                                         : isPatioTabletLikeModal
                                           ? 'grid max-h-[380px] grid-cols-2 gap-2.5 p-3'
                                           : 'max-h-[380px] space-y-2.5 p-2.5'
@@ -12988,12 +12990,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   </div>
                                 ) : (
                                 <div
-                                  className={`rounded-xl border border-dashed border-zinc-300/95 bg-zinc-50/90 p-5 text-center dark:border-white/[0.12] dark:bg-white/[0.04]${
+                                  className={`rounded-xl border border-dashed border-zinc-300/95 bg-zinc-50/90 text-center dark:border-white/[0.12] dark:bg-white/[0.04] ${
                                     isPatioPcModal
-                                      ? ' col-span-2 xl:col-span-3'
+                                      ? 'col-span-2 p-3 xl:col-span-3'
                                       : isPatioTabletLikeModal
-                                        ? ' col-span-2'
-                                        : ''
+                                        ? 'col-span-2 p-5'
+                                        : 'p-5'
                                   }`}
                                 >
                                   <img src="/icons/novo-orcamento-ios.png" alt="" className="mx-auto mb-2 h-9 w-9 rounded-[0.65rem] object-cover" />
@@ -13110,6 +13112,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                            className={`${vi} flex flex-col overflow-hidden shadow-none${
                              isPatioPcModal ? ' patio-vm-arq-v5' : ''
                            }`}
+                           {...(isPatioPcModal ? { 'data-patio-vm-tab-panel': '' } : {})}
                          >
                             <div
                               className={`patio-vm-arq-section-head relative border-b border-zinc-200/70 bg-white/85 dark:border-white/[0.08] dark:bg-zinc-950/35 ${
@@ -13283,7 +13286,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             <div
                               className={`patio-vm-arq-body order-2 px-4 sm:px-5 ${
                                 isPatioPcModal
-                                  ? 'space-y-4 pb-8 pt-3 sm:pb-10 sm:pt-3.5'
+                                  ? 'space-y-3 pb-8 pt-2.5 sm:pb-10 sm:pt-2.5'
                                   : 'space-y-3 pb-8 pt-5 sm:pb-10 sm:pt-6'
                               }`}
                             >
@@ -13482,7 +13485,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                    if (loadingDetails && isPatioPcModal) {
                                      return (
                                        <div
-                                         className="flex items-center justify-center gap-2 pt-3 text-[12px] font-medium text-zinc-500 dark:text-zinc-400"
+                                         className="flex items-center justify-center gap-2 py-2 text-[12px] font-medium text-zinc-500 dark:text-zinc-400"
                                          role="status"
                                        >
                                          <DynamicPill size="compact" />
@@ -13707,7 +13710,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
                         {!isPatioPcModal && renderLabServicesSection('mt-3')}
 
-                        {isPatioPcModal && showPcOsTab('laboratorio') && renderLabServicesSection()}
+                        {isPatioPcModal && showPcOsTab('laboratorio') && renderLabServicesSection('')}
 
                         {isPatioPcModal && showPcOsTab('conserto_externo') && renderExternalRepairSection()}
 

@@ -904,8 +904,10 @@ export function PatioPhotoAlbums({
   if (loading && folders.length === 0) {
     return (
       <div
-        className={`flex items-center justify-center gap-2 py-10 ${
-          dense ? 'rounded-xl bg-zinc-50/80 dark:bg-white/[0.03]' : ''
+        className={`flex items-center justify-center gap-2 ${
+          dense
+            ? 'rounded-xl bg-zinc-50/80 py-3 dark:bg-white/[0.03]'
+            : 'py-10'
         }`}
         role="status"
         aria-live="polite"
@@ -1075,7 +1077,10 @@ export function PatioPhotoAlbums({
         </div>
 
         {loadingFolder ? (
-          <div className="flex items-center justify-center gap-2 py-12" role="status">
+          <div
+            className={`flex items-center justify-center gap-2 ${dense ? 'py-3' : 'py-12'}`}
+            role="status"
+          >
             <DynamicPill />
             {dense ? (
               <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400">

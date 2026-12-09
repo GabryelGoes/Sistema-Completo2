@@ -105,12 +105,14 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
   const body = (
     <div
       className={`patio-vm-hist-body relative border-t border-zinc-200/60 bg-zinc-50/90 dark:border-white/[0.06] dark:bg-white/[0.02] ${
-        pcLayout ? 'space-y-4 px-3.5 py-3.5 sm:px-4 sm:py-4' : 'space-y-3 px-3 py-3 sm:px-4 sm:py-4'
+        pcLayout ? 'space-y-3 px-3 pt-2.5 pb-3 sm:px-3.5 sm:pt-2.5 sm:pb-3.5' : 'space-y-3 px-3 py-3 sm:px-4 sm:py-4'
       }`}
     >
       {loading && !history ? (
         <div
-          className="flex items-center justify-center gap-2 py-12 text-[14px] font-medium text-zinc-500 dark:text-zinc-400"
+          className={`flex items-center justify-center gap-2 text-[14px] font-medium text-zinc-500 dark:text-zinc-400 ${
+            pcLayout ? 'py-3' : 'py-12'
+          }`}
           role="status"
           aria-live="polite"
         >
@@ -236,7 +238,7 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
             <div
               className={
                 pcLayout
-                  ? 'rounded-[11px] border-0 bg-[var(--rda-group,#f5f5f7)] px-4 py-10 text-center dark:bg-[var(--rda-group,#2c2c2f)]'
+                  ? 'rounded-[11px] border-0 bg-[var(--rda-group,#f5f5f7)] px-4 py-5 text-center dark:bg-[var(--rda-group,#2c2c2f)]'
                   : 'rounded-2xl border border-dashed border-zinc-300/90 bg-white px-4 py-10 text-center dark:border-white/[0.12] dark:bg-zinc-950/40'
               }
             >
@@ -429,6 +431,7 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
           ? 'shadow-[0_8px_30px_-8px_rgba(0,0,0,0.12),0_2px_12px_-6px_rgba(0,0,0,0.06)] dark:shadow-[0_14px_38px_-12px_rgba(0,0,0,0.5),0_4px_14px_-8px_rgba(0,0,0,0.28)]'
           : 'shadow-none'
       }`}
+      {...(pcLayout ? { 'data-patio-vm-tab-panel': '' } : {})}
     >
       <div className="relative min-w-0">
         {!collapsible ? (
