@@ -199,7 +199,7 @@ html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.pati
   /* Abertura: fade curto sem deslocamento */
   html[data-device='desktop'] .patio-vm-motion-pilot.patio-vehicle-modal--desktop,
   html[data-device='desktop'] .patio-vm-motion-pilot .patio-vehicle-modal__shell,
-  html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-main-col > *,
+  html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-main-col > *:not([data-patio-vm-chrome-sentinel]),
   html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-tabs [role='tab'] .patio-vm-tab-indicator {
     animation: patio-vm-pilot-fade-in 0.18s ease both;
     transform: none !important;
