@@ -456,18 +456,22 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
           >
             {headerInner}
           </button>
-        ) : pcLayout ? null : (
-          <div className="patio-vm-lab-section-head relative flex items-center gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 py-2 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4">
+        ) : (
+          <div
+            className={`patio-vm-lab-section-head relative flex items-center gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:pl-4 ${
+              pcLayout ? 'patio-vm-tab-section-head' : 'py-2 sm:py-2.5'
+            }`}
+          >
             {headerInner}
           </div>
         )}
 
         {isOpen ? (
         <div
-          className={`patio-vm-lab-body dark:border-white/[0.06] dark:bg-white/[0.02] ${
+          className={`patio-vm-lab-body border-t border-zinc-200/60 bg-zinc-50/90 dark:border-white/[0.06] dark:bg-white/[0.02] ${
             pcLayout
-              ? 'patio-vm-tab-flush-body space-y-4 bg-transparent px-3 pb-3 pt-0 sm:px-3.5 sm:pb-3.5'
-              : 'space-y-3 border-t border-zinc-200/60 bg-zinc-50/90 px-3 py-3 sm:px-4 sm:py-4'
+              ? 'patio-vm-tab-section-body space-y-4 px-3 pb-3 sm:px-3.5 sm:pb-3.5'
+              : 'space-y-3 px-3 py-3 sm:px-4 sm:py-4'
           }`}
         >
           {/* 1. Serviços já enviados — logo abaixo do título */}
