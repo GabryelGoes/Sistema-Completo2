@@ -12605,7 +12605,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         {isPatioPcModal ? (
                           <div
                             ref={patioVmChromeSentinelRef}
-                            className="pointer-events-none h-px w-full shrink-0 overflow-hidden"
+                            className="pointer-events-none absolute left-0 right-0 top-0 h-px w-full overflow-hidden"
                             aria-hidden
                             data-patio-vm-chrome-sentinel=""
                           />

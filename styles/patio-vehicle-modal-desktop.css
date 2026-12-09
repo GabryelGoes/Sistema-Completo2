@@ -352,6 +352,28 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   grid-row: 2;
   min-width: 0;
   overflow: visible;
+  /* Distância única abas → primeiro card (Dados, Orçamentos, Arquivos, Manutenções…). */
+  padding-top: 0.75rem;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col > [data-patio-vm-chrome-sentinel] {
+  /* Fora do space-y: não empurra o card para baixo. */
+  margin: 0 !important;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Painéis das abas: sem margem/padding extra no topo além do do mainCol. */
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col > .patio-vm-dados-v3,
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col > .patio-vm-orc-v4,
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col > .patio-vm-arq-v5,
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col > .patio-vm-hist-v6,
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col > .patio-vm-card.patio-vm-arq-v5 {
+  margin-top: 0;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-col {
