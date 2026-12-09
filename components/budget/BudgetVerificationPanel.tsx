@@ -79,19 +79,23 @@ export const BudgetVerificationPanel: React.FC<BudgetVerificationPanelProps> = (
       disabled={verifying}
       className={
         pcLayout
-          ? 'inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-emerald-300/70 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:opacity-60 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-200 dark:hover:bg-emerald-500/20'
+          ? 'inline-flex h-[34px] min-w-[108px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] border-0 bg-emerald-600 px-3 text-[12px] font-semibold text-white transition-[background-color,transform,opacity] hover:bg-emerald-500 active:scale-[0.98] disabled:opacity-45 dark:bg-emerald-500 dark:hover:bg-emerald-400'
           : 'inline-flex items-center gap-1 rounded-md border border-emerald-300/70 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:opacity-60 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-200 dark:hover:bg-emerald-500/20'
       }
     >
-      {verifying ? <DynamicPill size="compact" /> : null}
-      {verifying ? 'Salvando…' : 'Marcar como Verificado'}
+      {verifying ? <DynamicPill size="compact" /> : <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />}
+      {verifying ? 'Salvando…' : pcLayout ? 'Verificar' : 'Marcar como Verificado'}
     </button>
   );
 
   if (isVerified) {
     return (
       <div
-        className="flex items-center gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-2 dark:border-emerald-500/25 dark:bg-emerald-500/10"
+        className={
+          pcLayout
+            ? 'flex items-center gap-2.5 rounded-[11px] border-0 bg-emerald-500/12 px-3 py-2.5 dark:bg-emerald-500/15'
+            : 'flex items-center gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-2 dark:border-emerald-500/25 dark:bg-emerald-500/10'
+        }
         role="status"
         aria-label="Orçamento verificado"
       >
@@ -114,35 +118,35 @@ export const BudgetVerificationPanel: React.FC<BudgetVerificationPanelProps> = (
   if (canVerify) {
     if (pcLayout) {
       return (
-        <div className="overflow-hidden rounded-xl border border-sky-200/80 bg-white/90 shadow-sm dark:border-sky-500/20 dark:bg-zinc-950/40">
-          <div className="flex items-start gap-3 px-2.5 py-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#007AFF] text-white">
-              <ClipboardCheck className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
+        <div className="overflow-hidden rounded-[11px] border-0 bg-[var(--rda-group,#f5f5f7)] shadow-none dark:bg-[var(--rda-group,#2c2c2f)]">
+          <div className="flex items-start gap-3 px-3 py-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[var(--rda-action,#007AFF)] text-white">
+              <ClipboardCheck className="h-4 w-4" strokeWidth={2.25} aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-sky-800/90 dark:text-sky-300/90">
-                Conferência do Orçamento
-                {budgetNum != null ? ` · ${budgetNum}` : ''}
+              <p className="text-[13px] font-semibold tracking-tight text-[color:var(--rda-text,#1c1c1e)] dark:text-[color:var(--rda-text,#f5f5f7)]">
+                Conferência
+                {budgetNum != null ? ` · Orçamento ${budgetNum}` : ''}
               </p>
-              <p className="mt-0.5 text-[11px] leading-tight text-slate-600 dark:text-zinc-400">
-                Revise e libere para o orçamentista
+              <p className="mt-0.5 text-[11px] leading-snug text-[color:var(--rda-text-secondary,#777780)]">
+                Revise o conteúdo e confirme para liberar
               </p>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                 {checklist.items.map((item) => (
                   <span
                     key={item.label}
-                    className={`inline-flex items-center gap-1 text-[10px] font-semibold ${
+                    className={`inline-flex items-center gap-1 text-[11px] font-medium ${
                       item.ok
                         ? 'text-emerald-700 dark:text-emerald-300'
-                        : 'text-amber-800 dark:text-amber-200'
+                        : 'text-amber-700 dark:text-amber-300'
                     }`}
                   >
                     <span aria-hidden>{item.ok ? '✓' : '!'}</span>
                     {item.label}
                   </span>
                 ))}
-                <span className="text-[10px] text-slate-500 dark:text-zinc-500">
-                  {checklist.ready}/{checklist.total} conferidos
+                <span className="text-[11px] text-[color:var(--rda-text-secondary,#777780)]">
+                  {checklist.ready}/{checklist.total}
                 </span>
               </div>
             </div>
@@ -203,7 +207,11 @@ export const BudgetVerificationPanel: React.FC<BudgetVerificationPanelProps> = (
 
   return (
     <div
-      className="flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/80 px-2.5 py-2 dark:border-amber-500/25 dark:bg-amber-500/10"
+      className={
+        pcLayout
+          ? 'flex items-center gap-2.5 rounded-[11px] border-0 bg-amber-500/12 px-3 py-2.5 dark:bg-amber-500/15'
+          : 'flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/80 px-2.5 py-2 dark:border-amber-500/25 dark:bg-amber-500/10'
+      }
       role="status"
     >
       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400/30 text-amber-900 dark:text-amber-200">

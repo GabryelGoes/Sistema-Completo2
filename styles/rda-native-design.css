@@ -487,6 +487,33 @@ html[data-device='desktop'] .rda-native-os-surface .rda-native-os-input:focus {
   outline: none;
 }
 
+/* Abas Orçamentos / Histórico / Lab — superfícies e CTAs sem contorno */
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-orc-verify {
+  border: 0;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-hist-v6 .patio-vm-hist-visit {
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-lab-v6 .patio-vm-lab-new {
+  border: 0;
+  background: var(--rda-group);
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-lab-v6 .patio-vm-lab-link-row {
+  border: 0;
+  box-shadow: none;
+  background: var(--rda-surface);
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-lab-v6 .patio-vm-lab-link-row:focus-within {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
+}
+
 @keyframes rda-native-overlay-in {
   from {
     opacity: 0;

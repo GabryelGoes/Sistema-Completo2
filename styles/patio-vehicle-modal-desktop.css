@@ -766,9 +766,9 @@ html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-hist-v6 .patio-vm-hist-visit {
   content-visibility: auto;
   contain-intrinsic-size: 180px;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+  border: 0;
+  box-shadow: none;
+  transition: background-color 0.15s ease;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-hist-v6 .patio-vm-hist-filters button:focus-visible {
@@ -806,7 +806,8 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-lab-v6 .patio-vm-lab-new {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  box-shadow: none;
+  border: 0;
 }
 
 html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-lab-v6 .patio-vm-lab-new {

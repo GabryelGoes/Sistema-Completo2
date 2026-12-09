@@ -153,27 +153,35 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
                 label: 'Passagens',
                 value: summary.visits,
                 icon: Clock3,
-                card: 'border-[#007AFF]/25 bg-[#007AFF]/[0.14] dark:border-[#007AFF]/35 dark:bg-[#007AFF]/20',
+                card: pcLayout
+                  ? 'border-0 bg-[#007AFF]/[0.12] dark:bg-[#007AFF]/20'
+                  : 'border-[#007AFF]/25 bg-[#007AFF]/[0.14] dark:border-[#007AFF]/35 dark:bg-[#007AFF]/20',
                 iconTone: 'text-[#007AFF] dark:text-[#7ab8ff]',
               },
               {
                 label: 'Serviços',
                 value: summary.services,
                 icon: Wrench,
-                card: 'border-[#F5D00B]/45 bg-[#F5D00B]/35 dark:border-[#F5D00B]/40 dark:bg-[#F5D00B]/18',
+                card: pcLayout
+                  ? 'border-0 bg-[#F5D00B]/28 dark:bg-[#F5D00B]/18'
+                  : 'border-[#F5D00B]/45 bg-[#F5D00B]/35 dark:border-[#F5D00B]/40 dark:bg-[#F5D00B]/18',
                 iconTone: 'text-amber-800 dark:text-[#F5D00B]',
               },
               {
                 label: 'Peças',
                 value: summary.parts,
                 icon: Package,
-                card: 'border-emerald-500/30 bg-emerald-500/15 dark:border-emerald-400/35 dark:bg-emerald-500/20',
+                card: pcLayout
+                  ? 'border-0 bg-emerald-500/14 dark:bg-emerald-500/20'
+                  : 'border-emerald-500/30 bg-emerald-500/15 dark:border-emerald-400/35 dark:bg-emerald-500/20',
                 iconTone: 'text-emerald-700 dark:text-emerald-300',
               },
             ].map((stat) => (
               <div
                 key={stat.label}
-                className={`flex min-h-0 items-center gap-1.5 rounded-xl border px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-2 ${stat.card}`}
+                className={`flex min-h-0 items-center gap-1.5 rounded-xl px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-2 ${
+                  pcLayout ? '' : 'border '
+                }${stat.card}`}
               >
                 <stat.icon
                   className={`h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 ${stat.iconTone}`}
@@ -225,7 +233,13 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
           </div>
 
           {!hasAnything ? (
-            <div className="rounded-2xl border border-dashed border-zinc-300/90 bg-white px-4 py-10 text-center dark:border-white/[0.12] dark:bg-zinc-950/40">
+            <div
+              className={
+                pcLayout
+                  ? 'rounded-[11px] border-0 bg-[var(--rda-group,#f5f5f7)] px-4 py-10 text-center dark:bg-[var(--rda-group,#2c2c2f)]'
+                  : 'rounded-2xl border border-dashed border-zinc-300/90 bg-white px-4 py-10 text-center dark:border-white/[0.12] dark:bg-zinc-950/40'
+              }
+            >
               <Cog className="mx-auto mb-3 h-8 w-8 text-zinc-300 dark:text-zinc-600" strokeWidth={1.6} />
               <p className="text-[15px] font-semibold text-zinc-800 dark:text-zinc-100">
                 Nenhuma manutenção registrada
@@ -258,17 +272,23 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
                 return (
                   <li
                     key={visit.serviceOrderId}
-                    className={`patio-vm-hist-visit overflow-hidden rounded-2xl border bg-white shadow-sm dark:bg-zinc-950/70 ${
-                      pcLayout ? 'relative ml-4' : ''
-                    } ${
-                      visit.isCurrent
-                        ? 'border-[#007AFF]/35 ring-1 ring-[#007AFF]/15 dark:border-[#007AFF]/40'
-                        : 'border-zinc-200/80 dark:border-white/[0.08]'
+                    className={`patio-vm-hist-visit overflow-hidden ${
+                      pcLayout
+                        ? `relative ml-4 rounded-[11px] border-0 shadow-none ${
+                            visit.isCurrent
+                              ? 'bg-[#007AFF]/[0.08] dark:bg-[#007AFF]/15'
+                              : 'bg-[var(--rda-group,#f5f5f7)] dark:bg-[var(--rda-group,#2c2c2f)]'
+                          }`
+                        : `rounded-2xl border bg-white shadow-sm dark:bg-zinc-950/70 ${
+                            visit.isCurrent
+                              ? 'border-[#007AFF]/35 ring-1 ring-[#007AFF]/15 dark:border-[#007AFF]/40'
+                              : 'border-zinc-200/80 dark:border-white/[0.08]'
+                          }`
                     }`}
                   >
                     {pcLayout ? (
                       <span
-                        className={`patio-vm-hist-dot absolute -left-[1.15rem] top-5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-zinc-950 ${
+                        className={`patio-vm-hist-dot absolute -left-[1.15rem] top-5 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--rda-surface,#fff)] dark:ring-[var(--rda-surface,#242426)] ${
                           visit.isCurrent
                             ? 'bg-[#007AFF]'
                             : 'bg-zinc-300 dark:bg-zinc-600'
@@ -277,8 +297,10 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
                       />
                     ) : null}
                     <div
-                      className={`flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 bg-zinc-50/80 dark:border-white/[0.06] dark:bg-white/[0.03] ${
-                        pcLayout ? 'px-3.5 py-2.5 sm:px-4' : 'px-3.5 py-2.5'
+                      className={`flex flex-wrap items-center justify-between gap-2 ${
+                        pcLayout
+                          ? 'border-0 bg-transparent px-3.5 py-2.5 sm:px-4'
+                          : 'border-b border-zinc-100 bg-zinc-50/80 px-3.5 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]'
                       }`}
                     >
                       <div className="min-w-0">
@@ -328,7 +350,11 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
                               return (
                                 <li
                                   key={`${visit.serviceOrderId}-svc-${svc.description}`}
-                                  className="flex items-start gap-2 rounded-xl border border-[#F5D00B]/35 bg-[#F5D00B]/20 px-2.5 py-2 dark:border-[#F5D00B]/30 dark:bg-[#F5D00B]/12"
+                                  className={
+                                    pcLayout
+                                      ? 'flex items-start gap-2 rounded-[8px] border-0 bg-[#F5D00B]/22 px-2.5 py-2 dark:bg-[#F5D00B]/14'
+                                      : 'flex items-start gap-2 rounded-xl border border-[#F5D00B]/35 bg-[#F5D00B]/20 px-2.5 py-2 dark:border-[#F5D00B]/30 dark:bg-[#F5D00B]/12'
+                                  }
                                 >
                                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5D00B]" />
                                   <div className="min-w-0 flex-1">
@@ -422,7 +448,13 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
             {headerInner}
           </button>
         ) : (
-          <div className="patio-vm-hist-section-head relative flex items-center gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 py-2 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4">
+          <div
+            className={`patio-vm-hist-section-head relative flex items-center gap-2 px-2.5 py-2 pl-3 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4 ${
+              pcLayout
+                ? 'border-0 bg-transparent'
+                : 'border-b border-black/[0.06] bg-white/85 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35'
+            }`}
+          >
             {headerInner}
           </div>
         )}
