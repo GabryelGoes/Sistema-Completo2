@@ -298,7 +298,26 @@ html[data-device='tablet'] .patio-vehicle-modal--desktop .patio-vm-meta-card[ari
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-scroll {
   /* Conteúdo um pouco mais largo no PC; sidebar estável. */
   grid-template-columns: minmax(0, 1.7fr) minmax(17.5rem, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  /*
+   * auto/auto: a coluna esquerda (queixa, mídia, …) cresce com o conteúdo e o
+   * grid rola de verdade. minmax(0,1fr) prendia o miolo à viewport — sticky do
+   * chrome e scrollTop quebravam (cabeçalho não encolhia / rolagem “morta”).
+   */
+  grid-template-rows: auto auto;
+  align-items: start;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  min-height: 0;
+}
+
+/* Garante rolagem mesmo sob regras genéricas do shell PC. */
+html[data-desktop-shell='true']
+  .desktop-shell-viewport-overlay.patio-vehicle-modal--desktop
+  .patio-vm-desktop-scroll {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  min-height: 0 !important;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-chrome {
@@ -331,6 +350,8 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col {
   grid-column: 1;
   grid-row: 2;
+  min-width: 0;
+  overflow: visible;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-col {

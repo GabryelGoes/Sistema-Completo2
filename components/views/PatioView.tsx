@@ -1650,6 +1650,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const patioOsStageStickyRef = useRef<HTMLDivElement>(null);
   const patioVmDesktopScrollRef = useRef<HTMLDivElement>(null);
   const patioVmDesktopChromeRef = useRef<HTMLDivElement>(null);
+  /** Sentinela no topo da coluna esquerda — IO decide o chrome compacto. */
+  const patioVmChromeSentinelRef = useRef<HTMLDivElement>(null);
   const [patioOsStageCompact, setPatioOsStageCompact] = useState(false);
   /** PC: chrome encolhe na rolagem (meta some; título/placa e abas ficam). */
   const [patioPcChromeCompact, setPatioPcChromeCompact] = useState(false);
@@ -3066,11 +3068,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
   ]);
 
   /**
-   * PC: ao rolar os cards da coluna esquerda, o chrome encolhe com animação
+   * PC: ao rolar os cards da coluna esquerda (queixa, mídia…), o chrome encolhe
    * (esconde Cliente/Km/Entrada/Técnico; mantém nome + placa; abas sobem junto).
    *
-   * Estável: sem compensar scrollTop durante a transição (isso brigava com a rolagem
-   * e invertia o estado no meio da animação). Trava o toggle até a animação assentar.
+   * IntersectionObserver na sentinela do miolo — não depende de scrollTop, que
+   * oscila quando o collapse muda a altura do sticky. Trava curta evita tremer.
    */
   useEffect(() => {
     if (!isPatioPcModal || !selectedCard || patioPcFichaOpen) {
@@ -3078,15 +3080,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
       return;
     }
     const root = patioVmDesktopScrollRef.current;
-    if (!root) return;
+    const sentinel = patioVmChromeSentinelRef.current;
+    if (!root || !sentinel || typeof IntersectionObserver === 'undefined') return;
 
     let compact = false;
     let settling = false;
     let settleTimer = 0;
-    // Histerese larga: recolher o meta muda o layout e o scrollTop — sem isso o chrome treme.
-    const ENTER_AT = 88;
-    const EXIT_AT = 36;
-    const SETTLE_MS = 320;
+    const SETTLE_MS = 300;
 
     const clearSettle = () => {
       if (!settleTimer) return;
@@ -3094,28 +3094,37 @@ export const PatioView: React.FC<PatioViewProps> = ({
       settleTimer = 0;
     };
 
-    const syncFromScroll = () => {
-      if (settling) return;
-      const y = root.scrollTop;
-      const next = compact ? y > EXIT_AT : y >= ENTER_AT;
-      if (next === compact) return;
+    const applyCompact = (next: boolean) => {
+      if (settling || next === compact) return;
       compact = next;
       settling = true;
       setPatioPcChromeCompact(next);
       clearSettle();
-      // Não reavaliar ao fim da animação: o collapse sobe o conteúdo e
-      // um resync imediato invertia o estado no meio do gesto.
       settleTimer = window.setTimeout(() => {
         settling = false;
         settleTimer = 0;
       }, SETTLE_MS);
     };
 
-    syncFromScroll();
-    root.addEventListener('scroll', syncFromScroll, { passive: true });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        // Sentinela sumiu do topo do scrollport → compactar.
+        applyCompact(!entry.isIntersecting);
+      },
+      {
+        root,
+        // ~80px abaixo do topo: só compacta depois de rolar um pouco os cards.
+        rootMargin: '-80px 0px 0px 0px',
+        threshold: 0,
+      }
+    );
+
+    observer.observe(sentinel);
     return () => {
       clearSettle();
-      root.removeEventListener('scroll', syncFromScroll);
+      observer.disconnect();
     };
   }, [isPatioPcModal, selectedCard?.id, patioPcFichaOpen, pcOsModalTab]);
 
@@ -12593,6 +12602,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
                   <div className={patioVehicleVm.body}>
                       <div className={patioVehicleVm.mainCol}>
+                        {isPatioPcModal ? (
+                          <div
+                            ref={patioVmChromeSentinelRef}
+                            className="pointer-events-none h-px w-full shrink-0 overflow-hidden"
+                            aria-hidden
+                            data-patio-vm-chrome-sentinel=""
+                          />
+                        ) : null}
                         {showPcOsTab('dados') ? (
                         <div
                           className={
