@@ -12579,7 +12579,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   {isPatioPcModal ? (
                     <PatioOsModalPcTabBar
                       active={pcOsModalTab}
-                      onChange={setPcOsModalTab}
+                      onChange={(tab) => {
+                        setPcOsModalTab(tab);
+                        // Evita “vão” sob as abas ao trocar de uma aba alta (Dados) para uma curta.
+                        const root = patioVmDesktopScrollRef.current;
+                        if (root) root.scrollTop = 0;
+                        setPatioPcChromeCompact(false);
+                      }}
                       hiddenTabs={
                         [
                           ...(isModuleMode
@@ -12634,7 +12640,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               aria-hidden
                             />
 
-                            <div className="patio-vm-dados-section-head relative flex items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 py-2 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4">
+                            <div
+                              className={`patio-vm-dados-section-head relative flex items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:pl-4 ${
+                                isPatioPcModal ? 'patio-vm-tab-section-head' : 'py-2 sm:py-2.5'
+                              }`}
+                            >
                               <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
                                 <div className={uiOsModalSectionAppIcon}>
                                   <img src="/icons/queixa-ios.png" alt="" className="h-full w-full object-cover" />
@@ -12761,7 +12771,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                 className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_100%_-20%,rgba(0,122,255,0.07),transparent_55%),radial-gradient(ellipse_90%_70%_at_-10%_120%,rgba(245,208,11,0.08),transparent_50%)] dark:bg-[radial-gradient(ellipse_120%_80%_at_100%_-20%,rgba(0,122,255,0.11),transparent_55%),radial-gradient(ellipse_90%_70%_at_-10%_120%,rgba(245,208,11,0.1),transparent_52%)]"
                                 aria-hidden
                               />
-                              <div className="patio-vm-dados-section-head relative flex items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 py-2 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4">
+                              <div
+                                className={`patio-vm-dados-section-head relative flex items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:pl-4 ${
+                                  isPatioPcModal ? 'patio-vm-tab-section-head' : 'py-2 sm:py-2.5'
+                                }`}
+                              >
                                 <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
                                   <div className={uiOsModalSectionAppIcon}>
                                     <img
@@ -12872,24 +12886,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               />
                               ) : null}
 
-                              {isPatioPcModal ? (
-                              <div className="patio-vm-orc-section-head patio-vm-tab-flush-head relative flex items-center justify-end gap-2 px-3 sm:px-3.5">
-                                {!viewingArchivedOs && can('canEditBudgets') ? (
-                                <button
-                                    type="button"
-                                    onClick={() => openBudgetModal()}
-                                    className="patio-vm-orc-cta inline-flex shrink-0 items-center rounded-md bg-[#007AFF] px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.06em] text-white shadow-sm shadow-blue-500/25 transition-[filter,transform] hover:bg-[#0066d6] active:scale-[0.98] dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-100"
-                                  >
-                                    + Criar orçamento
-                                  </button>
-                                ) : null}
-                              </div>
-                              ) : (
                               <div
                                 className={`patio-vm-orc-section-head relative flex items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 ${
-                                  touchEmptyBudgets
-                                    ? 'px-2.5 py-1.5 pl-3 sm:gap-2 sm:px-3 sm:py-1.5 sm:pl-3.5'
-                                    : 'px-2.5 py-2 pl-3 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4'
+                                  isPatioPcModal
+                                    ? 'patio-vm-tab-section-head px-3 pl-3.5 sm:gap-3 sm:px-3.5 sm:pl-4'
+                                    : touchEmptyBudgets
+                                      ? 'px-2.5 py-1.5 pl-3 sm:gap-2 sm:px-3 sm:py-1.5 sm:pl-3.5'
+                                      : 'px-2.5 py-2 pl-3 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4'
                                 }`}
                               >
                                 <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
@@ -12910,15 +12913,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   </button>
                                 ) : null}
                               </div>
-                              )}
 
                               <div
-                                className={`patio-vm-orc-body relative dark:border-white/[0.06] dark:bg-white/[0.02] ${
+                                className={`patio-vm-orc-body relative border-t border-zinc-200/60 bg-zinc-50/90 dark:border-white/[0.06] dark:bg-white/[0.02] ${
                                   touchEmptyBudgets
-                                    ? 'space-y-0 border-t border-zinc-200/60 bg-zinc-50/90 px-2.5 py-1.5 sm:px-3 sm:py-2'
+                                    ? 'space-y-0 px-2.5 py-1.5 sm:px-3 sm:py-2'
                                     : isPatioPcModal
-                                      ? 'patio-vm-tab-flush-body space-y-3 bg-transparent px-3 pb-3 pt-0 sm:px-3.5 sm:pb-3.5'
-                                      : 'space-y-3 border-t border-zinc-200/60 bg-zinc-50/90 px-3 py-3 sm:px-4 sm:py-4'
+                                      ? 'patio-vm-tab-section-body space-y-3 px-3 pb-3 sm:px-3.5 sm:pb-3.5'
+                                      : 'space-y-3 px-3 py-3 sm:px-4 sm:py-4'
                                 }`}
                               >
 
@@ -13129,18 +13131,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
                            {...(isPatioPcModal ? { 'data-patio-vm-tab-panel': '' } : {})}
                          >
                             <div
-                              className={`patio-vm-arq-section-head relative ${
+                              className={`patio-vm-arq-section-head relative border-b border-zinc-200/70 bg-white/85 dark:border-white/[0.08] dark:bg-zinc-950/35 ${
                                 isPatioPcModal
-                                  ? 'patio-vm-tab-flush-head px-3 sm:px-4'
-                                  : 'border-b border-zinc-200/70 bg-white/85 px-3 py-3 dark:border-white/[0.08] dark:bg-zinc-950/35 sm:px-4 sm:py-3.5'
+                                  ? 'patio-vm-tab-section-head px-3 sm:px-4'
+                                  : 'px-3 py-3 sm:px-4 sm:py-3.5'
                               }`}
                             >
-                            <div
-                              className={`flex items-center gap-2 sm:gap-3 ${
-                                isPatioPcModal ? 'justify-end' : 'justify-between'
-                              }`}
-                            >
-                                {!isPatioPcModal ? (
+                            <div className="flex items-center justify-between gap-2 sm:gap-3">
                                 <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
                                     <div className={uiOsModalSectionAppIcon}>
                                       <img src="/icons/arquivos-ios.png" alt="" className="h-full w-full object-cover" />
@@ -13149,7 +13146,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                       Arquivos
                                     </p>
                                 </div>
-                                ) : null}
                                 <div className="relative shrink-0" ref={anexosAddMenuRef}>
                                     <input
                                         type="file"
@@ -13306,7 +13302,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             <div
                               className={`patio-vm-arq-body order-2 px-4 sm:px-5 ${
                                 isPatioPcModal
-                                  ? 'patio-vm-tab-flush-body space-y-3 pb-8 pt-0 sm:pb-10'
+                                  ? 'patio-vm-tab-section-body space-y-3 pb-8 sm:pb-10'
                                   : 'space-y-3 pb-8 pt-5 sm:pb-10 sm:pt-6'
                               }`}
                             >

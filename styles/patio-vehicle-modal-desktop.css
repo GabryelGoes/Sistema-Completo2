@@ -302,8 +302,10 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
    * auto/auto: a coluna esquerda (queixa, mídia, …) cresce com o conteúdo e o
    * grid rola de verdade. minmax(0,1fr) prendia o miolo à viewport — sticky do
    * chrome e scrollTop quebravam (cabeçalho não encolhia / rolagem “morta”).
+   * !important: evita cascata da regra base (3 linhas) deixar uma faixa vazia
+   * entre chrome e o miolo.
    */
-  grid-template-rows: auto auto;
+  grid-template-rows: auto auto !important;
   align-items: start;
   overflow-x: hidden;
   overflow-y: auto;
@@ -348,12 +350,15 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col {
-  --patio-vm-tab-panel-gap: 0.25rem; /* 4px — abas → conteúdo (cabeçalhos redundantes saem no JSX PC) */
+  /* Espaço único e confortável abas → primeiro card (todas as abas PC). */
+  --patio-vm-tab-panel-gap: 0.75rem; /* 12px */
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 2 !important;
+  align-self: start;
+  height: fit-content;
   min-width: 0;
   overflow: visible;
-  padding-top: var(--patio-vm-tab-panel-gap);
+  padding-top: var(--patio-vm-tab-panel-gap) !important;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col > [data-patio-vm-chrome-sentinel] {
@@ -632,27 +637,24 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-orc-v4 .patio-vm-orc-section-head {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  min-height: 2.75rem;
+  /* Sem sticky: top:0 brigava com o chrome e abria um “vão” falso sob as abas. */
+  position: relative;
+  top: auto;
+  z-index: 1;
+  min-height: 2.5rem;
   box-sizing: border-box;
 }
 
-/* PC: barra só com ações (sem título/ícone que repetem a aba) — cards sobem até a tab bar. */
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-tab-flush-head {
-  min-height: 0 !important;
-  margin: 0;
-  padding-top: 0 !important;
-  padding-bottom: 0.35rem !important;
-  border-bottom: 0 !important;
-  background: transparent !important;
-  backdrop-filter: none !important;
+/* Cabeçalho compacto padrão das abas PC (ícone + título + ação). */
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-tab-section-head {
+  min-height: 2.5rem;
+  box-sizing: border-box;
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-tab-flush-body {
-  border-top: 0 !important;
-  padding-top: 0 !important;
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-tab-section-body {
+  padding-top: 0.625rem !important;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-orc-v4 .patio-vm-orc-list {
