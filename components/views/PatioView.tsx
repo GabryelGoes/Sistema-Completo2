@@ -11279,6 +11279,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       </div>
                     </>
                   ) : null}
+                  {/*
+                    PC: coluna esquerda (chrome + miolo) isolada do aside.
+                    Sem isso o aside em grid-row 1/-1 infla a row do chrome e abre
+                    vão (~100px) entre as abas e Orçamentos/Arquivos/Manutenções.
+                  */}
+                  <div className={isPatioPcModal ? 'patio-vm-desktop-left' : 'contents'}>
                   <div
                     ref={isPatioPcModal ? patioVmDesktopChromeRef : undefined}
                     className={
@@ -13731,6 +13737,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         {isPatioPcModal && showPcOsTab('conserto_externo') && renderExternalRepairSection()}
 
                       </div>
+                  </div>
+                  </div>
 
                       <div className={patioVehicleVm.asideCol}>
                         {isPatioPcModal ? (
@@ -14194,7 +14202,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         ) : null}
 
                       </div>
-                  </div>
               </div>
            </div>
         </div>

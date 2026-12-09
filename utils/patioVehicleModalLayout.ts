@@ -298,7 +298,8 @@ export function getPatioVehicleModalLayout(
       'patio-vehicle-modal patio-vehicle-modal--desktop patio-vm-shell-v1 rda-native-os-surface fixed inset-0 z-[100] flex flex-col overflow-hidden bg-[var(--rda-canvas)] animate-in fade-in duration-200',
     shell:
       'patio-vehicle-modal__shell relative flex h-[100dvh] max-h-[100dvh] w-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-[var(--rda-canvas)] shadow-none',
-    // Grid 2 colunas do topo: header+abas+conteúdo à esquerda; sidebar (status/ações) à direita.
+    // Grid 2 colunas / 1 row: .patio-vm-desktop-left (chrome+miolo) | aside.
+    // Aside NÃO compartilha rows com o chrome — evita inflar vão sob as abas.
     scroll:
       'patio-vm-scroll patio-vm-desktop-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-auto custom-scrollbar',
     // RDA Native: chrome compacto, superfície sem borda decorativa.

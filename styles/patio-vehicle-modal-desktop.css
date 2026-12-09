@@ -299,13 +299,12 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   /* Conteúdo um pouco mais largo no PC; sidebar estável. */
   grid-template-columns: minmax(0, 1.7fr) minmax(17.5rem, 1fr);
   /*
-   * auto/auto: a coluna esquerda (queixa, mídia, …) cresce com o conteúdo e o
-   * grid rola de verdade. minmax(0,1fr) prendia o miolo à viewport — sticky do
-   * chrome e scrollTop quebravam (cabeçalho não encolhia / rolagem “morta”).
-   * !important: evita cascata da regra base (3 linhas) deixar uma faixa vazia
-   * entre chrome e o miolo.
+   * Uma row só: esquerda = .patio-vm-desktop-left (chrome+miolo em coluna flex);
+   * direita = aside. Antes, chrome/main/aside eram irmãos no grid e o aside com
+   * grid-row:1/-1 inflava a row do chrome (~100px de vão sob as abas).
+   * !important: sobrescreve a regra base (3 rows / minmax 1fr).
    */
-  grid-template-rows: auto auto !important;
+  grid-template-rows: auto !important;
   align-items: start;
   overflow-x: hidden;
   overflow-y: auto;
@@ -322,9 +321,19 @@ html[data-desktop-shell='true']
   min-height: 0 !important;
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-chrome {
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-left {
   grid-column: 1;
   grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  min-width: 0;
+  width: 100%;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-chrome {
+  grid-column: unset;
+  grid-row: unset;
   position: sticky;
   top: 0;
   z-index: 16;
@@ -349,13 +358,19 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   z-index: auto;
 }
 
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-body {
+  /* Miolo fica dentro da coluna esquerda; não participa do grid externo. */
+  display: block;
+  min-width: 0;
+}
+
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col {
   /* Espaço único e confortável abas → primeiro card (todas as abas PC). */
   --patio-vm-tab-panel-gap: 0.75rem; /* 12px */
-  grid-column: 1;
-  grid-row: 2 !important;
-  align-self: start;
-  height: fit-content;
+  grid-column: unset;
+  grid-row: unset !important;
+  align-self: auto;
+  height: auto;
   min-width: 0;
   overflow: visible;
   padding-top: var(--patio-vm-tab-panel-gap) !important;
@@ -389,7 +404,11 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-col {
   grid-column: 2;
-  grid-row: 1 / -1;
+  grid-row: 1;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  max-height: 100%;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-header-meta--pc > .patio-vm-meta-card {
@@ -1231,15 +1250,25 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.pati
   overscroll-behavior: none;
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.patio-vm-ficha-open .patio-vm-desktop-chrome {
-  grid-column: 1;
-  grid-row: 1 / -1;
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.patio-vm-ficha-open .patio-vm-desktop-left {
   align-self: stretch;
   height: 100%;
   max-height: 100%;
   min-height: 0;
   overflow: hidden;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.patio-vm-ficha-open .patio-vm-desktop-chrome {
+  grid-column: unset;
+  grid-row: unset;
+  flex: 1 1 auto;
+  align-self: stretch;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: hidden;
   z-index: 20;
+  position: relative;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.patio-vm-ficha-open .patio-vm-desktop-header {
