@@ -356,9 +356,14 @@ export function MacOsBudgetBannerStack({
     setBusyIds((prev) => new Set(prev).add(item.id));
     const slot = slotElsRef.current.get(item.id) ?? null;
     const card = cardElsRef.current.get(item.id) ?? null;
+    const index = visible.findIndex((v) => v.id === item.id);
+    const followingSlots = visible
+      .slice(index >= 0 ? index + 1 : visible.length)
+      .map((v) => slotElsRef.current.get(v.id))
+      .filter((el): el is HTMLDivElement => Boolean(el));
     try {
       if (slot && card) {
-        await softSlideDismissOne({ slot, card });
+        await softSlideDismissOne({ slot, card, followingSlots });
       }
     } finally {
       onMinimize([item]);
@@ -376,16 +381,28 @@ export function MacOsBudgetBannerStack({
     setMinimizing(true);
     const snapshot = [...visible];
     const entries = snapshot
-      .map((item) => {
+      .map((item, index) => {
         const slot = slotElsRef.current.get(item.id);
         const card = cardElsRef.current.get(item.id);
         if (!slot || !card) return null;
-        return { slot, card };
+        const followingSlots = snapshot
+          .slice(index + 1)
+          .map((v) => slotElsRef.current.get(v.id))
+          .filter((el): el is HTMLDivElement => Boolean(el));
+        return { slot, card, followingSlots };
       })
-      .filter((entry): entry is { slot: HTMLDivElement; card: HTMLDivElement } => Boolean(entry));
+      .filter(
+        (
+          entry
+        ): entry is {
+          slot: HTMLDivElement;
+          card: HTMLDivElement;
+          followingSlots: HTMLDivElement[];
+        } => Boolean(entry)
+      );
 
     try {
-      await softSlideDismissMany({ entries, staggerMs: 36 });
+      await softSlideDismissMany({ entries, staggerMs: 40 });
     } finally {
       onMinimize(snapshot);
       setMinimizing(false);

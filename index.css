@@ -667,17 +667,17 @@ tr.animate-patio-board-card-in {
 /* Soft Slide — dismiss de banners de notificação (direita + fade). */
 @keyframes soft-slide-out {
   0% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
     opacity: 1;
   }
 
   20% {
-    transform: translateX(20px);
+    transform: translate3d(20px, 0, 0);
     opacity: 1;
   }
 
   100% {
-    transform: translateX(110%);
+    transform: translate3d(110%, 0, 0);
     opacity: 0;
   }
 }
@@ -688,19 +688,23 @@ tr.animate-patio-board-card-in {
   will-change: transform, opacity;
   /* Evita conflito com transition-all do card. */
   transition: none !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(0);
 }
 
 .banner-soft-slide-slot {
   overflow-x: clip;
   overflow-y: visible;
+  contain: layout;
 }
 
 .banner-soft-slide-slot-collapsing {
-  transition:
-    height 182ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin-bottom 182ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 182ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Layout colapsa na hora; a subida dos demais é só FLIP (transform). */
+  transition: none !important;
   pointer-events: none;
+  /* Não cortar o card que ainda desliza em position:absolute. */
+  overflow: visible !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
