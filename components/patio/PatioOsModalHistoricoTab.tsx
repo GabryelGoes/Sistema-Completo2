@@ -104,8 +104,10 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
 
   const body = (
     <div
-      className={`patio-vm-hist-body relative border-t border-zinc-200/60 bg-zinc-50/90 dark:border-white/[0.06] dark:bg-white/[0.02] ${
-        pcLayout ? 'space-y-3 px-3 pt-2.5 pb-3 sm:px-3.5 sm:pt-2.5 sm:pb-3.5' : 'space-y-3 px-3 py-3 sm:px-4 sm:py-4'
+      className={`patio-vm-hist-body relative dark:border-white/[0.06] dark:bg-white/[0.02] ${
+        pcLayout
+          ? 'patio-vm-tab-flush-body space-y-3 bg-transparent px-3 pb-3 pt-0 sm:px-3.5 sm:pb-3.5'
+          : 'space-y-3 border-t border-zinc-200/60 bg-zinc-50/90 px-3 py-3 sm:px-4 sm:py-4'
       }`}
     >
       {loading && !history ? (
@@ -450,14 +452,21 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
           >
             {headerInner}
           </button>
+        ) : pcLayout ? (
+          /* PC: aba já diz Manutenções — só meta da placa, sem título/ícone duplicados. */
+          history?.plate || !history ? (
+            <div className="patio-vm-hist-section-head patio-vm-tab-flush-head relative px-3 sm:px-3.5">
+              <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                {history?.plate
+                  ? `Placa ${history.plate}${history.vehicleModel ? ` · ${history.vehicleModel}` : ''} · todas as passagens desta placa${
+                      (history.summary.owners ?? 0) > 1 ? ` · ${history.summary.owners} proprietários` : ''
+                    }`
+                  : 'Busca sempre pela placa do veículo'}
+              </p>
+            </div>
+          ) : null
         ) : (
-          <div
-            className={`patio-vm-hist-section-head relative flex items-center gap-2 px-2.5 py-2 pl-3 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4 ${
-              pcLayout
-                ? 'border-0 bg-transparent'
-                : 'border-b border-black/[0.06] bg-white/85 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35'
-            }`}
-          >
+          <div className="patio-vm-hist-section-head relative flex items-center gap-2 border-b border-black/[0.06] bg-white/85 px-2.5 py-2 pl-3 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 sm:gap-3 sm:px-3 sm:py-2.5 sm:pl-4">
             {headerInner}
           </div>
         )}

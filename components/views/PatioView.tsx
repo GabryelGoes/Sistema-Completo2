@@ -12872,6 +12872,19 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               />
                               ) : null}
 
+                              {isPatioPcModal ? (
+                              <div className="patio-vm-orc-section-head patio-vm-tab-flush-head relative flex items-center justify-end gap-2 px-3 sm:px-3.5">
+                                {!viewingArchivedOs && can('canEditBudgets') ? (
+                                <button
+                                    type="button"
+                                    onClick={() => openBudgetModal()}
+                                    className="patio-vm-orc-cta inline-flex shrink-0 items-center rounded-md bg-[#007AFF] px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.06em] text-white shadow-sm shadow-blue-500/25 transition-[filter,transform] hover:bg-[#0066d6] active:scale-[0.98] dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-100"
+                                  >
+                                    + Criar orçamento
+                                  </button>
+                                ) : null}
+                              </div>
+                              ) : (
                               <div
                                 className={`patio-vm-orc-section-head relative flex items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-zinc-950/35 ${
                                   touchEmptyBudgets
@@ -12897,14 +12910,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   </button>
                                 ) : null}
                               </div>
+                              )}
 
                               <div
-                                className={`patio-vm-orc-body relative border-t border-zinc-200/60 bg-zinc-50/90 dark:border-white/[0.06] dark:bg-white/[0.02] ${
+                                className={`patio-vm-orc-body relative dark:border-white/[0.06] dark:bg-white/[0.02] ${
                                   touchEmptyBudgets
-                                    ? 'space-y-0 px-2.5 py-1.5 sm:px-3 sm:py-2'
+                                    ? 'space-y-0 border-t border-zinc-200/60 bg-zinc-50/90 px-2.5 py-1.5 sm:px-3 sm:py-2'
                                     : isPatioPcModal
-                                      ? 'space-y-3 px-3 pt-2.5 pb-3 sm:px-3.5 sm:pt-2.5 sm:pb-3.5'
-                                      : 'space-y-3 px-3 py-3 sm:px-4 sm:py-4'
+                                      ? 'patio-vm-tab-flush-body space-y-3 bg-transparent px-3 pb-3 pt-0 sm:px-3.5 sm:pb-3.5'
+                                      : 'space-y-3 border-t border-zinc-200/60 bg-zinc-50/90 px-3 py-3 sm:px-4 sm:py-4'
                                 }`}
                               >
 
@@ -12914,7 +12928,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                     touchEmptyBudgets
                                       ? 'max-h-none p-0'
                                       : isPatioPcModal
-                                        ? 'grid max-h-[min(28rem,48vh)] grid-cols-2 gap-3 p-2.5 xl:grid-cols-3'
+                                        ? 'grid max-h-[min(28rem,48vh)] grid-cols-2 gap-3 p-2 xl:grid-cols-3'
                                         : isPatioTabletLikeModal
                                           ? 'grid max-h-[380px] grid-cols-2 gap-2.5 p-3'
                                           : 'max-h-[380px] space-y-2.5 p-2.5'
@@ -13115,13 +13129,18 @@ export const PatioView: React.FC<PatioViewProps> = ({
                            {...(isPatioPcModal ? { 'data-patio-vm-tab-panel': '' } : {})}
                          >
                             <div
-                              className={`patio-vm-arq-section-head relative border-b border-zinc-200/70 bg-white/85 dark:border-white/[0.08] dark:bg-zinc-950/35 ${
+                              className={`patio-vm-arq-section-head relative ${
                                 isPatioPcModal
-                                  ? 'px-3 py-2.5 sm:px-4 sm:py-2.5'
-                                  : 'px-3 py-3 sm:px-4 sm:py-3.5'
+                                  ? 'patio-vm-tab-flush-head px-3 sm:px-4'
+                                  : 'border-b border-zinc-200/70 bg-white/85 px-3 py-3 dark:border-white/[0.08] dark:bg-zinc-950/35 sm:px-4 sm:py-3.5'
                               }`}
                             >
-                            <div className="flex items-center justify-between gap-2 sm:gap-3">
+                            <div
+                              className={`flex items-center gap-2 sm:gap-3 ${
+                                isPatioPcModal ? 'justify-end' : 'justify-between'
+                              }`}
+                            >
+                                {!isPatioPcModal ? (
                                 <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
                                     <div className={uiOsModalSectionAppIcon}>
                                       <img src="/icons/arquivos-ios.png" alt="" className="h-full w-full object-cover" />
@@ -13130,6 +13149,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                       Arquivos
                                     </p>
                                 </div>
+                                ) : null}
                                 <div className="relative shrink-0" ref={anexosAddMenuRef}>
                                     <input
                                         type="file"
@@ -13286,7 +13306,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             <div
                               className={`patio-vm-arq-body order-2 px-4 sm:px-5 ${
                                 isPatioPcModal
-                                  ? 'space-y-3 pb-8 pt-2.5 sm:pb-10 sm:pt-2.5'
+                                  ? 'patio-vm-tab-flush-body space-y-3 pb-8 pt-0 sm:pb-10'
                                   : 'space-y-3 pb-8 pt-5 sm:pb-10 sm:pt-6'
                               }`}
                             >

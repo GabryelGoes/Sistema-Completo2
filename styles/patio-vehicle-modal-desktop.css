@@ -348,7 +348,7 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-main-col {
-  --patio-vm-tab-panel-gap: 0.5rem; /* 8px — padrão único abas → primeiro card (todas as abas + loading) */
+  --patio-vm-tab-panel-gap: 0.25rem; /* 4px — abas → conteúdo (cabeçalhos redundantes saem no JSX PC) */
   grid-column: 1;
   grid-row: 2;
   min-width: 0;
@@ -637,6 +637,22 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   z-index: 4;
   min-height: 2.75rem;
   box-sizing: border-box;
+}
+
+/* PC: barra só com ações (sem título/ícone que repetem a aba) — cards sobem até a tab bar. */
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-tab-flush-head {
+  min-height: 0 !important;
+  margin: 0;
+  padding-top: 0 !important;
+  padding-bottom: 0.35rem !important;
+  border-bottom: 0 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-tab-flush-body {
+  border-top: 0 !important;
+  padding-top: 0 !important;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-orc-v4 .patio-vm-orc-list {
