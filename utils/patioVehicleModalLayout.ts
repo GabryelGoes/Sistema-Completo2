@@ -299,9 +299,9 @@ export function getPatioVehicleModalLayout(
     shell:
       'patio-vehicle-modal__shell relative flex h-[100dvh] max-h-[100dvh] w-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-[var(--rda-canvas)] shadow-none',
     // Grid 2 colunas / 1 row: .patio-vm-desktop-left (chrome+miolo) | aside.
-    // Aside NÃO compartilha rows com o chrome — evita inflar vão sob as abas.
+    // Overflow fica em cada coluna (scroll independente); o grid só encaixa a altura.
     scroll:
-      'patio-vm-scroll patio-vm-desktop-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-auto custom-scrollbar',
+      'patio-vm-scroll patio-vm-desktop-scroll min-h-0 flex-1 overflow-hidden overscroll-none',
     // RDA Native: chrome compacto, superfície sem borda decorativa.
     header:
       'patio-vm-desktop-header shrink-0 border-b border-[color:var(--rda-separator)] bg-[var(--rda-surface)] px-6 py-3.5 xl:px-8',

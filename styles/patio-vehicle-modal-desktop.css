@@ -299,22 +299,28 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   /* Conteúdo um pouco mais largo no PC; sidebar estável. */
   grid-template-columns: minmax(0, 1.7fr) minmax(17.5rem, 1fr);
   /*
-   * Uma row só: esquerda = .patio-vm-desktop-left (chrome+miolo em coluna flex);
-   * direita = aside. Antes, chrome/main/aside eram irmãos no grid e o aside com
-   * grid-row:1/-1 inflava a row do chrome (~100px de vão sob as abas).
-   * !important: sobrescreve a regra base (3 rows / minmax 1fr).
+   * Uma row que preenche a viewport: cada coluna rola sozinha.
+   * Overflow no grid externo sincronizava esquerda e direita (bug pós-#372).
+   * !important: sobrescreve a regra base (3 rows / minmax 1fr + overflow auto).
    */
-  grid-template-rows: auto !important;
-  align-items: start;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
+  grid-template-rows: minmax(0, 1fr) !important;
+  align-items: stretch;
+  overflow: hidden !important;
+  overscroll-behavior: none;
   min-height: 0;
 }
 
-/* Garante rolagem mesmo sob regras genéricas do shell PC. */
+/* Shell PC: grid externo sem scroll; colunas cuidam da rolagem. */
 html[data-desktop-shell='true']
-  .desktop-shell-viewport-overlay.patio-vehicle-modal--desktop
+  .desktop-shell-viewport-overlay.patio-vehicle-modal--desktop.patio-vm-shell-v1
+  .patio-vm-desktop-scroll {
+  overflow: hidden !important;
+  min-height: 0 !important;
+}
+
+/* Fallback genérico (modais desktop sem shell-v1). */
+html[data-desktop-shell='true']
+  .desktop-shell-viewport-overlay.patio-vehicle-modal--desktop:not(.patio-vm-shell-v1)
   .patio-vm-desktop-scroll {
   overflow-x: hidden !important;
   overflow-y: auto !important;
@@ -326,9 +332,15 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   grid-row: 1;
   display: flex;
   flex-direction: column;
-  align-self: start;
+  align-self: stretch;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 0.75rem;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-chrome {
@@ -405,10 +417,15 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-col {
   grid-column: 2;
   grid-row: 1;
-  align-self: start;
-  position: sticky;
-  top: 0;
-  max-height: 100%;
+  align-self: stretch;
+  position: relative;
+  top: auto;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-header-meta--pc > .patio-vm-meta-card {
@@ -1195,38 +1212,33 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   }
 }
 
-/* Main scroll: scroll-padding para foco não ficar sob chrome sticky */
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-scroll {
-  scroll-padding-block: 0.75rem;
-}
-
 /*
- * Uma barra de rolagem discreta à direita (só a do scroll principal).
- * A aside continua rolável com a roda, sem segunda barra.
+ * Barra discreta na coluna esquerda (scroll próprio).
+ * Aside rola com a roda, sem barra visível.
  */
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-scroll {
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-left {
   scrollbar-width: thin;
   scrollbar-color: rgba(24, 24, 27, 0.28) transparent;
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-scroll::-webkit-scrollbar {
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-left::-webkit-scrollbar {
   width: 6px;
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-scroll::-webkit-scrollbar-track {
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-left::-webkit-scrollbar-track {
   background: transparent;
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-scroll::-webkit-scrollbar-thumb {
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-left::-webkit-scrollbar-thumb {
   background-color: rgba(24, 24, 27, 0.28);
   border-radius: 999px;
 }
 
-html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-scroll {
+html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-left {
   scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }
 
-html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-scroll::-webkit-scrollbar-thumb {
+html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-desktop-left::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.28);
 }
 
