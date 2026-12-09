@@ -315,8 +315,9 @@ export function getPatioVehicleModalLayout(
     brandLogoSize: 'modalPc',
     plateMockupSize: 'modalPc',
     body: 'patio-vm-desktop-body',
-    // pt-3: cards colados à barra de abas (antes pt-5 + space-y na sentinela = gap largo).
-    mainCol: 'patio-vm-main-col relative min-w-0 space-y-5 px-6 pb-8 pt-3 xl:px-8',
+    // flex+gap (não space-y): a sentinela absoluta do chrome não vira “irmão” e não
+    // empurra o primeiro card. pt via token CSS --patio-vm-tab-panel-gap (igual em todas as abas).
+    mainCol: 'patio-vm-main-col relative flex min-w-0 flex-col gap-5 px-6 pb-8 pt-2 xl:px-8',
     asideCol:
       'patio-vm-aside-col patio-vm-aside-v2 custom-scrollbar min-w-0 space-y-4 border-[color:var(--rda-separator)] bg-[var(--rda-canvas)] px-5 py-5 xl:px-6 xl:py-6',
     insetCard:

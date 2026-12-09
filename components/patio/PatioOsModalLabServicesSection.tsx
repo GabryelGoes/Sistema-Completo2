@@ -435,8 +435,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
     </>
   );
 
-  return (
-  <div className={wrapClassName}>
+  const card = (
     <div
       className={`${insetCardClass} min-w-0 overflow-hidden${
         pcLayout ? ' patio-vm-lab-v6 shadow-none' : ''
@@ -445,6 +444,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
           ? ''
           : 'shadow-[0_8px_30px_-8px_rgba(0,0,0,0.12),0_2px_12px_-6px_rgba(0,0,0,0.06)] dark:shadow-[0_14px_38px_-12px_rgba(0,0,0,0.5),0_4px_14px_-8px_rgba(0,0,0,0.28)]'
       }`}
+      {...(pcLayout ? { 'data-patio-vm-tab-panel': '' } : {})}
     >
       <div className="relative min-w-0">
         {collapsible ? (
@@ -465,7 +465,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
         {isOpen ? (
         <div
           className={`patio-vm-lab-body border-t border-zinc-200/60 bg-zinc-50/90 dark:border-white/[0.06] dark:bg-white/[0.02] ${
-            pcLayout ? 'space-y-5 px-3.5 py-3.5 sm:px-4 sm:py-4' : 'space-y-3 px-3 py-3 sm:px-4 sm:py-4'
+            pcLayout ? 'space-y-4 px-3 pt-2.5 pb-3 sm:px-3.5 sm:pt-2.5 sm:pb-3.5' : 'space-y-3 px-3 py-3 sm:px-4 sm:py-4'
           }`}
         >
           {/* 1. Serviços já enviados — logo abaixo do título */}
@@ -1062,6 +1062,11 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
         ) : null}
       </div>
     </div>
+  );
+
+  return (
+  <>
+    {wrapClassName ? <div className={wrapClassName}>{card}</div> : card}
 
     {itemPickerOverlay}
 
@@ -1224,6 +1229,6 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
         </div>
       </ModalPortal>
     ) : null}
-  </div>
+  </>
   );
 };

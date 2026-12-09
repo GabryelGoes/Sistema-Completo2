@@ -147,7 +147,7 @@ html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-tabs [role='tab'] .
   animation: patio-vm-pilot-fade-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
-html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-main-col > * {
+html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-main-col > *:not([data-patio-vm-chrome-sentinel]) {
   animation: patio-vm-pilot-tab-panel-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
