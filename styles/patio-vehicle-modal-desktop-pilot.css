@@ -160,7 +160,7 @@ html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-main-col > * {
  * inverter limpo se o estado mudar — sem “tremer” no meio.
  */
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-desktop-header {
-  transition: padding 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: padding 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-desktop-header {
@@ -170,18 +170,18 @@ html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.pati
 
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-desktop-header > div {
   gap: 0.35rem;
-  transition: gap 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: gap 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-header-meta--pc,
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome .patio-vm-header-submeta {
   overflow: hidden;
-  max-height: 12rem;
+  max-height: 16rem;
   opacity: 1;
   transition:
-    max-height 0.3s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
-    margin 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    max-height 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+    margin 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html[data-device='desktop'] .patio-vm-motion-pilot .patio-vm-desktop-chrome.patio-vm-chrome-compact .patio-vm-header-meta--pc,

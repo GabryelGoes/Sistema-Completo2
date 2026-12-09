@@ -440,21 +440,35 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-
   box-shadow: none;
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-meta-card {
+/* Meta Cliente/Km/… — não aplicar a botões de etapa (cores operacionais). */
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-meta-card:not(.patio-vm-aside-stage-btn) {
   border: 0;
   border-radius: var(--rda-radius-group);
   background: var(--rda-group);
   box-shadow: none;
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-meta-card:hover {
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-meta-card:not(.patio-vm-aside-stage-btn):hover {
   box-shadow: none;
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-meta-card[aria-expanded='true'] {
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-meta-card[aria-expanded='true']:not(.patio-vm-aside-stage-btn) {
   background: color-mix(in srgb, var(--rda-action) 14%, var(--rda-group));
   border-color: transparent;
   box-shadow: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-aside-stage-btn {
+  background-image: none;
+  /* Preserva a cor da etapa vinda de modalStatusConfig.style */
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-aside-stock > .patio-vm-card,
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-aside-comments.patio-vm-card {
+  border-radius: var(--rda-radius-card);
+  overflow: hidden;
+  background: var(--rda-surface);
 }
 
 html[data-device='desktop'] .rda-native-os-surface .rda-native-os-input {
@@ -471,6 +485,33 @@ html[data-device='desktop'] .rda-native-os-surface .rda-native-os-input {
 html[data-device='desktop'] .rda-native-os-surface .rda-native-os-input:focus {
   box-shadow: 0 0 0 2px var(--rda-focus-ring);
   outline: none;
+}
+
+/* Abas Orçamentos / Histórico / Lab — superfícies e CTAs sem contorno */
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-orc-verify {
+  border: 0;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-hist-v6 .patio-vm-hist-visit {
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-lab-v6 .patio-vm-lab-new {
+  border: 0;
+  background: var(--rda-group);
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-lab-v6 .patio-vm-lab-link-row {
+  border: 0;
+  box-shadow: none;
+  background: var(--rda-surface);
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-native-os-surface .patio-vm-lab-v6 .patio-vm-lab-link-row:focus-within {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
 }
 
 @keyframes rda-native-overlay-in {

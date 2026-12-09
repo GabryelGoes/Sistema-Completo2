@@ -3083,9 +3083,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
     let compact = false;
     let settling = false;
     let settleTimer = 0;
-    const ENTER_AT = 56;
-    const EXIT_AT = 2;
-    const SETTLE_MS = 360;
+    // Histerese larga: recolher o meta muda o layout e o scrollTop — sem isso o chrome treme.
+    const ENTER_AT = 88;
+    const EXIT_AT = 36;
+    const SETTLE_MS = 320;
 
     const clearSettle = () => {
       if (!settleTimer) return;
@@ -3102,11 +3103,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
       settling = true;
       setPatioPcChromeCompact(next);
       clearSettle();
+      // Não reavaliar ao fim da animação: o collapse sobe o conteúdo e
+      // um resync imediato invertia o estado no meio do gesto.
       settleTimer = window.setTimeout(() => {
         settling = false;
         settleTimer = 0;
-        // Reavalia só depois da animação — evita flip no meio.
-        syncFromScroll();
       }, SETTLE_MS);
     };
 
@@ -14002,7 +14003,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                              <div
                                ref={commentsListRef}
                                data-os-comments-scroll=""
-                               className={`${patioVehicleVm.commentsList} patio-vm-aside-comments-list os-comments-scroll !bg-[#E5DDD5]/55 dark:!bg-zinc-950/80 ${
+                               className={`${patioVehicleVm.commentsList} patio-vm-aside-comments-list os-comments-scroll border-t border-zinc-200/60 bg-zinc-50/90 dark:border-white/[0.06] dark:bg-white/[0.02] ${
                                  isPatioPcModal
                                    ? 'max-h-[min(62vh,34rem)] overflow-y-auto overscroll-contain custom-scrollbar xl:max-h-[min(68vh,38rem)]'
                                    : 'max-h-[min(40vh,18rem)] overflow-y-auto overscroll-contain custom-scrollbar sm:max-h-[min(42vh,19rem)]'
@@ -14069,7 +14070,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                sending={sendingComment}
                                inputClassName={
                                  isPatioPcModal
-                                   ? `${vin} !bg-zinc-100 !rounded-xl border border-zinc-200 dark:!bg-zinc-900 dark:border-zinc-700`
+                                   ? 'patio-os-comment-input w-full min-w-0 flex-1 resize-none rounded-[var(--rda-radius-field)] border-0 bg-[var(--rda-input)] px-3 text-[13px] leading-[1.35] text-[color:var(--rda-text)] placeholder:text-[color:var(--rda-text-secondary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--rda-focus-ring)]'
                                    : vin
                                }
                                draftRef={newCommentRef}

@@ -514,7 +514,11 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
                 return (
                   <div
                     key={link.id}
-                    className="patio-vm-lab-link-row flex items-start gap-3 rounded-xl border border-zinc-200/70 bg-white/95 p-3 dark:border-white/[0.1] dark:bg-zinc-950/60"
+                    className={
+                      pcLayout
+                        ? 'patio-vm-lab-link-row flex items-start gap-3 rounded-[11px] border-0 bg-[var(--rda-surface,#fff)] p-3 dark:bg-[var(--rda-surface,#242426)]'
+                        : 'patio-vm-lab-link-row flex items-start gap-3 rounded-xl border border-zinc-200/70 bg-white/95 p-3 dark:border-white/[0.1] dark:bg-zinc-950/60'
+                    }
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-semibold text-zinc-900 dark:text-zinc-100">
@@ -631,7 +635,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
               })}
           </div>
           ) : pcLayout ? (
-            <div className="rounded-xl border border-dashed border-zinc-300/90 bg-white/80 px-3.5 py-4 text-center dark:border-white/[0.12] dark:bg-zinc-950/40">
+            <div className="rounded-[11px] border-0 bg-[var(--rda-group,#f5f5f7)] px-3.5 py-4 text-center dark:bg-[var(--rda-group,#2c2c2f)]">
               <p className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-100">
                 Nenhum serviço enviado ainda
               </p>
@@ -644,17 +648,17 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
           <div
             className={
               pcLayout
-                ? 'patio-vm-lab-new space-y-3 rounded-xl border border-zinc-200/80 bg-white/95 p-3.5 dark:border-white/[0.1] dark:bg-zinc-950/55 sm:p-4'
+                ? 'patio-vm-lab-new space-y-3 rounded-[11px] border-0 bg-[var(--rda-group,#f5f5f7)] p-3.5 dark:bg-[var(--rda-group,#2c2c2f)] sm:p-4'
                 : 'contents'
             }
           >
           {pcLayout ? (
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+              <p className="text-[13px] font-semibold tracking-tight text-[color:var(--rda-text,#1c1c1e)] dark:text-[color:var(--rda-text,#f5f5f7)]">
                 Novo envio
               </p>
               {busy ? (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[color:var(--rda-text-secondary,#777780)]">
                   <DynamicPill size="compact" />
                   Processando…
                 </span>
@@ -662,6 +666,182 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
             </div>
           ) : null}
 
+          {pcLayout ? (
+            <>
+              {/* PC: Item + Garantia */}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                <div className="min-w-0 space-y-1.5">
+                  <label className="block text-[11px] font-medium text-[color:var(--rda-text-secondary,#777780)]">
+                    Item a enviar
+                  </label>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setItemPickerOpen(true);
+                    }}
+                    disabled={busy}
+                    className={`${inputClass} relative z-[1] !flex !h-[34px] min-w-0 w-full !cursor-pointer items-center justify-between gap-2 !rounded-[7px] !border-0 !bg-[var(--rda-input,#eaeaf0)] !px-2.5 !py-0 text-left text-[12px] dark:!bg-[var(--rda-input,#363639)] disabled:opacity-55`}
+                  >
+                    <span
+                      className={`min-w-0 flex-1 truncate ${
+                        selectedItemLabel
+                          ? 'font-medium text-zinc-900 dark:text-zinc-100'
+                          : 'text-zinc-400 dark:text-zinc-500'
+                      }`}
+                    >
+                      {selectedItemLabel || 'Selecione o item'}
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" aria-hidden />
+                  </button>
+                  {manualProductName ? (
+                    <input
+                      value={newLabProductOther}
+                      onChange={(e) => onLabProductOtherChange(e.target.value)}
+                      placeholder="Nome do item"
+                      className={`${inputClass} !h-[34px] !rounded-[7px] !border-0 !bg-[var(--rda-input,#eaeaf0)] !py-0 text-[12px] dark:!bg-[var(--rda-input,#363639)]`}
+                      autoFocus
+                    />
+                  ) : null}
+                </div>
+                {typeof onLabServiceGarantiaChange === 'function' ? (
+                  <button
+                    type="button"
+                    onClick={() => onLabServiceGarantiaChange(!newLabServiceGarantia)}
+                    disabled={busy}
+                    aria-pressed={newLabServiceGarantia}
+                    title={
+                      newLabServiceGarantia
+                        ? 'Garantia ativa — a OS nasce com etiqueta Garantia'
+                        : 'Marcar envio como garantia'
+                    }
+                    className={`inline-flex h-[34px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] border-0 px-3 text-[11px] font-semibold transition-[background-color,color,filter] disabled:opacity-55 ${
+                      newLabServiceGarantia
+                        ? 'bg-red-600 text-white hover:brightness-110 dark:bg-red-500'
+                        : 'bg-[var(--rda-danger-soft,rgba(255,59,48,0.12))] text-[color:var(--rda-danger,#ff3b30)] hover:brightness-95'
+                    }`}
+                  >
+                    <Tag className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+                    Garantia
+                  </button>
+                ) : null}
+              </div>
+
+              {/* PC: Origem + Serviço */}
+              <div className="patio-vm-lab-compose grid grid-cols-1 gap-2 sm:grid-cols-[148px_minmax(0,1fr)]">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-[color:var(--rda-text-secondary,#777780)]">
+                    Origem
+                  </label>
+                  <select
+                    value={newLabServiceMode}
+                    onChange={(e) => onLabServiceModeChange(e.target.value === 'manual' ? 'manual' : 'budget')}
+                    className={`${inputClass} !h-[34px] !rounded-[7px] !border-0 !bg-[var(--rda-input,#eaeaf0)] !py-0 text-[12px] dark:!bg-[var(--rda-input,#363639)]`}
+                  >
+                    <option value="budget">Do orçamento</option>
+                    <option value="manual">Manual</option>
+                  </select>
+                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <label className="block text-[11px] font-medium text-[color:var(--rda-text-secondary,#777780)]">
+                    Serviço
+                  </label>
+                  {newLabServiceMode === 'budget' ? (
+                    <select
+                      value={newLabBudgetRef}
+                      onChange={(e) => onLabBudgetRefChange(e.target.value)}
+                      className={`${inputClass} !h-[34px] w-full !rounded-[7px] !border-0 !bg-[var(--rda-input,#eaeaf0)] !py-0 text-[12px] dark:!bg-[var(--rda-input,#363639)]`}
+                    >
+                      <option value="">Selecione o serviço do orçamento</option>
+                      {budgetServiceOptions.map((opt) => (
+                        <option key={opt.key} value={opt.key}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      value={newLabManualLabel}
+                      onChange={(e) => onLabManualLabelChange(e.target.value)}
+                      placeholder="Descrição do serviço"
+                      className={`${inputClass} !h-[34px] w-full !rounded-[7px] !border-0 !bg-[var(--rda-input,#eaeaf0)] !py-0 text-[12px] dark:!bg-[var(--rda-input,#363639)]`}
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* PC: Detalhes */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-lab-service-details"
+                  className="block text-[11px] font-medium text-[color:var(--rda-text-secondary,#777780)]"
+                >
+                  Detalhes{' '}
+                  <span className="font-normal text-zinc-400 dark:text-zinc-500">(opcional)</span>
+                </label>
+                <textarea
+                  id="new-lab-service-details"
+                  value={newLabServiceDetails}
+                  onChange={(e) => onLabServiceDetailsChange(e.target.value)}
+                  placeholder="Observações"
+                  rows={2}
+                  maxLength={2000}
+                  disabled={busy}
+                  className={`${inputClass} min-h-[64px] resize-y !rounded-[7px] !border-0 !bg-[var(--rda-input,#eaeaf0)] text-[12px] leading-relaxed dark:!bg-[var(--rda-input,#363639)] disabled:opacity-55`}
+                />
+              </div>
+
+              {/* PC: Arquivos + Enviar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                {onSelectedPatioAttachmentPathsChange && patioAttachments.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setPatioFilesPanelOpen((v) => !v)}
+                    disabled={busy}
+                    aria-expanded={patioFilesPanelOpen}
+                    className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-[8px] border-0 bg-[var(--rda-input,#eaeaf0)] px-3 text-[12px] font-semibold text-zinc-700 transition-[transform,background-color] hover:brightness-95 active:scale-[0.98] disabled:opacity-55 dark:bg-[var(--rda-input,#363639)] dark:text-zinc-200"
+                  >
+                    <Paperclip className="h-3.5 w-3.5 text-[#007AFF]" strokeWidth={2.25} aria-hidden />
+                    Arquivos
+                    {selectedPatioAttachmentPaths.length > 0 ? (
+                      <span className="rounded-md bg-[#007AFF]/12 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[#007AFF] dark:bg-[#007AFF]/20 dark:text-[#9ec9ff]">
+                        {selectedPatioAttachmentPaths.length}
+                      </span>
+                    ) : null}
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  onClick={onCreateLabService}
+                  disabled={busy}
+                  className="inline-flex h-[34px] min-w-[108px] items-center justify-center gap-1.5 rounded-[8px] border-0 bg-[var(--rda-action,#007AFF)] px-4 text-[12px] font-semibold text-white transition-[transform,background-color] hover:bg-[var(--rda-action-hover,#0066d6)] active:scale-[0.98] disabled:opacity-55"
+                >
+                  {creatingLabService ? <DynamicPill size="compact" /> : <Plus className="h-3.5 w-3.5" aria-hidden />}
+                  Enviar
+                  {newLabServiceGarantia ? (
+                    <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+                      Garantia
+                    </span>
+                  ) : null}
+                </button>
+              </div>
+
+              {onSelectedPatioAttachmentPathsChange && patioAttachments.length > 0 && patioFilesPanelOpen ? (
+                <div className="rounded-[8px] border-0 bg-[var(--rda-surface,#fff)] p-3 dark:bg-[var(--rda-surface,#242426)]">
+                  <PatioOriginAttachmentsPicker
+                    attachments={patioAttachments}
+                    selectedPaths={selectedPatioAttachmentPaths}
+                    onChange={onSelectedPatioAttachmentPathsChange}
+                    disabled={busy}
+                  />
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <>
           {/* 1. Item a enviar + Enviar como garantia */}
           <div className="space-y-2">
             <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
@@ -742,11 +922,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
           </div>
 
           {/* 2. Serviço (orçamento / manual) */}
-          <div
-            className={`patio-vm-lab-compose grid grid-cols-1 gap-2 ${
-              pcLayout ? 'sm:grid-cols-[160px_minmax(0,1fr)]' : 'sm:grid-cols-[180px_minmax(0,1fr)]'
-            }`}
-          >
+          <div className="patio-vm-lab-compose grid grid-cols-1 gap-2 sm:grid-cols-[180px_minmax(0,1fr)]">
             <select
               value={newLabServiceMode}
               onChange={(e) => onLabServiceModeChange(e.target.value === 'manual' ? 'manual' : 'budget')}
@@ -794,12 +970,10 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
               value={newLabServiceDetails}
               onChange={(e) => onLabServiceDetailsChange(e.target.value)}
               placeholder="Observações"
-              rows={pcLayout ? 2 : 3}
+              rows={3}
               maxLength={2000}
               disabled={busy}
-              className={`${inputClass} resize-y text-[13px] leading-relaxed disabled:opacity-55 ${
-                pcLayout ? 'min-h-[72px]' : 'min-h-[88px]'
-              }`}
+              className={`${inputClass} min-h-[88px] resize-y text-[13px] leading-relaxed disabled:opacity-55`}
             />
           </div>
 
@@ -850,6 +1024,8 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
               </span>
             ) : null}
           </button>
+            </>
+          )}
           </div>
 
           {/* 6. Envios rápidos → abre modal com lista */}
@@ -860,7 +1036,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
               disabled={busy}
               className={`patio-vm-lab-quick group flex w-full items-center gap-3 rounded-xl border-0 px-3.5 py-3 text-left shadow-none transition-[background-color,transform] hover:bg-zinc-50 active:scale-[0.995] disabled:opacity-55 ${
                 pcLayout
-                  ? 'border border-zinc-200/80 bg-white dark:border-white/[0.1] dark:bg-zinc-950/55 dark:hover:bg-zinc-900'
+                  ? 'bg-[var(--rda-group,#f5f5f7)] dark:bg-[var(--rda-group,#2c2c2f)] dark:hover:brightness-110'
                   : 'bg-white dark:bg-zinc-950/55 dark:hover:bg-zinc-900'
               }`}
             >
