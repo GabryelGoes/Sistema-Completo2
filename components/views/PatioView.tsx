@@ -156,6 +156,7 @@ import {
 import { ModalPortal } from '../ui/ModalPortal';
 import { useModalPortalHost } from '../ui/ModalPortalHostContext';
 import { useBrowserBackLayer, markProgrammaticHistoryBack } from '../ui/BackNavigationContext';
+import { RdaNativeFormActions } from '../rdaNative';
 import {
   iosModalClose,
   iosModalInsetCard,
@@ -2441,7 +2442,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   const handleJumpToCustomerNameEdit = useCallback(() => {
     if (isPatioPcModal) {
-      setIsDadosFichaExpanded((v) => !v);
+      // PC (RDA Native): abre modal centralizado "Dados da ficha".
+      setIsDadosFichaExpanded(true);
       setFocusCustomerNameAfterExpand(true);
       return;
     }
@@ -2487,7 +2489,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
   /** Piloto Apple Design: motion só no modal da OS em PC (não tablet/mobile/peek). */
   const patioVmMotionPilotClass =
     isPatioPcModal && !(isBudgetOpen && budgetOsPeekOpen) ? 'patio-vm-motion-pilot' : '';
-  const patioPcFichaOpen = isPatioPcModal && isDadosFichaExpanded;
+  /** RDA Native: ficha no PC é modal centralizado — não expande o chrome da OS. */
+  const patioPcFichaOpen = false;
   const patioVehicleModalOverlayClass = useMemo(() => {
     const fichaOpenClass = patioPcFichaOpen ? ' patio-vm-ficha-open' : '';
     if (isBudgetOpen && budgetOsPeekOpen) {
@@ -2497,7 +2500,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       return patioVehicleVm.overlay.replace('z-[100]', 'z-[320]');
     }
     if (desktopShell) {
-      return `${desktopShellViewportOverlayClass(true)} patio-vehicle-modal patio-vehicle-modal--desktop patio-vm-shell-v1${fichaOpenClass} ${patioVmMotionPilotClass} flex min-h-0 flex-col overflow-hidden bg-[#F2F2F7] dark:bg-[#0a0a0a] animate-in fade-in duration-200`;
+      return `${desktopShellViewportOverlayClass(true)} patio-vehicle-modal patio-vehicle-modal--desktop patio-vm-shell-v1 rda-native-os-surface${fichaOpenClass} ${patioVmMotionPilotClass} flex min-h-0 flex-col overflow-hidden bg-[var(--rda-canvas)] animate-in fade-in duration-200`;
     }
     return `${patioVehicleVm.overlay}${fichaOpenClass} ${patioVmMotionPilotClass}`.trim();
   }, [
@@ -2973,7 +2976,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
     () => setAbsentBoardOpen(false)
   );
   /** PC: Esc/voltar fecha só a ficha do cliente (acima da OS na pilha). */
-  useBrowserBackLayer(patioPcFichaOpen && patioPortalsVisible, () => setIsDadosFichaExpanded(false));
+  useBrowserBackLayer(
+    isPatioPcModal && isDadosFichaExpanded && patioPortalsVisible,
+    () => setIsDadosFichaExpanded(false)
+  );
 
   useEffect(() => {
     if (!selectedCard) setIsLabOsToolsOpen(false);
@@ -5639,6 +5645,40 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setIsSavingDesc(false);
     }
   };
+
+  const discardDadosFichaChanges = useCallback(() => {
+    if (!serviceOrderDetail) {
+      setIsDadosFichaExpanded(false);
+      return;
+    }
+    const c = serviceOrderDetail.customers;
+    setEditFichaForm({
+      name: c?.name ?? '',
+      cpf: c?.cpf ?? '',
+      phone: c?.phone ?? '',
+      email: c?.email ?? '',
+      cep: c?.cep ?? '',
+      address: c?.address ?? '',
+      addressNumber: c?.address_number ?? '',
+      vehicleModel: serviceOrderDetail.vehicle_model ?? '',
+      vehicleBrand: serviceOrderDetail.vehicle_brand ?? '',
+      moduleIdentification: serviceOrderDetail.module_identification ?? '',
+      plate: (serviceOrderDetail.plate ?? '').toUpperCase(),
+      mileageKm: serviceOrderDetail.mileage_km ?? '',
+      vehicleColor: serviceOrderDetail.vehicle_color ?? '',
+      vehicleYear: serviceOrderDetail.vehicle_year ?? '',
+      vehicleEngineInfo: serviceOrderDetail.vehicle_engine_info ?? '',
+      vehicleChassis: serviceOrderDetail.vehicle_chassis ?? '',
+      moduleKind: parseModuleKind(serviceOrderDetail.module_kind) ?? '',
+      moduleVehicleKind: parseModuleVehicleKind(serviceOrderDetail.module_vehicle_kind) ?? '',
+      moduleProductOther: serviceOrderDetail.module_product_other ?? '',
+      issueDescription: stripLegacyVehicleCategoryFromComplaint(
+        serviceOrderDetail.issue_description ?? selectedCard?.desc ?? ''
+      ),
+    });
+    editFichaDirtyRef.current = false;
+    setIsDadosFichaExpanded(false);
+  }, [serviceOrderDetail, selectedCard?.desc]);
 
   const handleSaveEditFicha = async () => {
     if (!selectedCard || !serviceOrderDetail?.customers?.id) return;
@@ -11857,37 +11897,54 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         </div>
                         ) : null}
 
-                        {/* Dados da ficha — PC: expande no cabeçalho; tablet/mobile: modal (não tela cheia) */}
+                        {/* Dados da ficha — PC: modal RDA Native; tablet/mobile: modal touch intacto */}
                         {serviceOrderDetail && (isPatioPcModal ? isDadosFichaExpanded : dadosFichaPresence.mounted) && (
+                        <ModalPortal>
                         <div
                           className={
                             isPatioPcModal
-                              ? 'patio-vm-ficha-panel mt-2 w-full min-h-0'
+                              ? 'rda-native-overlay'
                               : `fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[16px] sm:p-5 ${modalBackdropAnimClass(dadosFichaPresence.exiting)}`
                           }
                           onClick={
                             isPatioPcModal
-                              ? undefined
+                              ? discardDadosFichaChanges
                               : () => setIsDadosFichaExpanded(false)
                           }
                         >
                       <div
                         ref={customerDataSectionRef}
-                        role={isPatioPcModal ? undefined : 'dialog'}
-                        aria-modal={isPatioPcModal ? undefined : true}
+                        role="dialog"
+                        aria-modal={true}
+                        aria-labelledby={isPatioPcModal ? 'patio-dados-ficha-title' : undefined}
                         aria-label={isPatioPcModal ? undefined : 'Dados da ficha'}
                         className={
                           isPatioPcModal
-                            ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
+                            ? 'rda-native-modal'
                             : `relative flex max-h-[min(88dvh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem))] w-full max-w-[min(36rem,100%)] min-h-0 flex-col overflow-hidden ${iosVehicleModalShell} ${modalSheetAnimClass(dadosFichaPresence.exiting)}`
                         }
-                        onClick={
+                        style={
                           isPatioPcModal
-                            ? undefined
-                            : (e) => e.stopPropagation()
+                            ? ({ ['--rda-modal-width' as string]: '780px' } as React.CSSProperties)
+                            : undefined
                         }
+                        onClick={(e) => e.stopPropagation()}
                       >
-                      {!isPatioPcModal ? (
+                      {isPatioPcModal ? (
+                        <header className="rda-native-modal__header">
+                          <h2 id="patio-dados-ficha-title" className="rda-native-modal__title">
+                            Dados da ficha
+                          </h2>
+                          <button
+                            type="button"
+                            className="rda-native-modal__close"
+                            onClick={discardDadosFichaChanges}
+                            aria-label="Fechar"
+                          >
+                            <X className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
+                          </button>
+                        </header>
+                      ) : (
                         <div className="relative shrink-0 overflow-hidden border-b border-zinc-200/70 bg-white/90 dark:border-white/[0.08] dark:bg-zinc-950/40">
                           <div
                             className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_100%_-20%,rgba(0,122,255,0.10),transparent_55%),radial-gradient(ellipse_90%_70%_at_-10%_120%,rgba(245,208,11,0.10),transparent_50%)] dark:bg-[radial-gradient(ellipse_120%_80%_at_100%_-20%,rgba(0,122,255,0.16),transparent_55%),radial-gradient(ellipse_90%_70%_at_-10%_120%,rgba(245,208,11,0.12),transparent_52%)]"
@@ -11939,21 +11996,25 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             aria-hidden
                           />
                         </div>
-                      ) : null}
+                      )}
                       <div
                         ref={customerFichaScrollRef}
                         className={
                           isPatioPcModal
-                            ? `${vi} patio-vm-ficha-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain shadow-none`
+                            ? 'rda-native-modal__body rda-ficha-scope'
                             : 'patio-vm-scroll--minimal min-h-0 flex-1 overflow-y-auto overscroll-none'
                         }
                       >
                         <div
-                          className={`flex flex-col bg-zinc-50/90 dark:bg-white/[0.02] ${
-                            isPatioTabletLikeModal
-                              ? 'patio-os-touch-ficha-fields gap-4 p-3.5 sm:p-4'
-                              : 'gap-6 p-5 sm:p-6'
-                          }`}
+                          className={
+                            isPatioPcModal
+                              ? 'rda-native-ficha-grid'
+                              : `flex flex-col bg-zinc-50/90 dark:bg-white/[0.02] ${
+                                  isPatioTabletLikeModal
+                                    ? 'patio-os-touch-ficha-fields gap-4 p-3.5 sm:p-4'
+                                    : 'gap-6 p-5 sm:p-6'
+                                }`
+                          }
                         >
                           {isPatioPcModal &&
                           (loadingDetails ||
@@ -11967,40 +12028,40 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               <div className="order-1">
                               {serviceOrderDetail.customers && (
                                 <div className="space-y-3">
-                                  <p className={`${iosLabel} ml-0.5`}>Cliente</p>
-                                  <div className={`${vi} space-y-4 p-4 sm:p-5`}>
+                                  <p className={`${isPatioPcModal ? 'rda-native-label' : iosLabel} ml-0.5`}>Cliente</p>
+                                  <div className={`${isPatioPcModal ? 'rda-native-section' : vi} space-y-4 ${isPatioPcModal ? 'p-3' : 'p-4 sm:p-5'}`}>
                                     <div>
-                                      <label className={iosLabel}>Nome</label>
+                                      <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Nome</label>
                                       <input ref={customerNameInputRef} value={editFichaForm.name} onChange={(e) => setEditFichaForm(f => ({ ...f, name: e.target.value }))} className={vin} placeholder="Nome" />
                                     </div>
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                       <div>
-                                        <label className={iosLabel}>Telefone</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Telefone</label>
                                         <input value={editFichaForm.phone} onChange={(e) => setEditFichaForm(f => ({ ...f, phone: e.target.value }))} className={vin} placeholder="Telefone" />
                                       </div>
                                       <div>
-                                        <label className={iosLabel}>E-mail</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>E-mail</label>
                                         <input type="email" value={editFichaForm.email} onChange={(e) => setEditFichaForm(f => ({ ...f, email: e.target.value }))} className={vin} placeholder="E-mail" />
                                       </div>
                                     </div>
                                     <div>
-                                      <label className={iosLabel}>CPF</label>
+                                      <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>CPF</label>
                                       <input value={editFichaForm.cpf} onChange={(e) => setEditFichaForm(f => ({ ...f, cpf: e.target.value }))} className={vin} placeholder="CPF" />
                                     </div>
                                   </div>
-                                  <p className={`${iosLabel} ml-0.5`}>Endereço</p>
-                                  <div className={`${vi} space-y-4 p-4 sm:p-5`}>
+                                  <p className={`${isPatioPcModal ? 'rda-native-label' : iosLabel} ml-0.5`}>Endereço</p>
+                                  <div className={`${isPatioPcModal ? 'rda-native-section' : vi} space-y-4 ${isPatioPcModal ? 'p-3' : 'p-4 sm:p-5'}`}>
                                     <div>
-                                      <label className={iosLabel}>Logradouro</label>
+                                      <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Logradouro</label>
                                       <input value={editFichaForm.address} onChange={(e) => setEditFichaForm(f => ({ ...f, address: e.target.value }))} className={vin} placeholder="Endereço" />
                                     </div>
                                     <div className="grid grid-cols-2 gap-3 sm:gap-4">
                                       <div>
-                                        <label className={iosLabel}>Nº</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Nº</label>
                                         <input value={editFichaForm.addressNumber} onChange={(e) => setEditFichaForm(f => ({ ...f, addressNumber: e.target.value }))} className={vin} placeholder="Nº" />
                                       </div>
                                       <div>
-                                        <label className={iosLabel}>CEP</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>CEP</label>
                                         <input value={editFichaForm.cep} onChange={(e) => setEditFichaForm(f => ({ ...f, cep: e.target.value }))} className={vin} placeholder="CEP" />
                                       </div>
                                     </div>
@@ -12011,17 +12072,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               <div className="order-2">
                               <div className="space-y-3">
                                 <div className="ml-0.5 flex flex-wrap items-center justify-between gap-2">
-                                  <p className={iosLabel}>{isModuleMode ? 'Módulo' : 'Veículo'}</p>
+                                  <p className={isPatioPcModal ? 'rda-native-label' : iosLabel}>{isModuleMode ? 'Módulo' : 'Veículo'}</p>
                                 </div>
-                                <div className={`${vi} space-y-4 p-4 sm:p-5`}>
+                                <div className={`${isPatioPcModal ? 'rda-native-section' : vi} space-y-4 ${isPatioPcModal ? 'p-3' : 'p-4 sm:p-5'}`}>
                                   {!isModuleMode && (
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                       <div>
-                                        <label className={iosLabel}>Marca / montadora</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Marca / montadora</label>
                                         <input value={editFichaForm.vehicleBrand} onChange={(e) => setEditFichaForm(f => ({ ...f, vehicleBrand: e.target.value }))} className={vin} placeholder="Marca" />
                                       </div>
                                       <div>
-                                        <label className={iosLabel}>Modelo (no card)</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Modelo (no card)</label>
                                         <input value={editFichaForm.vehicleModel} onChange={(e) => setEditFichaForm(f => ({ ...f, vehicleModel: e.target.value }))} className={vin} placeholder="Modelo" />
                                       </div>
                                     </div>
@@ -12029,15 +12090,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   {isModuleMode && (
                                     <>
                                       <div>
-                                        <label className={iosLabel}>Veículo / referência</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Veículo / referência</label>
                                         <input value={editFichaForm.vehicleModel} onChange={(e) => setEditFichaForm(f => ({ ...f, vehicleModel: e.target.value }))} className={vin} placeholder="Modelo" />
                                       </div>
                                       <div>
-                                        <label className={iosLabel}>Identificação da peça</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Identificação da peça</label>
                                         <input value={editFichaForm.moduleIdentification} onChange={(e) => setEditFichaForm(f => ({ ...f, moduleIdentification: e.target.value }))} className={vin} placeholder="Módulo" />
                                       </div>
                                       <div>
-                                        <label className={iosLabel}>Tipo de peça</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Tipo de peça</label>
                                         <select
                                           value={editFichaForm.moduleKind}
                                           onChange={(e) => {
@@ -12060,7 +12121,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                       </div>
                                       {editFichaForm.moduleKind === 'outro' && (
                                         <div>
-                                          <label className={iosLabel}>Qual peça entrou?</label>
+                                          <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Qual peça entrou?</label>
                                           <input
                                             value={editFichaForm.moduleProductOther}
                                             onChange={(e) => setEditFichaForm((f) => ({ ...f, moduleProductOther: e.target.value }))}
@@ -12070,7 +12131,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                         </div>
                                       )}
                                       <div>
-                                        <label className={iosLabel}>Peça de</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Peça de</label>
                                         <div className="grid grid-cols-2 gap-2">
                                           {MODULE_VEHICLE_KIND_OPTIONS.map((opt) => {
                                             const selected = editFichaForm.moduleVehicleKind === opt.value;
@@ -12186,7 +12247,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                     <>
                                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div>
-                                          <label className={iosLabel}>Placa</label>
+                                          <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Placa</label>
                                           <div className="space-y-2">
                                             <input
                                               value={editFichaForm.plate}
@@ -12221,31 +12282,31 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                           </div>
                                         </div>
                                         <div>
-                                          <label className={iosLabel}>Quilometragem</label>
+                                          <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Quilometragem</label>
                                           <input value={editFichaForm.mileageKm} onChange={(e) => setEditFichaForm(f => ({ ...f, mileageKm: e.target.value }))} className={vin} placeholder="Km" />
                                         </div>
                                       </div>
                                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                         <div>
-                                          <label className={iosLabel}>Cor</label>
+                                          <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Cor</label>
                                           <input value={editFichaForm.vehicleColor} onChange={(e) => setEditFichaForm(f => ({ ...f, vehicleColor: e.target.value }))} className={vin} placeholder="Cor" />
                                         </div>
                                         <div>
-                                          <label className={iosLabel}>Ano</label>
+                                          <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Ano</label>
                                           <input value={editFichaForm.vehicleYear} onChange={(e) => setEditFichaForm(f => ({ ...f, vehicleYear: e.target.value }))} className={vin} placeholder="Ano" />
                                         </div>
                                         <div>
-                                          <label className={iosLabel}>Motor</label>
+                                          <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Motor</label>
                                           <input value={editFichaForm.vehicleEngineInfo} onChange={(e) => setEditFichaForm(f => ({ ...f, vehicleEngineInfo: e.target.value }))} className={vin} placeholder="Motor" />
                                         </div>
                                       </div>
                                       <div>
-                                        <label className={iosLabel}>Chassi</label>
+                                        <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Chassi</label>
                                         <input value={editFichaForm.vehicleChassis} onChange={(e) => setEditFichaForm(f => ({ ...f, vehicleChassis: e.target.value }))} className={vin} placeholder="Chassi" />
                                       </div>
                                       {can('canEditQueixa') ? (
                                         <div>
-                                          <label className={iosLabel}>Queixa do cliente</label>
+                                          <label className={isPatioPcModal ? 'rda-native-label' : iosLabel}>Queixa do cliente</label>
                                           <textarea
                                             rows={4}
                                             value={editFichaForm.issueDescription}
@@ -12267,13 +12328,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               </div>
                             </>
                           ) : (
-                            <div className="flex flex-col gap-6">
+                            <div className={isPatioPcModal ? 'contents' : 'flex flex-col gap-6'}>
                               <div className="order-1">
                               <div className="space-y-3">
                                 <div className="ml-0.5 flex flex-wrap items-center justify-between gap-2">
-                                  <p className={iosLabel}>{isModuleMode ? 'Módulo' : 'Veículo'}</p>
+                                  <p className={isPatioPcModal ? 'rda-native-label' : iosLabel}>{isModuleMode ? 'Módulo' : 'Veículo'}</p>
                                 </div>
-                                <div className={`${vi} divide-y divide-zinc-200/60 overflow-hidden p-0 dark:divide-white/[0.06]`}>
+                                <div className={`${isPatioPcModal ? 'rda-native-section' : vi} divide-y divide-zinc-200/60 overflow-hidden p-0 dark:divide-white/[0.06]`}>
                                   {!isModuleMode && serviceOrderDetail.vehicle_brand?.trim() ? (
                                     <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
                                       <Tag className="h-[18px] w-[18px] shrink-0 text-[#007AFF]/85" />
@@ -12400,8 +12461,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               {serviceOrderDetail.customers && (
                                 <>
                                   <div className="space-y-3">
-                                    <p className={`${iosLabel} ml-0.5`}>Cliente</p>
-                                    <div className={`${vi} divide-y divide-zinc-200/60 overflow-hidden p-0 dark:divide-white/[0.06]`}>
+                                    <p className={`${isPatioPcModal ? 'rda-native-label' : iosLabel} ml-0.5`}>Cliente</p>
+                                    <div className={`${isPatioPcModal ? 'rda-native-section' : vi} divide-y divide-zinc-200/60 overflow-hidden p-0 dark:divide-white/[0.06]`}>
                                       <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
                                         <User className="h-[18px] w-[18px] shrink-0 text-[#007AFF]/85" />
                                         <div className="min-w-0 flex-1">
@@ -12433,8 +12494,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                     </div>
                                   </div>
                                   <div className="space-y-3">
-                                    <p className={`${iosLabel} ml-0.5`}>Endereço</p>
-                                    <div className={`${vi} px-4 py-4 sm:px-5 sm:py-4`}>
+                                    <p className={`${isPatioPcModal ? 'rda-native-label' : iosLabel} ml-0.5`}>Endereço</p>
+                                    <div className={`${isPatioPcModal ? 'rda-native-section' : vi} ${isPatioPcModal ? 'px-3 py-3' : 'px-4 py-4 sm:px-5 sm:py-4'}`}>
                                       <div className="flex gap-3">
                                         <MapPin className="h-[18px] w-[18px] shrink-0 text-[#007AFF]/85 mt-0.5" />
                                         <p className="text-[15px] font-medium leading-relaxed text-zinc-900 dark:text-white">
@@ -12448,31 +12509,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               </div>
                             </div>
                           )}
-                          {can('canEditFicha') && (
+                          {!isPatioPcModal && can('canEditFicha') && (
                             <div className="order-3 flex flex-wrap items-center gap-2 border-t border-zinc-200/50 pt-4 dark:border-white/[0.06]">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  if (!serviceOrderDetail) return;
-                                  const c = serviceOrderDetail.customers;
-                                  setEditFichaForm({
-                                    name: c?.name ?? '', cpf: c?.cpf ?? '', phone: c?.phone ?? '', email: c?.email ?? '',
-                                    cep: c?.cep ?? '', address: c?.address ?? '', addressNumber: c?.address_number ?? '',
-                                    vehicleModel: serviceOrderDetail.vehicle_model ?? '', vehicleBrand: serviceOrderDetail.vehicle_brand ?? '', moduleIdentification: serviceOrderDetail.module_identification ?? '',
-                                    plate: (serviceOrderDetail.plate ?? '').toUpperCase(), mileageKm: serviceOrderDetail.mileage_km ?? '',
-                                    vehicleColor: serviceOrderDetail.vehicle_color ?? '',
-                                    vehicleYear: serviceOrderDetail.vehicle_year ?? '',
-                                    vehicleEngineInfo: serviceOrderDetail.vehicle_engine_info ?? '',
-                                    vehicleChassis: serviceOrderDetail.vehicle_chassis ?? '',
-                                    moduleKind: parseModuleKind(serviceOrderDetail.module_kind) ?? '',
-                                    moduleVehicleKind: parseModuleVehicleKind(serviceOrderDetail.module_vehicle_kind) ?? '',
-                                    moduleProductOther: serviceOrderDetail.module_product_other ?? '',
-                                    issueDescription: stripLegacyVehicleCategoryFromComplaint(
-                                      serviceOrderDetail.issue_description ?? selectedCard.desc ?? ''
-                                    ),
-                                  });
-                                  setIsDadosFichaExpanded(false);
-                                }}
+                                onClick={discardDadosFichaChanges}
                                 className="flex-1 min-w-[108px] rounded-lg border border-zinc-200/90 px-3 py-1.5 text-[12px] font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-white/[0.12] dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-white sm:flex-none"
                               >
                                 Cancelar
@@ -12494,8 +12535,33 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           )}
                         </div>
                       </div>
+                      {isPatioPcModal && can('canEditFicha') ? (
+                        <footer className="rda-native-modal__footer">
+                          <RdaNativeFormActions
+                            onCancel={discardDadosFichaChanges}
+                            onSave={() => void handleSaveEditFicha()}
+                            saving={editFichaSaving}
+                            saveDisabled={
+                              editFichaSaving ||
+                              loadingDetails ||
+                              serviceOrderDetail.customers?.id === SERVICE_ORDER_PLACEHOLDER_CUSTOMER_ID
+                            }
+                            saveContent={
+                              editFichaSaving ? (
+                                <>
+                                  <DynamicPill size="compact" />
+                                  Salvar
+                                </>
+                              ) : (
+                                'Salvar'
+                              )
+                            }
+                          />
+                        </footer>
+                      ) : null}
                       </div>
                     </div>
+                    </ModalPortal>
                   )}
                      </div>
                   </div>
