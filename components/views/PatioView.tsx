@@ -14305,34 +14305,34 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 setEditingReminderText('');
                 setIsRemindersOpen(false);
               }}
-              className={`${iosModalClose} bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-white/10 dark:text-zinc-300 dark:hover:bg-white/15`}
+              className="reminders-modal-close"
               aria-label="Fechar lembretes"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </button>
 
-            <div className="shrink-0 border-b border-zinc-200/80 bg-zinc-50/90 px-6 pb-5 pt-7 dark:border-white/[0.07] dark:bg-zinc-950/60 sm:px-8 sm:pt-8">
-              <div className="flex items-start gap-3 pr-10">
+            <div className="reminders-modal-header">
+              <div className="reminders-modal-header-row">
                 <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
                   {patioOrLabModuleIcon}
                 </IosAccentIconSquircle>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                  <p className="reminders-modal-kicker">
                     {isModuleMode ? 'Laboratório' : 'Pátio'}
                   </p>
-                  <h2 className="text-[22px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[26px]">
+                  <h2 className="reminders-modal-title">
                     Lembretes
                   </h2>
-                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[13px] text-zinc-500 dark:text-zinc-400">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-yellow" strokeWidth={2} />
+                  <p className="reminders-modal-subtitle">
+                    <Sparkles className="h-3 w-3 shrink-0 text-brand-yellow" strokeWidth={2} />
                     Visível para todo o time e admin — não deixe nada passar.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="shrink-0 border-b border-zinc-100 bg-white px-6 py-5 dark:border-white/[0.06] dark:bg-zinc-900 sm:px-8">
-              <p className={`${iosLabel} text-zinc-600 dark:text-zinc-300`}>Novo lembrete</p>
+            <div className="reminders-modal-composer">
+              <p className="reminders-modal-label">Novo lembrete</p>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -14373,15 +14373,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     setReminderSubmitting(false);
                   }
                 }}
-                className="mt-3 rounded-2xl border border-zinc-200/90 bg-zinc-50/80 p-4 shadow-[0_4px_20px_-6px_rgba(0,0,0,0.08),0_2px_10px_-4px_rgba(0,0,0,0.05)] dark:border-white/[0.08] dark:bg-zinc-950/50 dark:shadow-[0_8px_28px_-12px_rgba(0,0,0,0.35)] sm:p-5"
+                className="reminders-modal-form"
               >
                 {reminderSaveError && (
-                  <p className="mb-3 text-[13px] font-medium text-red-600 dark:text-red-400" role="alert">
+                  <p className="reminders-modal-error" role="alert">
                     {reminderSaveError}
                   </p>
                 )}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-                  <div className="min-w-0 flex-1">
+                <div className="reminders-modal-form-row">
+                  <div className="reminders-modal-field">
                     <input
                       type="text"
                       value={newReminder}
@@ -14390,49 +14390,43 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         if (reminderSaveError) setReminderSaveError(null);
                       }}
                       placeholder={isModuleMode ? 'Algo importante para os módulos…' : 'Algo importante para o pátio…'}
-                      className="w-full rounded-xl border border-zinc-200/95 bg-white px-4 py-3 text-[15px] text-zinc-900 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.06),0_4px_14px_-6px_rgba(0,0,0,0.07)] placeholder:text-zinc-400 focus:border-[#007AFF]/55 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 disabled:opacity-60 dark:border-white/[0.1] dark:bg-zinc-900/80 dark:text-white dark:placeholder:text-zinc-500 dark:shadow-none"
+                      className="reminders-modal-input"
                       disabled={reminderSubmitting}
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={!newReminder.trim() || reminderSubmitting}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-xl bg-[#007AFF] text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#0A84FF]"
+                    className="reminders-modal-add"
                     aria-label="Adicionar lembrete"
                   >
-                    {reminderSubmitting ? (
-                      <DynamicPill />
-                    ) : (
-                      <Plus className="h-5 w-5" strokeWidth={2.35} />
-                    )}
+                    {reminderSubmitting ? <DynamicPill size="compact" /> : 'Adicionar'}
                   </button>
                 </div>
               </form>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-zinc-50/50 px-6 py-5 custom-scrollbar dark:bg-zinc-950/40 sm:px-8">
+            <div className="reminders-modal-list custom-scrollbar">
               {remindersLoading && reminders.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-16">
+                <div className="reminders-modal-loading">
                   <DynamicPill size="lg" />
-                  <p className="text-[14px] text-zinc-500 dark:text-zinc-400">Carregando lembretes…</p>
+                  <p>Carregando lembretes…</p>
                 </div>
               ) : reminders.length === 0 ? (
-                <div className="rounded-2xl border border-zinc-200/90 bg-white py-12 text-center shadow-[0_6px_24px_-8px_rgba(0,0,0,0.08),0_2px_10px_-4px_rgba(0,0,0,0.05)] dark:border-white/[0.08] dark:bg-zinc-900/60 dark:shadow-[0_8px_28px_-12px_rgba(0,0,0,0.4)]">
-                  <p className="text-[15px] font-medium text-zinc-700 dark:text-zinc-200">Nada por aqui ainda</p>
-                  <p className="mt-2 text-[13px] text-zinc-500 dark:text-zinc-400">
+                <div className="reminders-modal-empty">
+                  <p className="reminders-modal-empty-title">Nada por aqui ainda</p>
+                  <p className="reminders-modal-empty-copy">
                     Adicione lembretes para o time não esquecer o que importa.
                   </p>
                 </div>
               ) : (
-                <ul className="space-y-3">
+                <ul className="reminders-modal-items">
                   {reminders.map((r) => {
                     const isEditing = editingReminderId === r.id;
                     return (
                     <li
                       key={r.id}
-                      className={`flex items-start gap-3 rounded-2xl border border-zinc-200/90 bg-white p-3.5 shadow-[0_6px_22px_-8px_rgba(0,0,0,0.09),0_2px_10px_-4px_rgba(0,0,0,0.05)] transition-opacity dark:border-white/[0.08] dark:bg-zinc-900/70 dark:shadow-[0_10px_32px_-12px_rgba(0,0,0,0.45)] ${
-                        r.done && !isEditing ? 'opacity-70' : ''
-                      }`}
+                      className={`reminders-modal-item${r.done && !isEditing ? ' is-done' : ''}${isEditing ? ' is-editing' : ''}`}
                     >
                       <button
                         type="button"
@@ -14453,16 +14447,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             // ignore
                           }
                         }}
-                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.08)] transition-colors disabled:opacity-50 ${
-                          r.done
-                            ? 'border-[#007AFF] bg-[#007AFF] text-white shadow-[0_4px_14px_-4px_rgba(0,122,255,0.45)]'
-                            : 'border-zinc-300 bg-white text-transparent shadow-[0_2px_8px_-2px_rgba(0,0,0,0.06)] hover:border-[#007AFF]/55 dark:border-zinc-600 dark:bg-zinc-900 dark:hover:border-[#64B5FF]/60'
-                        }`}
+                        className={`reminders-modal-check${r.done ? ' is-done' : ''}`}
                         aria-label={r.done ? 'Marcar como pendente' : 'Marcar como feito'}
                       >
-                        {r.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                        {r.done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <Check className="h-3.5 w-3.5 opacity-0" strokeWidth={3} />}
                       </button>
-                      <div className="min-w-0 flex-1 overflow-hidden">
+                      <div className="reminders-modal-body">
                         {isEditing ? (
                           <div className="space-y-2">
                             {reminderEditError ? (
@@ -14536,15 +14526,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           </div>
                         ) : (
                           <>
-                            <p
-                              className={`whitespace-normal break-words text-[15px] leading-relaxed text-zinc-900 [overflow-wrap:anywhere] dark:text-zinc-100 ${
-                                r.done ? 'line-through decoration-zinc-400 dark:decoration-zinc-500' : ''
-                              }`}
-                            >
+                            <p className={`reminders-modal-text${r.done ? ' is-done' : ''}`}>
                               {r.text}
                             </p>
-                            <p className="mt-1.5 flex flex-wrap gap-x-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                              <span className="font-medium text-zinc-600 dark:text-zinc-300">
+                            <p className="reminders-modal-meta">
+                              <span className="reminders-modal-author">
                                 {r.createdBy || (isModuleMode ? 'Laboratório' : 'Pátio')}
                               </span>
                               <span className="text-zinc-400 dark:text-zinc-600">·</span>
@@ -14568,10 +14554,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             setEditingReminderText(r.text);
                             setReminderEditError(null);
                           }}
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200/90 bg-zinc-50 text-zinc-600 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.06)] transition-all hover:border-[#007AFF]/40 hover:bg-[#007AFF]/10 hover:text-[#007AFF] active:scale-95 dark:border-white/[0.1] dark:bg-zinc-950/50 dark:text-zinc-300 dark:hover:border-[#64B5FF]/40 dark:hover:bg-[#0A84FF]/15 dark:hover:text-[#64B5FF]"
+                          className="reminders-modal-action reminders-modal-action-edit"
                           aria-label="Editar lembrete"
                         >
-                          </button>
+                          <Pencil className="h-3.5 w-3.5" strokeWidth={2.1} />
+                        </button>
                       ) : null}
                       <button
                         type="button"
@@ -14594,10 +14581,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             // ignore
                           }
                         }}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-red-200/90 bg-red-50/95 text-red-600 shadow-[0_2px_10px_-4px_rgba(239,68,68,0.2)] transition-all hover:border-red-300 hover:bg-red-100 hover:text-red-700 active:scale-95 disabled:opacity-50 dark:border-red-500/35 dark:bg-red-950/50 dark:text-red-400 dark:shadow-[0_4px_14px_-6px_rgba(239,68,68,0.15)] dark:hover:border-red-400/50 dark:hover:bg-red-950/70 dark:hover:text-red-300"
+                        className="reminders-modal-action reminders-modal-action-delete"
                         aria-label="Excluir lembrete"
                       >
-                        <Trash2 className="h-4 w-4" strokeWidth={2.1} />
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={2.1} />
                       </button>
                     </li>
                     );
