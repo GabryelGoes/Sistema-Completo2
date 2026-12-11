@@ -13,6 +13,7 @@ import './styles/estoque-desktop.css';
 import './styles/ajustes-desktop.css';
 import './styles/ios-switch.css';
 import './styles/tv-panels-hub.css';
+import './styles/reminders-modal.css';
 import App from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { DeviceTypeProvider } from './components/ui/DeviceTypeContext';
