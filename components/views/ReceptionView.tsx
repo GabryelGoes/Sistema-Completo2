@@ -1743,7 +1743,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
 
   return (
     <div
-      className={`${
+      className={`${desktopShell ? 'rda-native-reception ' : ''}${
         useShellPageScroll
           ? 'w-full min-h-0 flex-1 overflow-x-hidden'
           : 'h-full min-h-0 w-full overflow-x-hidden overflow-y-auto overscroll-none touch-pan-y'
@@ -1827,8 +1827,8 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
 
       {/* Cartão principal — vidro iOS */}
       <div className={`${receptionPageGlass} overflow-x-clip`}>
-        <div className="pointer-events-none absolute -top-32 -right-32 w-[22rem] h-[22rem] bg-gradient-to-br from-cyan-400/20 to-blue-600/10 rounded-full blur-3xl opacity-70" />
-        <div className="pointer-events-none absolute -bottom-28 -left-20 w-[18rem] h-[18rem] bg-gradient-to-br from-sky-400/20 to-blue-600/10 rounded-full blur-3xl opacity-60" />
+        <div className="reception-page-decor pointer-events-none absolute -top-32 -right-32 w-[22rem] h-[22rem] bg-gradient-to-br from-cyan-400/20 to-blue-600/10 rounded-full blur-3xl opacity-70" />
+        <div className="reception-page-decor pointer-events-none absolute -bottom-28 -left-20 w-[18rem] h-[18rem] bg-gradient-to-br from-sky-400/20 to-blue-600/10 rounded-full blur-3xl opacity-60" />
 
         <form
           onSubmit={handleSubmit}
@@ -2694,7 +2694,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
           <div className="box-border flex min-w-0 max-w-full justify-end pb-2 pt-5 sm:pb-1">
             <button
               type="submit"
-              className="group relative flex min-w-0 max-w-full items-center justify-center gap-2 rounded-2xl bg-[#007AFF] px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_34px_-10px_rgba(37,99,235,0.32),0_6px_18px_-8px_rgba(37,99,235,0.22),0_2px_8px_-4px_rgba(0,0,0,0.08)] transition-all hover:opacity-95 active:scale-[0.98] dark:shadow-lg dark:shadow-blue-500/25 sm:min-w-[220px] sm:px-8"
+              className="reception-submit-btn group relative flex min-w-0 max-w-full items-center justify-center gap-2 rounded-2xl bg-[#007AFF] px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_34px_-10px_rgba(37,99,235,0.32),0_6px_18px_-8px_rgba(37,99,235,0.22),0_2px_8px_-4px_rgba(0,0,0,0.08)] transition-all hover:opacity-95 active:scale-[0.98] dark:shadow-lg dark:shadow-blue-500/25 sm:min-w-[220px] sm:px-8"
             >
               Criar Ficha
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

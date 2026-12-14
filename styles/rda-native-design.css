@@ -514,6 +514,124 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-
   box-shadow: 0 0 0 2px var(--rda-focus-ring);
 }
 
+/* ——— Cadastro de veículos / peças (Recepção, só PC) ——— */
+html[data-device='desktop'] .rda-native-reception {
+  background: var(--rda-canvas) !important;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-page-decor {
+  display: none;
+}
+
+html[data-device='desktop'] .rda-native-reception > div {
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-top: 12px;
+  padding-bottom: 20px;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-intake-form {
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-intake-form > div,
+html[data-device='desktop'] .rda-native-reception .reception-intake-form > div > div {
+  background: var(--rda-surface) !important;
+  border: 0 !important;
+  border-radius: var(--rda-radius-card) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-intake-form h2 {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--rda-text) !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-intake-form h2 + button,
+html[data-device='desktop'] .rda-native-reception .reception-intake-form button {
+  box-shadow: none !important;
+}
+
+html[data-device='desktop'] .rda-native-reception label {
+  margin-left: 0 !important;
+  height: auto !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--rda-text-secondary) !important;
+}
+
+html[data-device='desktop'] .rda-native-reception input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']),
+html[data-device='desktop'] .rda-native-reception select,
+html[data-device='desktop'] .rda-native-reception textarea {
+  min-height: var(--rda-field-height) !important;
+  border: 0 !important;
+  border-radius: var(--rda-radius-field) !important;
+  background: var(--rda-input) !important;
+  color: var(--rda-text) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+}
+
+html[data-device='desktop'] .rda-native-reception input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']),
+html[data-device='desktop'] .rda-native-reception select {
+  height: var(--rda-field-height) !important;
+}
+
+html[data-device='desktop'] .rda-native-reception textarea {
+  min-height: 88px !important;
+  height: auto !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+html[data-device='desktop'] .rda-native-reception input:focus,
+html[data-device='desktop'] .rda-native-reception select:focus,
+html[data-device='desktop'] .rda-native-reception textarea:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 2px var(--rda-focus-ring) !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-intake-form button[type='button'] {
+  min-height: var(--rda-field-height);
+  border-radius: var(--rda-radius-button) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-intake-form .h-12 {
+  height: var(--rda-field-height) !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-submit-btn {
+  height: var(--rda-button-height) !important;
+  min-width: 0 !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: var(--rda-radius-button) !important;
+  background: var(--rda-action) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-submit-btn:hover {
+  background: var(--rda-action-hover) !important;
+  opacity: 1 !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .grid {
+  gap: var(--rda-gap-field);
+}
+
 @keyframes rda-native-overlay-in {
   from {
     opacity: 0;
