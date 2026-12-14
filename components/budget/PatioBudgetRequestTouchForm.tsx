@@ -1098,7 +1098,7 @@ export function PatioBudgetRequestTouchForm({
     >
       <div
         className={`fixed inset-0 z-[200] flex h-[100dvh] max-h-[100dvh] w-full min-w-0 flex-col overflow-hidden bg-[#F2F4F7] text-slate-900 ${backdropAnimClass}${
-          isPc ? ' patio-vm-orc-form-pc' : ''
+          isPc ? ' patio-vm-orc-form-pc rda-native-budget-form' : ''
         }`}
         style={{ colorScheme: 'light' }}
       >
@@ -1109,7 +1109,7 @@ export function PatioBudgetRequestTouchForm({
           <header
             className={`shrink-0 border-b border-slate-200/70 bg-white ${
               isPc
-                ? 'px-6 pb-3.5 pt-4 sm:px-8 lg:px-10'
+                ? 'rda-native-budget-form__header px-6 pb-3.5 pt-4 sm:px-8 lg:px-10'
                 : 'px-3 pb-2.5 pt-[max(0.55rem,env(safe-area-inset-top))] sm:px-5'
             }`}
           >
@@ -1122,7 +1122,7 @@ export function PatioBudgetRequestTouchForm({
                 type="button"
                 onClick={requestClose}
                 className={`inline-flex shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 active:bg-slate-300 ${
-                  isPc ? 'h-9 w-9' : 'h-7 w-7'
+                  isPc ? 'rda-native-budget-form__close h-9 w-9' : 'h-7 w-7'
                 }`}
                 aria-label="Fechar"
               >
@@ -1133,7 +1133,7 @@ export function PatioBudgetRequestTouchForm({
                 <h1
                   className={`truncate font-display font-semibold leading-none tracking-[-0.02em] text-slate-900 ${
                     isPc
-                      ? 'text-[24px] sm:text-[26px]'
+                      ? 'rda-native-budget-form__title text-[24px] sm:text-[26px]'
                       : 'text-[20px] sm:text-[21px]'
                   }`}
                 >
@@ -1146,7 +1146,7 @@ export function PatioBudgetRequestTouchForm({
                 onClick={handleSave}
                 disabled={sending}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#007AFF] font-semibold text-white shadow-sm shadow-blue-500/20 transition-[filter,transform] hover:brightness-105 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 ${
-                  isPc ? 'h-10 px-4 text-[15px]' : 'h-9 px-3.5 text-[14px]'
+                  isPc ? 'rda-native-budget-form__save h-10 px-4 text-[15px]' : 'h-9 px-3.5 text-[14px]'
                 }`}
               >
                 {sending ? (
@@ -1165,7 +1165,7 @@ export function PatioBudgetRequestTouchForm({
               serviceSuggestionsOpen || partSuggestionsOpen
                 ? 'pb-72'
                 : 'pb-[max(1rem,env(safe-area-inset-bottom))]'
-            } ${isPc ? 'px-6 py-5 sm:px-8 lg:px-10 lg:py-6' : 'px-3 py-3 sm:px-4 sm:py-4'}`}
+            } ${isPc ? 'rda-native-budget-form__body px-6 py-5 sm:px-8 lg:px-10 lg:py-6' : 'px-3 py-3 sm:px-4 sm:py-4'}`}
           >
             <div
               className={`mx-auto flex w-full flex-col ${
@@ -1721,10 +1721,10 @@ export function PatioBudgetRequestTouchForm({
 
         {leaveConfirmOpen ? (
           <div
-            className={patioOsSecModalPcClass(
+            className={`${patioOsSecModalPcClass(
               isPc,
               'absolute inset-0 z-[80] flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px] animate-modal-backdrop patio-os-sec-overlay'
-            )}
+            )}${isPc ? ' rda-native-budget-leave' : ''}`}
             data-patio-os-sec-role={isPc ? 'overlay' : undefined}
             role="presentation"
             onClick={dismissLeaveConfirm}
@@ -1734,10 +1734,10 @@ export function PatioBudgetRequestTouchForm({
               aria-modal="true"
               aria-labelledby="budget-leave-title"
               aria-describedby="budget-leave-desc"
-              className={patioOsSecModalPcClass(
+              className={`${patioOsSecModalPcClass(
                 isPc,
                 'w-full max-w-[22rem] overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_64px_-16px_rgba(15,23,42,0.45)] animate-modal-sheet patio-os-sec-shell'
-              )}
+              )}${isPc ? ' rda-native-budget-leave__shell' : ''}`}
               data-patio-os-sec-role={isPc ? 'shell' : undefined}
               data-patio-os-sec-danger={isPc ? 'true' : undefined}
               onClick={(e) => e.stopPropagation()}

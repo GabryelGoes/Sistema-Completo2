@@ -51,23 +51,23 @@ export const BudgetReadModalBody: React.FC<BudgetReadModalBodyProps> = ({
   };
 
   return (
-    <div className="budget-read-body--zoom-out space-y-6">
+    <div className="budget-read-body budget-read-body--zoom-out space-y-6">
       {diagnosis ? (
-        <section>
-          <h3 className={budgetReadSectionTitleClass}>Diagnóstico</h3>
-          <div className={`${budgetReadBodyTextClass} whitespace-pre-wrap`}>{diagnosis}</div>
+        <section className="budget-read-section">
+          <h3 className={`${budgetReadSectionTitleClass} budget-read-section-title`}>Diagnóstico</h3>
+          <div className={`${budgetReadBodyTextClass} budget-read-section-body whitespace-pre-wrap`}>{diagnosis}</div>
         </section>
       ) : null}
       {services.length > 0 ? (
-        <section>
-          <h3 className={budgetReadSectionTitleClass}>Serviços</h3>
-          <ul className="list-none space-y-3 text-sm">
+        <section className="budget-read-section">
+          <h3 className={`${budgetReadSectionTitleClass} budget-read-section-title`}>Serviços</h3>
+          <ul className="budget-read-list list-none space-y-3 text-sm">
             {services.map((s, i) => {
               const tech = techForIndex(i);
               return (
                 <li
                   key={i}
-                  className={`text-slate-800 ${budgetReadRowClass(s.approved, 'paper', approvalContrast)}`}
+                  className={`budget-read-row text-slate-800 ${budgetReadRowClass(s.approved, 'paper', approvalContrast)}`}
                 >
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     {s.approved === true ? (
@@ -114,13 +114,13 @@ export const BudgetReadModalBody: React.FC<BudgetReadModalBodyProps> = ({
         </section>
       ) : null}
       {parts.length > 0 ? (
-        <section>
-          <h3 className={budgetReadSectionTitleClass}>Peças</h3>
-          <ul className="space-y-2 text-sm">
+        <section className="budget-read-section">
+          <h3 className={`${budgetReadSectionTitleClass} budget-read-section-title`}>Peças</h3>
+          <ul className="budget-read-list space-y-2 text-sm">
             {parts.map((p, i) => (
               <li
                 key={i}
-                className={`flex items-center gap-2 text-slate-800 ${budgetReadRowClass(p.approved, 'paper', approvalContrast)}`}
+                className={`budget-read-row flex items-center gap-2 text-slate-800 ${budgetReadRowClass(p.approved, 'paper', approvalContrast)}`}
               >
                 {p.approved === true ? (
                   <Check className="h-4 w-4 shrink-0 text-emerald-600" aria-label="Aprovado" />
@@ -145,9 +145,9 @@ export const BudgetReadModalBody: React.FC<BudgetReadModalBodyProps> = ({
         </section>
       ) : null}
       {observations ? (
-        <section>
-          <h3 className={budgetReadSectionTitleClass}>Observações</h3>
-          <div className={`${budgetReadBodyTextClass} whitespace-pre-wrap`}>{observations}</div>
+        <section className="budget-read-section">
+          <h3 className={`${budgetReadSectionTitleClass} budget-read-section-title`}>Observações</h3>
+          <div className={`${budgetReadBodyTextClass} budget-read-section-body whitespace-pre-wrap`}>{observations}</div>
         </section>
       ) : null}
     </div>
