@@ -70,7 +70,7 @@ export const PatioOsModalDadosRecentMedia: React.FC<PatioOsModalDadosRecentMedia
         <div className="relative border-t border-zinc-200/60 bg-zinc-50/90 px-3 py-3 dark:border-white/[0.06] dark:bg-white/[0.02] sm:px-4 sm:py-3.5">
           {loading && photos.length === 0 ? (
             <div className="flex items-center gap-2 py-2 text-[13px] font-medium text-zinc-500 dark:text-zinc-400">
-              <DynamicPill size="compact" />
+              <DynamicPill size="compact" decorative />
               Carregando anexos…
             </div>
           ) : photos.length === 0 ? (

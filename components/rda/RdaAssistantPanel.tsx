@@ -369,7 +369,7 @@ export const RdaAssistantPanel: React.FC<Props> = ({
                     ))}
                     {busy ? (
                       <p className="flex items-center gap-2 text-[12px] text-zinc-500">
-                        <DynamicPill size="compact" /> Pensando…
+                        <DynamicPill size="compact" decorative /> Pensando…
                       </p>
                     ) : null}
                     {error ? <p className="text-[12px] text-red-600">{error}</p> : null}

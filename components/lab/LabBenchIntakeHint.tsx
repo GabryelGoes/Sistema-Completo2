@@ -133,7 +133,7 @@ export function LabBenchIntakeHint({
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {loading ? (
               <span className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px] text-zinc-600 dark:text-zinc-300">
-                <DynamicPill size="compact" />
+                <DynamicPill size="compact" decorative />
                 Consultando bancada…
               </span>
             ) : !onBench ? (

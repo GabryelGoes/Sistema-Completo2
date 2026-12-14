@@ -220,7 +220,7 @@ export const OsWorkTimePanel: React.FC<Props> = ({
         className={`mb-4 rounded-2xl border border-zinc-200 bg-white px-4 py-4 dark:border-zinc-800 dark:bg-zinc-900 ${className}`.trim()}
       >
         <div className="flex items-center gap-2 text-[13px] text-zinc-500">
-          <DynamicPill size="compact" />
+          <DynamicPill size="compact" decorative />
           Carregando controle de tempo…
         </div>
       </div>

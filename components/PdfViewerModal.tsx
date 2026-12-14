@@ -158,7 +158,7 @@ export function PdfViewerModal({
         <div className="relative min-h-0 flex-1 bg-zinc-900">
           {loading ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/70">
-              <DynamicPill size="lg" />
+              <DynamicPill size="lg" decorative />
               <p className="text-[13px] font-medium">Carregando documento…</p>
             </div>
           ) : null}

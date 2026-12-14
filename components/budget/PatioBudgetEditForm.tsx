@@ -1104,7 +1104,7 @@ export function PatioBudgetEditForm({
               className={`${budgetModalCreateBudgetButton} flex w-full items-center justify-center gap-2 px-5 ${!isPatioPcModal ? 'py-3 text-[14px]' : 'px-6 py-3.5'}`}
             >
               {sending ? (
-                <DynamicPill />
+                <DynamicPill decorative />
               ) : (
                 <CheckCircle2 className="h-5 w-5" strokeWidth={2} />
               )}

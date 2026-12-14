@@ -136,7 +136,7 @@ function PhotoGrid({
             className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-0 border-dashed bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/40 dark:text-emerald-200"
           >
             {busy ? (
-              <DynamicPill />
+              <DynamicPill decorative />
             ) : (
               <Camera className="h-5 w-5" />
             )}
@@ -1141,7 +1141,7 @@ export function WorkshopAbsModuleDetailView({
                         }
                         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-[14px] font-semibold text-white disabled:opacity-50"
                       >
-                        {actionBusy ? <DynamicPill size="compact" /> : null}
+                        {actionBusy ? <DynamicPill size="compact" decorative /> : null}
                         Confirmar saída
                       </button>
                     </>
@@ -1176,7 +1176,7 @@ export function WorkshopAbsModuleDetailView({
                       }
                       className="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-[13px] font-semibold text-white disabled:opacity-50"
                     >
-                      {actionBusy ? <DynamicPill size="compact" /> : 'Confirmar'}
+                      {actionBusy ? <DynamicPill size="compact" decorative /> : 'Confirmar'}
                     </button>
                     <button
                       type="button"

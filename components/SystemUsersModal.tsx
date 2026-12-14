@@ -493,7 +493,7 @@ export const SystemUsersModal: React.FC<SystemUsersModalProps> = ({ isOpen, onCl
                     disabled={loading || !adminPassword.trim()}
                     className={`${iosAccentPrimaryButton} flex w-full items-center justify-center gap-2 py-3.5`}
                   >
-                    {loading ? <DynamicPill /> : null}
+                    {loading ? <DynamicPill decorative /> : null}
                     {loading ? 'Verificando…' : 'Continuar'}
                   </button>
                 </div>
@@ -682,7 +682,7 @@ export const SystemUsersModal: React.FC<SystemUsersModalProps> = ({ isOpen, onCl
                   disabled={saving}
                   className={`${iosAccentPrimaryButton} flex flex-[2] items-center justify-center gap-2 py-3.5 sm:flex-1`}
                 >
-                  {saving ? <DynamicPill /> : null}
+                  {saving ? <DynamicPill decorative /> : null}
                   Salvar
                 </button>
               </div>

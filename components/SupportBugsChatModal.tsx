@@ -237,7 +237,7 @@ export function SupportBugsChatModal({ isOpen, onClose, onUnreadChange }: Suppor
           >
             {loading && messages.length === 0 ? (
               <div className="flex h-full min-h-[12rem] items-center justify-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
-                <DynamicPill size="compact" />
+                <DynamicPill size="compact" decorative />
                 Carregando conversa…
               </div>
             ) : null}

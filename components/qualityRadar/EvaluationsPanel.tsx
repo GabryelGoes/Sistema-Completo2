@@ -260,7 +260,7 @@ export function EvaluationsPanel({
         <div className={`${hub.surface} p-4`}>
           {loading ? (
             <p className={`flex items-center gap-2 text-[13px] ${hub.muted}`}>
-              <DynamicPill size="compact" /> Carregando…
+              <DynamicPill size="compact" decorative /> Carregando…
             </p>
           ) : requests.length === 0 ? (
             <HubEmptyState
@@ -477,7 +477,7 @@ export function EvaluationsPanel({
                         })
                       }
                     >
-                      {busy ? <DynamicPill size="compact" /> : null}
+                      {busy ? <DynamicPill size="compact" decorative /> : null}
                       Salvar avaliação
                     </button>
                   </div>

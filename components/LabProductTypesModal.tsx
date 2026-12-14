@@ -213,7 +213,7 @@ export const LabProductTypesModal: React.FC<LabProductTypesModalProps> = ({ isOp
 
               {loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500 dark:text-zinc-400">
-                  <DynamicPill />
+                  <DynamicPill decorative />
                   Carregando tipos…
                 </div>
               ) : (
@@ -335,7 +335,7 @@ export const LabProductTypesModal: React.FC<LabProductTypesModalProps> = ({ isOp
                   disabled={saving || loading}
                   className={`${iosPrimaryButton} inline-flex items-center gap-2`}
                 >
-                  {saving ? <DynamicPill size="compact" /> : null}
+                  {saving ? <DynamicPill size="compact" decorative /> : null}
                   {saving ? 'Salvando…' : 'Salvar tipos'}
                 </button>
               </div>

@@ -426,7 +426,7 @@ export function WorkshopPartStockOutboundModal({
         isSale ? 'bg-violet-600 hover:bg-violet-500' : 'bg-sky-600 hover:bg-sky-500'
       }`}
     >
-      {saving ? <DynamicPill size="compact" /> : null}
+      {saving ? <DynamicPill size="compact" decorative /> : null}
       {isSale ? 'Confirmar venda' : 'Confirmar consumo'}
     </button>
   );
@@ -512,7 +512,7 @@ export function WorkshopPartStockOutboundModal({
                   />
                   {lookingUp ? (
                     <p className="flex items-center gap-2 text-[13px] text-zinc-500">
-                      <DynamicPill size="compact" /> Buscando…
+                      <DynamicPill size="compact" decorative /> Buscando…
                     </p>
                   ) : null}
                   {lookupError ? (
@@ -921,7 +921,7 @@ export function WorkshopPartStockOutboundModal({
                 >
                   Últimas {isSale ? 'vendas' : 'consumos'}
                 </h3>
-                {loadingHistory ? <DynamicPill size="compact" /> : null}
+                {loadingHistory ? <DynamicPill size="compact" decorative /> : null}
               </div>
               {history.length === 0 ? (
                 <p className="text-[13px] text-zinc-500">Nenhum registro ainda.</p>

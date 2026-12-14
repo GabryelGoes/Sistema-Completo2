@@ -158,7 +158,7 @@ export function IncidentsListPanel({
 
         {loading && !items ? (
           <div className={`flex flex-col items-center gap-3 py-16 ${hub.muted}`}>
-            <DynamicPill size="lg" />
+            <DynamicPill size="lg" decorative />
             <p>Carregando ocorrências…</p>
           </div>
         ) : items && items.length === 0 ? (

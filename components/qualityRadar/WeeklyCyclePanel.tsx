@@ -398,7 +398,7 @@ export function WeeklyCyclePanel({ onOpenInterview }: Props) {
           </div>
           {loading ? (
             <div className={`flex items-center gap-2 p-3 text-[12px] ${hub.muted}`}>
-              <DynamicPill size="compact" /> …
+              <DynamicPill size="compact" decorative /> …
             </div>
           ) : cycles.length === 0 ? (
             <p className={`p-3 text-[12px] ${hub.muted}`}>Nenhum ciclo. Prepare a semana.</p>

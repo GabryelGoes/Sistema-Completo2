@@ -134,7 +134,7 @@ export const VehicleOrderPickerSection: React.FC<Props> = ({
           </div>
           {ordersLoading ? (
             <div className="flex items-center gap-2 py-6 text-[13px] text-zinc-500">
-              <DynamicPill size="compact" />
+              <DynamicPill size="compact" decorative />
               Carregando veículos…
             </div>
           ) : filteredPickerOrders.length === 0 ? (

@@ -759,7 +759,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
             >
               {markingAll ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <DynamicPill size="compact" />
+                  <DynamicPill size="compact" decorative />
                   …
                 </span>
               ) : (

@@ -2868,7 +2868,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                             <div className="mt-3 space-y-2 rounded-[1.25rem] border border-zinc-200/80 bg-zinc-50/95 p-3 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.09),0_2px_8px_-4px_rgba(0,0,0,0.05)] dark:border-white/10 dark:bg-black/30 dark:shadow-none">
                               {historyBudgetsLoadingId === o.id ? (
                                 <div className="flex items-center gap-2 text-sm text-zinc-500">
-                                  <DynamicPill size="compact" />
+                                  <DynamicPill size="compact" decorative />
                                   Carregando orçamentos...
                                 </div>
                               ) : historyBudgetErrorByOrder[o.id] ? (
@@ -2986,7 +2986,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
               <div className="flex-1 overflow-y-auto custom-scrollbar min-h-0">
                 {archivedDetailLoading && !archivedDetailData ? (
                   <div className="flex flex-col items-center justify-center py-24 gap-3 text-zinc-500">
-                    <DynamicPill size="lg" />
+                    <DynamicPill size="lg" decorative />
                     <p>Carregando dados da OS...</p>
                   </div>
                 ) : archivedDetailData ? (

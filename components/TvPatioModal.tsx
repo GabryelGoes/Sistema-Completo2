@@ -1904,7 +1904,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   >
                     {chimeSaving ? (
                       <span className="inline-flex items-center justify-center gap-2">
-                        <DynamicPill />
+                        <DynamicPill decorative />
                         Salvando…
                       </span>
                     ) : (
@@ -2092,7 +2092,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                               className={hub.btnDashed}
                             >
                               {uploading ? (
-                                <DynamicPill />
+                                <DynamicPill decorative />
                               ) : (
                                 <ImagePlus className="w-5 h-5 text-[#007AFF]" />
                               )}
@@ -2458,7 +2458,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                                       className={hub.btnDashedCompact}
                                     >
                                       {uploading ? (
-                                        <DynamicPill />
+                                        <DynamicPill decorative />
                                       ) : (
                                         <ImagePlus className="w-5 h-5 text-[#007AFF]" />
                                       )}

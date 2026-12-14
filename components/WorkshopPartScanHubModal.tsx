@@ -266,7 +266,7 @@ export function WorkshopPartScanHubModal({
 
             {lookingUp ? (
               <div className="flex items-center justify-center gap-2 py-4 text-[14px] text-zinc-500">
-                <DynamicPill />
+                <DynamicPill decorative />
                 Consultando…
               </div>
             ) : null}

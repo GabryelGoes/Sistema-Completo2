@@ -325,7 +325,7 @@ export const VehicleEntryInspectionModal: React.FC<Props> = ({
                   onClick={() => void persist()}
                   className="inline-flex min-h-[42px] min-w-[5.5rem] items-center justify-center rounded-xl border border-zinc-900/15 bg-zinc-950 px-3.5 py-2.5 text-[13px] font-semibold text-white transition duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-40 dark:border-white/20 dark:bg-zinc-900"
                 >
-                  {saving ? <DynamicPill size="compact" /> : 'Salvar'}
+                  {saving ? <DynamicPill size="compact" decorative /> : 'Salvar'}
                 </button>
                 <button
                   type="button"

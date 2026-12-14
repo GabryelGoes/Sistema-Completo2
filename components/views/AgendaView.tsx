@@ -1805,7 +1805,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                                 disabled={isLoading}
                                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-red-500 px-8 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-red-500/30 transition-all hover:bg-red-600 active:scale-[0.98] disabled:opacity-60"
                             >
-                                {isLoading ? <DynamicPill size="compact" /> : null}
+                                {isLoading ? <DynamicPill size="compact" decorative /> : null}
                                 {isEditing ? 'Salvar alterações' : 'Agendar'}
                             </button>
                 </div>

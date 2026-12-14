@@ -730,7 +730,7 @@ export const RdaProactiveIntelligencePanel: React.FC<Props> = ({
                         }}
                       >
                         {busyId === d.knowledgeKeyHint ? (
-                          <DynamicPill size="compact" />
+                          <DynamicPill size="compact" decorative />
                         ) : null}
                         {busyId === d.knowledgeKeyHint ? 'Enviando…' : 'Propor'}
                       </button>
@@ -1294,7 +1294,7 @@ function ConfigSection(props: {
               .finally(() => props.setBusyId(null));
           }}
         >
-          {props.busyId === 'save-config' ? <DynamicPill size="compact" /> : null}
+          {props.busyId === 'save-config' ? <DynamicPill size="compact" decorative /> : null}
           Salvar
         </button>
         <button

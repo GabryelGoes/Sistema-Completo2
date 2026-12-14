@@ -665,7 +665,7 @@ export const PatioOsModalLabServicesSection: React.FC<PatioOsModalLabServicesSec
               </p>
               {busy ? (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[color:var(--rda-text-secondary,#777780)]">
-                  <DynamicPill size="compact" />
+                  <DynamicPill size="compact" decorative />
                   Processando…
                 </span>
               ) : null}

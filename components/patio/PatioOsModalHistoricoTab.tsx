@@ -118,7 +118,7 @@ export const PatioOsModalHistoricoTab: React.FC<PatioOsModalHistoricoTabProps> =
           role="status"
           aria-live="polite"
         >
-          <DynamicPill />
+          <DynamicPill decorative />
           Carregando histórico do veículo…
         </div>
       ) : error && !history ? (

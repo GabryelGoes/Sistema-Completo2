@@ -445,7 +445,7 @@ export function LabOsScanQuickModal({
                 <p className={iosLabel}>Etapas</p>
                 {savingStage ? (
                   <p className="mb-3 flex items-center gap-2 text-[13px] font-medium text-[#007AFF] dark:text-[#64B5FF]">
-                    <DynamicPill size="compact" />
+                    <DynamicPill size="compact" decorative />
                     Atualizando etapa…
                   </p>
                 ) : null}

@@ -1,0 +1,110 @@
+/* Arco Elástico — spinner global (SVG + CSS, sem JS de frames). */
+
+.loading-spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+  vertical-align: middle;
+  color: currentColor;
+  pointer-events: none;
+}
+
+.loading-spinner--current {
+  color: currentColor;
+}
+
+.loading-spinner--accent {
+  color: var(--app-accent);
+}
+
+.loading-spinner--secondary {
+  color: #71717a; /* zinc-500 */
+}
+
+html.dark .loading-spinner--secondary,
+.dark .loading-spinner--secondary {
+  color: #a1a1aa; /* zinc-400 */
+}
+
+.loading-spinner--on-primary {
+  color: #ffffff;
+}
+
+/* Botões herdam a cor do texto (primário branco, secundário a cor do botão). */
+button .loading-spinner--secondary,
+button .loading-spinner--accent,
+a .loading-spinner--secondary,
+[role='button'] .loading-spinner--secondary {
+  color: inherit;
+}
+
+.loading-spinner__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: loading-spinner-rotate 1.2s linear infinite;
+}
+
+.loading-spinner__arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* Circunferência 2πr ≈ 62.832 (r = 10). Mín. ~10% · máx. ~75%. */
+  stroke-dasharray: 6.283 56.549;
+  stroke-dashoffset: 0;
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: loading-spinner-arc 1.2s ease-in-out infinite;
+}
+
+@keyframes loading-spinner-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loading-spinner-arc {
+  0% {
+    stroke-dasharray: 6.283 56.549;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 47.124 15.708;
+    stroke-dashoffset: -15.708;
+  }
+  100% {
+    /* dashoffset −circunferência ≡ 0: o loop recomeça sem salto. */
+    stroke-dasharray: 6.283 56.549;
+    stroke-dashoffset: -62.832;
+  }
+}
+
+/* Espaçamento de 8px quando o spinner acompanha texto no botão. */
+button:has(.loading-spinner) {
+  column-gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner__svg,
+  .loading-spinner__arc {
+    animation: none !important;
+  }
+
+  .loading-spinner__svg {
+    transform: rotate(0deg);
+  }
+
+  .loading-spinner__arc {
+    stroke-dasharray: 25.133 37.699;
+    stroke-dashoffset: 0;
+  }
+}

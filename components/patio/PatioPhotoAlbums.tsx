@@ -912,7 +912,7 @@ export function PatioPhotoAlbums({
         role="status"
         aria-live="polite"
       >
-        <DynamicPill />
+        <DynamicPill decorative />
         {dense ? (
           <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
             Carregando pastas…
@@ -976,7 +976,7 @@ export function PatioPhotoAlbums({
           </button>
           {liveCameraUploadCount > 0 ? (
             <div className="absolute left-1/2 top-[max(1rem,env(safe-area-inset-top))] z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/55 px-3 py-1.5 text-[12px] font-semibold text-white">
-              <DynamicPill size="compact" />
+              <DynamicPill size="compact" decorative />
               Salvando…
             </div>
           ) : null}
@@ -1081,7 +1081,7 @@ export function PatioPhotoAlbums({
             className={`flex items-center justify-center gap-2 ${dense ? 'py-3' : 'py-12'}`}
             role="status"
           >
-            <DynamicPill />
+            <DynamicPill decorative />
             {dense ? (
               <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
                 Carregando fotos…
@@ -1629,7 +1629,7 @@ export function PatioPhotoAlbums({
                 onClick={() => void handleCreateFolder()}
                 className="inline-flex items-center gap-2 rounded-full bg-[#007AFF] px-5 py-2.5 text-[14px] font-semibold text-white disabled:opacity-50"
               >
-                {creating ? <DynamicPill size="compact" /> : null}
+                {creating ? <DynamicPill size="compact" decorative /> : null}
                 {importPhotoPaths.length > 0
                   ? `Criar com ${importPhotoPaths.length} foto${importPhotoPaths.length === 1 ? '' : 's'}`
                   : 'Criar'}
