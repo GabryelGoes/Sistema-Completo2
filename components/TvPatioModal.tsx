@@ -1250,7 +1250,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         </div>
       )}
       <div
-        className={`${hub.shellMotion} relative flex min-h-0 flex-1 flex-col overflow-hidden text-zinc-900 dark:text-zinc-100 max-lg:portrait:overflow-y-auto max-lg:portrait:overflow-x-hidden max-lg:landscape:flex-col lg:grid lg:min-h-0 ${
+        className={`${isDesktopShell ? 'rda-native-tv-admin ' : ''}${hub.shellMotion} relative flex min-h-0 flex-1 flex-col overflow-hidden text-zinc-900 dark:text-zinc-100 max-lg:portrait:overflow-y-auto max-lg:portrait:overflow-x-hidden max-lg:landscape:flex-col lg:grid lg:min-h-0 ${
           isDesktopShell ? 'h-full w-full max-w-none' : 'h-full w-full max-w-none'
         } ${
           dataReady
@@ -1374,7 +1374,10 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
               )}
             </div>
 
-            <div className="portrait:order-1 flex min-h-[200px] flex-1 flex-col justify-center max-lg:portrait:flex-none portrait:w-[80%] portrait:self-center lg:order-2">
+            <div
+              className="portrait:order-1 flex min-h-[200px] flex-1 flex-col justify-center max-lg:portrait:flex-none portrait:w-[80%] portrait:self-center lg:order-2"
+              data-tv-board-preview="true"
+            >
               <TvPatioPreview
                 weeklyLabel={weeklyLabel}
                 weeklyCurrent={weeklyCurrentNum}
@@ -1422,7 +1425,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain max-lg:portrait:flex-none max-lg:portrait:overflow-visible max-lg:landscape:order-3 lg:col-start-1 lg:row-start-2 ${
             isDesktopShell ? 'px-4 pb-4 lg:pr-6' : 'px-6 pb-8 sm:px-8 lg:pr-12'
           }`}
-          style={isDesktopShell ? ({ zoom: 0.86 } as React.CSSProperties) : undefined}
+          style={undefined}
         >
           <div className={`${hub.stack} ${hub.panelMotion}`}>
             {!dataReady &&
