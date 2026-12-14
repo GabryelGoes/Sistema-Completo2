@@ -1082,7 +1082,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
   return (
     <div
       data-lab-lista-scroll={fillHeight ? 'true' : undefined}
-      className={`lab-lista-scroll rounded-[1.35rem] border border-zinc-200/70 bg-white/70 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.18)] dark:border-white/[0.08] dark:bg-zinc-950/45 dark:shadow-none custom-scrollbar ${
+      className={`lab-lista-scroll${isPatioVariant ? '' : ' lab-lista-lab'} rounded-[1.35rem] border border-zinc-200/70 bg-white/70 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.18)] dark:border-white/[0.08] dark:bg-zinc-950/45 dark:shadow-none custom-scrollbar ${
         fillHeight
           ? /* overflow-auto (não overflow-y-auto): a regra do shell zera [class*=overflow-y-auto].flex-1 */
             'h-full min-h-0 flex-1 overflow-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] pb-8'
