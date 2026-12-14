@@ -18,32 +18,32 @@ export function tvHub(isDesktopShell: boolean) {
 
     stack: isDesktopShell ? 'space-y-3' : 'space-y-5',
     stackTight: isDesktopShell ? 'space-y-2' : 'space-y-3',
-    sectionPad: isDesktopShell ? 'p-3.5' : 'p-5 sm:p-6',
+    sectionPad: isDesktopShell ? 'p-4' : 'p-5 sm:p-6',
 
     eyebrow: isDesktopShell
-      ? 'text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400'
+      ? 'text-[11px] font-medium tracking-normal text-[var(--rda-text-secondary)]'
       : 'text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400',
     accentEyebrow: 'text-[11px] font-semibold uppercase tracking-[0.06em] text-[#007AFF]',
     title:
       'text-[22px] font-semibold leading-tight tracking-[-0.02em] text-zinc-900 dark:text-zinc-100 sm:text-[26px]',
     meta: 'text-[13px] font-normal leading-snug text-zinc-500 dark:text-zinc-400',
     caption: isDesktopShell
-      ? 'text-[10px] font-normal leading-snug text-zinc-500 dark:text-zinc-400'
+      ? 'text-[11px] font-normal leading-snug text-[var(--rda-text-secondary)]'
       : 'text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400',
 
     card: isDesktopShell
-      ? 'rounded-xl border border-zinc-200/70 bg-white/90 shadow-none dark:border-white/[0.1] dark:bg-zinc-900/90'
+      ? 'rounded-[var(--rda-radius-card)] border-0 bg-[var(--rda-surface)] shadow-none'
       : 'rounded-[22px] border-0 bg-white/75 backdrop-blur-2xl shadow-none dark:bg-zinc-900/80',
 
     label: isDesktopShell
-      ? 'mb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400'
+      ? 'mb-1 text-[11px] font-medium tracking-normal text-[var(--rda-text-secondary)]'
       : 'mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400',
 
     mediaLabel:
       'mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400',
 
     input: isDesktopShell
-      ? 'w-full rounded-lg border border-zinc-200/90 bg-white px-2.5 py-1.5 text-[12px] leading-snug text-zinc-900 outline-none transition-[box-shadow,border-color] duration-150 placeholder:text-zinc-400 focus:border-[#007AFF]/45 focus:ring-2 focus:ring-[#007AFF]/30 dark:border-white/[0.12] dark:bg-zinc-950/60 dark:text-zinc-100 dark:placeholder:text-zinc-500'
+      ? 'w-full rounded-[var(--rda-radius-field)] border-0 bg-[var(--rda-input)] px-3 py-0 text-[13px] leading-snug text-[var(--rda-text)] outline-none transition-[box-shadow] duration-150 placeholder:text-[var(--rda-text-secondary)] focus:shadow-[0_0_0_2px_var(--rda-focus-ring)]'
       : 'w-full rounded-2xl border border-zinc-200/90 bg-white/90 px-4 py-3 text-[15px] leading-snug text-zinc-900 outline-none transition-[box-shadow,border-color] duration-150 placeholder:text-zinc-400 focus:border-[#007AFF]/50 focus:ring-2 focus:ring-[#007AFF]/35 dark:border-white/[0.12] dark:bg-zinc-950/50 dark:text-zinc-100 dark:placeholder:text-zinc-500',
 
     segmentTrack:
@@ -96,10 +96,18 @@ export function tvHub(isDesktopShell: boolean) {
           : 'border-zinc-200 bg-zinc-50 hover:border-zinc-300 dark:border-white/[0.1] dark:bg-zinc-900/60'
       }`,
 
-    btnPrimary: `inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#007AFF] px-6 py-3 text-[15px] font-semibold text-white shadow-lg shadow-blue-500/20 ${press} hover:opacity-95 disabled:opacity-45`,
-    btnPrimaryBlock: `mt-5 w-full rounded-2xl bg-[#007AFF] py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-blue-500/20 ${press} hover:opacity-95 disabled:opacity-45 sm:mt-5 sm:w-auto sm:px-10`,
-    btnPrimaryCompact: `inline-flex min-h-11 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#007AFF] px-5 py-3 text-[14px] font-semibold text-white shadow-lg shadow-blue-500/20 ${press} hover:opacity-95 disabled:opacity-50`,
-    btnSecondary: `inline-flex min-h-11 items-center justify-center rounded-2xl border border-zinc-300/90 px-5 py-3 text-[14px] font-semibold text-zinc-700 ${press} dark:border-zinc-600 dark:text-zinc-300`,
+    btnPrimary: isDesktopShell
+      ? `inline-flex h-[var(--rda-button-height)] min-h-[var(--rda-button-height)] items-center justify-center gap-2 rounded-[var(--rda-radius-button)] bg-[var(--rda-action)] px-4 text-[13px] font-semibold text-white shadow-none ${press} hover:opacity-95 disabled:opacity-45`
+      : `inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#007AFF] px-6 py-3 text-[15px] font-semibold text-white shadow-lg shadow-blue-500/20 ${press} hover:opacity-95 disabled:opacity-45`,
+    btnPrimaryBlock: isDesktopShell
+      ? `mt-4 inline-flex h-[var(--rda-button-height)] min-h-[var(--rda-button-height)] w-auto items-center justify-center rounded-[var(--rda-radius-button)] bg-[var(--rda-action)] px-4 text-[13px] font-semibold text-white shadow-none ${press} hover:opacity-95 disabled:opacity-45`
+      : `mt-5 w-full rounded-2xl bg-[#007AFF] py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-blue-500/20 ${press} hover:opacity-95 disabled:opacity-45 sm:mt-5 sm:w-auto sm:px-10`,
+    btnPrimaryCompact: isDesktopShell
+      ? `inline-flex h-[var(--rda-button-height)] min-h-[var(--rda-button-height)] min-w-[108px] flex-1 items-center justify-center gap-2 rounded-[var(--rda-radius-button)] bg-[var(--rda-action)] px-4 text-[13px] font-semibold text-white shadow-none ${press} hover:opacity-95 disabled:opacity-50`
+      : `inline-flex min-h-11 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#007AFF] px-5 py-3 text-[14px] font-semibold text-white shadow-lg shadow-blue-500/20 ${press} hover:opacity-95 disabled:opacity-50`,
+    btnSecondary: isDesktopShell
+      ? `inline-flex h-[var(--rda-button-height)] min-h-[var(--rda-button-height)] items-center justify-center rounded-[var(--rda-radius-button)] border-0 bg-[var(--rda-group)] px-4 text-[13px] font-semibold text-[var(--rda-text)] ${press}`
+      : `inline-flex min-h-11 items-center justify-center rounded-2xl border border-zinc-300/90 px-5 py-3 text-[14px] font-semibold text-zinc-700 ${press} dark:border-zinc-600 dark:text-zinc-300`,
     btnGhostIcon: `inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/5 text-zinc-600 ${press} hover:bg-black/10 dark:bg-white/10 dark:text-zinc-400 dark:hover:bg-white/15`,
     btnLink: `mt-4 text-[14px] font-semibold text-[#007AFF] ${press} hover:opacity-80 disabled:opacity-50`,
     btnTextLink: `mt-2 text-[11px] font-semibold text-[#007AFF] ${press} hover:underline`,

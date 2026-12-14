@@ -1,0 +1,282 @@
+/**
+ * RDA Native — Laboratório (página inicial) e gestão de Painéis de TV.
+ * Escopo: html[data-device='desktop'][data-desktop-shell='true'].
+ * Não altera smartphone, tablet nem a exibição final dos painéis na TV.
+ */
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home {
+  background: var(--rda-canvas);
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home > .pointer-events-none.fixed {
+  display: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home header {
+  margin-bottom: 12px;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home header button {
+  min-height: var(--rda-button-height);
+  height: var(--rda-button-height);
+  border: 0;
+  border-radius: var(--rda-radius-button);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home header button[aria-label='Mais opções'] {
+  width: var(--rda-button-height);
+  background: var(--rda-surface);
+  color: var(--rda-text-secondary);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home header button:not([aria-pressed='true']):not([class*='bg-[#A855F7]']) {
+  background: var(--rda-surface);
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home header span {
+  font-size: 12px;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-tools {
+  border: 0;
+  border-radius: var(--rda-radius-card);
+  background: var(--rda-surface);
+  color: var(--rda-text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  backdrop-filter: none;
+}
+
+html.dark[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-tools {
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-tools p {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rda-text-secondary);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll {
+  border: 0;
+  border-radius: var(--rda-radius-card);
+  background: var(--rda-surface);
+  box-shadow: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll thead th {
+  background: var(--rda-surface);
+  color: var(--rda-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  backdrop-filter: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll tbody tr {
+  border-color: var(--rda-separator);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll td span.text-\[15\.5px\],
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll td span.text-\[16px\] {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll td span.text-\[14px\] {
+  font-size: 13px;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll button[aria-label^='Localização'] {
+  min-height: var(--rda-field-height);
+  border: 0;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-bench-panel {
+  border: 0;
+  border-radius: var(--rda-radius-card);
+  background: var(--rda-surface);
+  padding: 16px;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-bench-panel input[type='search'] {
+  height: var(--rda-field-height);
+  border: 0;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 13px;
+  padding: 0 12px;
+  box-shadow: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-bench-panel input[type='search']:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home > div.relative.flex.min-h-\[75vh\] > div,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home.flex.min-h-\[75vh\] > div {
+  border: 0;
+  border-radius: var(--rda-radius-card);
+  background: var(--rda-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home.flex.min-h-\[75vh\] button {
+  min-height: var(--rda-button-height);
+  height: var(--rda-button-height);
+  width: auto;
+  min-width: var(--rda-button-width);
+  border: 0;
+  border-radius: var(--rda-radius-button);
+  background: var(--rda-action);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+/* ——— Painéis de TV: somente a gestão desktop ——— */
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin {
+  background: var(--rda-canvas);
+  background-image: none;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin .tv-hub-chrome {
+  background: var(--rda-surface);
+  border-bottom: 1px solid var(--rda-separator);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin header .flex.gap-1 {
+  border-radius: var(--rda-radius-group);
+  background: var(--rda-group);
+  padding: 3px;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin header button {
+  min-height: 28px;
+  border-radius: var(--rda-radius-button);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']),
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin select {
+  height: var(--rda-field-height);
+  border: 0;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin textarea {
+  height: auto;
+  min-height: 68px;
+  border: 0;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 13px;
+  padding: 8px 12px;
+  box-shadow: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin select:focus,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section {
+  border: 0;
+  border-radius: var(--rda-radius-card);
+  background: var(--rda-surface);
+  box-shadow: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .rounded-2xl,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .rounded-xl {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .bg-zinc-100\/80,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .bg-zinc-50\/60,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .bg-zinc-50\/90,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .bg-white\/90,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .bg-white\/80 {
+  background: var(--rda-group);
+}
+
+html.dark[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .dark\:bg-zinc-800\/50,
+html.dark[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .dark\:bg-zinc-900\/40,
+html.dark[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .dark\:bg-zinc-900\/50,
+html.dark[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .dark\:bg-zinc-900\/80,
+html.dark[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin section .dark\:bg-zinc-900\/70 {
+  background: var(--rda-group);
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin button.rounded-2xl,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin button.rounded-xl,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin button[class*='rda-button'] {
+  height: var(--rda-button-height);
+  min-height: var(--rda-button-height);
+  border-radius: var(--rda-radius-button);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin button.bg-\[\#007AFF\] {
+  background: var(--rda-action);
+  color: #fff;
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin button.border-dashed,
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin button.border-2 {
+  min-height: 48px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-width: 1px;
+  border-style: dashed;
+  border-color: var(--rda-separator);
+  background: var(--rda-group);
+  color: var(--rda-text-secondary);
+  box-shadow: none;
+}
+
+html[data-device='desktop'][data-desktop-shell='true'] .rda-native-tv-admin [data-tv-board-preview] {
+  /* A prévia reproduz o quadro da TV; o chrome ao redor não entra nela. */
+  font-size: inherit;
+}

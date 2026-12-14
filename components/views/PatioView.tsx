@@ -7798,7 +7798,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   if (error) {
     return (
-      <div className="relative flex min-h-[75vh] w-full flex-col items-center justify-center px-4 py-12">
+      <div
+        className={`relative flex min-h-[75vh] w-full flex-col items-center justify-center px-4 py-12${
+          desktopShell && isModuleMode ? ' rda-native-lab-home' : ''
+        }`}
+      >
         <div className={`${iosPageGlass} w-full max-w-md px-8 py-10 text-center sm:px-10`}>
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/12 dark:bg-red-500/15">
             <AlertCircle className="h-7 w-7 text-red-600" strokeWidth={2} />
@@ -8266,7 +8270,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
               ref={patioHeaderToolsPopoverRef}
               role="menu"
               style={patioToolsPopoverStyle}
-              className="max-h-[min(70vh,calc(100dvh-5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200/90 bg-white py-2 text-zinc-900 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[0_16px_48px_-12px_rgba(0,0,0,0.55)]"
+              className={`max-h-[min(70vh,calc(100dvh-5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200/90 bg-white py-2 text-zinc-900 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[0_16px_48px_-12px_rgba(0,0,0,0.55)]${
+                isModuleMode ? ' rda-native-lab-tools' : ''
+              }`}
             >
               {patioHeaderToolsMenuInner}
             </div>
@@ -8286,7 +8292,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     <PatioOsPcLayoutProvider value={isPatioPcModal && !!selectedCard}>
     <div
       data-lab-lista-pinned={labListaPinnedHeader ? 'true' : undefined}
-      className={
+      className={`${desktopShell && isModuleMode ? 'rda-native-lab-home ' : ''}${
         labListaPinnedHeader
           ? `relative flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden ${
               isSmartphone
@@ -8306,7 +8312,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   ? 'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 motion-reduce:animate-none'
                   : 'animate-in fade-in duration-500'
               }`
-      }
+      }`}
     >
       {/* PR-B: blurs decorativos de página inteira só fora do smartphone (custo de composite). */}
       {!isSmartphone ? (
