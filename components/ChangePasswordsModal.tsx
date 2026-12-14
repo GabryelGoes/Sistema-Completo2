@@ -335,7 +335,7 @@ export const ChangePasswordsModal: React.FC<ChangePasswordsModalProps> = ({
             </p>
             {loadingSettings ? (
               <div className="flex items-center gap-2 text-zinc-500 text-sm py-4">
-                <DynamicPill size="compact" /> Carregando...
+                <DynamicPill size="compact" decorative /> Carregando...
               </div>
             ) : allowSecretWrites ? (
               <form onSubmit={handleSavePin} className="space-y-3">

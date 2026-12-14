@@ -134,7 +134,7 @@ export function StockGuardPasswordModal({
                 disabled={busy || !password.trim()}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
               >
-                {busy ? <DynamicPill size="compact" /> : null}
+                {busy ? <DynamicPill size="compact" decorative /> : null}
                 {confirmLabel}
               </button>
             </div>

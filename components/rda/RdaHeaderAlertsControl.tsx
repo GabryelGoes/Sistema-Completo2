@@ -730,7 +730,7 @@ function ActionChip(props: {
         }}
         className={`${base} bg-zinc-900 text-white dark:bg-white dark:text-zinc-900`}
       >
-        {props.disabled ? <DynamicPill size="compact" /> : null}
+        {props.disabled ? <DynamicPill size="compact" decorative /> : null}
         {props.label}
       </button>
     );

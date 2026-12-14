@@ -189,7 +189,7 @@ export const ReportServiceOrderDetailModal: React.FC<ReportServiceOrderDetailMod
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 py-5 custom-scrollbar">
               {loading && !detail ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-16 text-zinc-500">
-                  <DynamicPill size="lg" />
+                  <DynamicPill size="lg" decorative />
                   <p className="text-[14px] font-medium">Carregando queixa, anexos e orçamentos⬦</p>
                 </div>
               ) : error ? (

@@ -488,7 +488,7 @@ export const ErrorBulletinEditorModal: React.FC<Props> = ({
           <div className={`min-h-0 flex-1 overflow-y-auto space-y-5 ${isDesktopShell ? 'p-6 lg:p-8' : 'p-5'}`}>
             {loading ? (
               <div className="flex flex-col items-center gap-3 py-16 text-zinc-500">
-                <DynamicPill size="lg" />
+                <DynamicPill size="lg" decorative />
                 <p>Carregando boletim…</p>
               </div>
             ) : (
@@ -552,7 +552,7 @@ export const ErrorBulletinEditorModal: React.FC<Props> = ({
                         </div>
                         {ordersLoading ? (
                           <div className="flex items-center gap-2 py-6 text-[13px] text-zinc-500">
-                            <DynamicPill size="compact" />
+                            <DynamicPill size="compact" decorative />
                             Carregando veículos…
                           </div>
                         ) : filteredPickerOrders.length === 0 ? (

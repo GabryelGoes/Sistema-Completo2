@@ -208,7 +208,7 @@ export function WorkshopEstoqueLedgerModal({
 
             {loading && items.length === 0 ? (
               <div className="flex items-center justify-center gap-2 py-12 text-zinc-500">
-                <DynamicPill />
+                <DynamicPill decorative />
                 Carregando histórico…
               </div>
             ) : filtered.length === 0 ? (

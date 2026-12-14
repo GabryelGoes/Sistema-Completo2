@@ -114,7 +114,7 @@ export function PatioGarantiaTagBadge({
           setOpen((v) => !v);
         }}
       >
-        {removing ? <DynamicPill size="compact" /> : 'Garantia'}
+        {removing ? <DynamicPill size="compact" decorative /> : 'Garantia'}
       </button>
       {open && pos
         ? createPortal(

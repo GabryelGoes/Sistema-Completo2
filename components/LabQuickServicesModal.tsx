@@ -187,7 +187,7 @@ export const LabQuickServicesModal: React.FC<LabQuickServicesModalProps> = ({ is
 
               {loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500">
-                  <DynamicPill />
+                  <DynamicPill decorative />
                   Carregando…
                 </div>
               ) : (
@@ -279,7 +279,7 @@ export const LabQuickServicesModal: React.FC<LabQuickServicesModalProps> = ({ is
                   disabled={saving || loading}
                   className={`${iosPrimaryButton} inline-flex items-center gap-2`}
                 >
-                  {saving ? <DynamicPill size="compact" /> : null}
+                  {saving ? <DynamicPill size="compact" decorative /> : null}
                   {saving ? 'Salvando…' : 'Salvar serviços'}
                 </button>
               </div>

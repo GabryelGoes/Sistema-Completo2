@@ -305,7 +305,7 @@ export const ErrorBulletinView: React.FC<{
 
         {loading && !items ? (
           <div className="flex flex-col items-center gap-3 py-16 text-zinc-500">
-            <DynamicPill size="lg" />
+            <DynamicPill size="lg" decorative />
             <p>Carregando boletins…</p>
           </div>
         ) : items && items.length === 0 ? (

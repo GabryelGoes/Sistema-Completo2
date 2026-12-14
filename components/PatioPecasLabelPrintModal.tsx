@@ -149,7 +149,7 @@ export function PatioPecasLabelPrintModal({
               </div>
             ) : (
               <div className="flex items-center justify-center gap-2 py-8 text-[13px] text-zinc-500">
-                <DynamicPill />
+                <DynamicPill decorative />
                 Montando etiqueta…
               </div>
             )}
@@ -219,7 +219,7 @@ export function PatioPecasLabelPrintModal({
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 py-3 text-[15px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
             >
               {printing ? (
-                <DynamicPill />
+                <DynamicPill decorative />
               ) : (
                 <Printer className="h-5 w-5" />
               )}

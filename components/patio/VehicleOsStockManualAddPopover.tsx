@@ -225,7 +225,7 @@ export const VehicleOsStockManualAddPopover: React.FC<VehicleOsStockManualAddPop
 
             {catalogLoading ? (
               <div className="flex items-center justify-center gap-2 py-6 text-[13px] text-zinc-500">
-                <DynamicPill size="compact" />
+                <DynamicPill size="compact" decorative />
                 Carregando estoque…
               </div>
             ) : query.trim() ? (

@@ -498,7 +498,7 @@ export const LabEvaluationSection: React.FC<LabEvaluationSectionProps> = ({
               disabled={formBusy || serviceDrafts.length === 0}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3.5 text-[14px] font-bold text-white shadow-md shadow-violet-500/25 transition hover:brightness-105 disabled:opacity-55"
             >
-              {saving ? <DynamicPill /> : null}
+              {saving ? <DynamicPill decorative /> : null}
               Enviar avaliação para orçamento
             </button>
 

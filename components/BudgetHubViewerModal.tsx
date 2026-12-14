@@ -223,7 +223,7 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
           <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">
             {loading ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-slate-600">
-                <DynamicPill size="lg" />
+                <DynamicPill size="lg" decorative />
                 <p className="text-sm font-medium">Carregando orçamento…</p>
               </div>
             ) : error ? (

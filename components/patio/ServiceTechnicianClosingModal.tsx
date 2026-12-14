@@ -477,7 +477,7 @@ export const ServiceTechnicianClosingModal: React.FC<ServiceTechnicianClosingMod
                 disabled={saving || loading}
                 className={`${iosPrimaryButton} inline-flex min-h-[46px] items-center justify-center gap-2 px-5`}
               >
-                {saving ? <DynamicPill size="compact" /> : null}
+                {saving ? <DynamicPill size="compact" decorative /> : null}
                 Salvar e finalizar
               </button>
             </div>

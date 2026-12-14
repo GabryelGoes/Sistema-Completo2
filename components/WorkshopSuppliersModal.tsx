@@ -294,7 +294,7 @@ export function WorkshopSuppliersModal({ isOpen, onClose }: WorkshopSuppliersMod
 
               {loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-zinc-500">
-                  <DynamicPill />
+                  <DynamicPill decorative />
                   Carregando…
                 </div>
               ) : filtered.length === 0 ? (

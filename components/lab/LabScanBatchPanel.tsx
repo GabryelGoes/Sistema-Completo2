@@ -436,7 +436,7 @@ export function LabScanBatchPanel({
                 disabled={confirming || okCount === 0}
                 className={`inline-flex flex-[1.35] items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition active:scale-[0.99] disabled:opacity-40 ${accent}`}
               >
-                {confirming ? <DynamicPill /> : null}
+                {confirming ? <DynamicPill decorative /> : null}
                 Confirmar
               </button>
             </div>

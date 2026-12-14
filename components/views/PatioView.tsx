@@ -9679,7 +9679,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     className="inline-flex items-center gap-2 rounded-2xl bg-zinc-900 px-5 py-2.5 text-[15px] font-semibold text-white shadow-md transition-transform hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 dark:bg-white/12 dark:text-white"
                   >
                     {unarchivingId === selectedHistoryCard.id ? (
-                      <DynamicPill size="compact" />
+                      <DynamicPill size="compact" decorative />
                     ) : (
                       <ArchiveRestore className="h-4 w-4" />
                     )}
@@ -10201,7 +10201,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-transform hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 dark:bg-white/15"
                 >
                   {unarchivingId === selectedCard.id ? (
-                    <DynamicPill size="compact" />
+                    <DynamicPill size="compact" decorative />
                   ) : (
                     <ArchiveRestore className="h-3.5 w-3.5" aria-hidden />
                   )}
@@ -11120,7 +11120,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-[15px] font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
                         >
                           {purgeArchivedSaving ? (
-                            <DynamicPill size="compact" />
+                            <DynamicPill size="compact" decorative />
                           ) : (
                             <Trash2 className="h-4 w-4" />
                           )}
@@ -12573,7 +12573,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             saveContent={
                               editFichaSaving ? (
                                 <>
-                                  <DynamicPill size="compact" />
+                                  <DynamicPill size="compact" decorative />
                                   Salvar
                                 </>
                               ) : (
@@ -13456,7 +13456,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                     role="status"
                                     aria-live="polite"
                                   >
-                                     <DynamicPill size="compact" />
+                                     <DynamicPill size="compact" decorative />
                                      {isPatioPcModal ? (
                                        <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
                                          Enviando anexo…
@@ -13518,7 +13518,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                          className="flex items-center justify-center gap-2 py-2 text-[12px] font-medium text-zinc-500 dark:text-zinc-400"
                                          role="status"
                                        >
-                                         <DynamicPill size="compact" />
+                                         <DynamicPill size="compact" decorative />
                                          Carregando documentos…
                                        </div>
                                      );
@@ -14406,7 +14406,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     className="reminders-modal-add"
                     aria-label="Adicionar lembrete"
                   >
-                    {reminderSubmitting ? <DynamicPill size="compact" /> : 'Adicionar'}
+                    {reminderSubmitting ? <DynamicPill size="compact" decorative /> : 'Adicionar'}
                   </button>
                 </div>
               </form>
@@ -14415,7 +14415,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
             <div className="reminders-modal-list custom-scrollbar">
               {remindersLoading && reminders.length === 0 ? (
                 <div className="reminders-modal-loading">
-                  <DynamicPill size="lg" />
+                  <DynamicPill size="lg" decorative />
                   <p>Carregando lembretes…</p>
                 </div>
               ) : reminders.length === 0 ? (
@@ -15262,7 +15262,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               )}
               data-patio-os-sec-role={isPatioPcModal ? 'shell' : undefined}
             >
-              <DynamicPill />
+              <DynamicPill decorative />
               Carregando orçamento…
             </div>
           </div>
@@ -15330,7 +15330,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               <p className={iosLabel}>Etapas</p>
               {isMoving && (
                 <p className="mb-3 flex items-center gap-2 text-[13px] font-medium text-[#007AFF] dark:text-[#64B5FF]">
-                  <DynamicPill size="compact" />
+                  <DynamicPill size="compact" decorative />
                   Atualizando etapa…
                 </p>
               )}
@@ -15547,7 +15547,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               </div>
               {isAssigning && (
                 <p className="mt-4 flex items-center justify-center gap-2 text-[13px] font-medium text-[#007AFF] dark:text-[#64B5FF]">
-                  <DynamicPill size="compact" />
+                  <DynamicPill size="compact" decorative />
                   Salvando atribuição…
                 </p>
               )}

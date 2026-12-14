@@ -105,7 +105,7 @@ export const ReceptionLinkedVehicleSuggest: React.FC<ReceptionLinkedVehicleSugge
 
       {loading ? (
         <p className="flex items-center gap-2 px-3 py-3 text-xs text-zinc-500 dark:text-zinc-400">
-          <DynamicPill size="compact" className="shrink-0" />
+          <DynamicPill size="compact" className="shrink-0" decorative />
           Carregando veículos…
         </p>
       ) : null}

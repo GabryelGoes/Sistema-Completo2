@@ -413,7 +413,7 @@ export function BarcodeScanner({
 
             {starting && !error ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/55 text-sm">
-                <DynamicPill size="compact" />
+                <DynamicPill size="compact" decorative />
                 Abrindo câmera…
               </div>
             ) : null}

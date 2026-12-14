@@ -109,7 +109,7 @@ export function AiImproveTextButton({
         aria-label="Melhorar texto com IA"
       >
         {busy ? (
-          <DynamicPill size="compact" />
+          <DynamicPill size="compact" decorative />
         ) : (
           <Sparkles className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
         )}

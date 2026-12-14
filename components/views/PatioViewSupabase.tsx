@@ -149,7 +149,7 @@ export const PatioViewSupabase: React.FC<PatioViewSupabaseProps> = ({
 
       {loading && orders.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
-          <DynamicPill size="lg" />
+          <DynamicPill size="lg" decorative />
           <p>Carregando ordens...</p>
         </div>
       ) : (

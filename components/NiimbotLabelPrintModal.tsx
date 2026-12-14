@@ -258,7 +258,7 @@ export function NiimbotLabelPrintModal({
     </div>
   ) : ensuringCode ? (
     <div className="flex items-center justify-center gap-2 rounded-xl bg-zinc-100 py-10 text-[13px] text-zinc-500 dark:bg-white/[0.04]">
-      <DynamicPill size="compact" />
+      <DynamicPill size="compact" decorative />
       Gerando código…
     </div>
   ) : null;

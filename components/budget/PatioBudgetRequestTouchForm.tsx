@@ -1150,7 +1150,7 @@ export function PatioBudgetRequestTouchForm({
                 }`}
               >
                 {sending ? (
-                  <DynamicPill size="compact" />
+                  <DynamicPill size="compact" decorative />
                 ) : (
                   <Send className="h-4 w-4" strokeWidth={2.2} />
                 )}

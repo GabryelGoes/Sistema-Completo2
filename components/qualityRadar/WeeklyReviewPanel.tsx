@@ -360,7 +360,7 @@ export function WeeklyReviewPanel({ employees }: Props) {
               ))}
               {busy && (
                 <div className={`flex items-center gap-2 text-[13px] ${hub.muted}`}>
-                  <DynamicPill size="compact" /> RDA consultando registros…
+                  <DynamicPill size="compact" decorative /> RDA consultando registros…
                 </div>
               )}
             </div>
@@ -501,7 +501,7 @@ export function WeeklyReviewPanel({ employees }: Props) {
         </div>
         {loadingList ? (
           <div className={`flex items-center gap-2 p-4 text-[13px] ${hub.muted}`}>
-            <DynamicPill size="compact" /> Carregando…
+            <DynamicPill size="compact" decorative /> Carregando…
           </div>
         ) : reviews.length === 0 ? (
           <p className={`p-4 text-[13px] ${hub.muted}`}>Nenhuma revisão ainda.</p>

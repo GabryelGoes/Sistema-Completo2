@@ -220,7 +220,7 @@ export const CommentPopUp: React.FC<CommentPopUpProps> = ({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 custom-scrollbar sm:px-8">
           {loadingConversation ? (
             <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 py-8">
-              <DynamicPill size="lg" />
+              <DynamicPill size="lg" decorative />
               <p className="text-[15px] text-zinc-500 dark:text-zinc-400">Carregando conversa…</p>
             </div>
           ) : conversation.length > 0 ? (

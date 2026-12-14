@@ -371,7 +371,7 @@ export const QualityIncidentEditorModal: React.FC<Props> = ({
           <div className="min-h-0 flex-1 overflow-y-auto space-y-5 p-5">
             {loading ? (
               <div className="flex flex-col items-center gap-3 py-16 text-zinc-500">
-                <DynamicPill size="lg" />
+                <DynamicPill size="lg" decorative />
                 <p>Carregando ocorrência…</p>
               </div>
             ) : (

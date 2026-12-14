@@ -525,7 +525,7 @@ export const VehicleOsBudgetPartsScanModal: React.FC<VehicleOsBudgetPartsScanMod
             ) : null}
             {busy ? (
               <div className="flex items-center gap-2 text-[13px] font-medium text-zinc-600 dark:text-zinc-300">
-                <DynamicPill size="compact" />
+                <DynamicPill size="compact" decorative />
                 Registrando…
               </div>
             ) : null}
@@ -544,7 +544,7 @@ export const VehicleOsBudgetPartsScanModal: React.FC<VehicleOsBudgetPartsScanMod
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 custom-scrollbar sm:px-5 sm:py-4">
             {loading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-zinc-500">
-                <DynamicPill />
+                <DynamicPill decorative />
                 Carregando peças aprovadas…
               </div>
             ) : lines.length === 0 ? (

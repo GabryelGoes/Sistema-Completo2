@@ -3591,7 +3591,7 @@ export function WorkshopAbsModulesModal({
                           }
                           className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 py-3.5 font-semibold text-white disabled:opacity-50"
                         >
-                          {actionBusy ? <DynamicPill /> : null}
+                          {actionBusy ? <DynamicPill decorative /> : null}
                           Confirmar saída
                         </button>
                       </>
@@ -3625,7 +3625,7 @@ export function WorkshopAbsModulesModal({
                       }
                       className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3.5 font-semibold text-white disabled:opacity-50"
                     >
-                      {actionBusy ? <DynamicPill /> : null}
+                      {actionBusy ? <DynamicPill decorative /> : null}
                       Confirmar entrada
                     </button>
                   </div>
@@ -3666,7 +3666,7 @@ export function WorkshopAbsModulesModal({
                         }
                         className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-sky-600 px-4 py-3.5 font-semibold text-white disabled:opacity-50"
                       >
-                        {actionBusy ? <DynamicPill /> : null}
+                        {actionBusy ? <DynamicPill decorative /> : null}
                         Salvar
                       </button>
                       <button

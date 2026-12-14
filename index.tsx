@@ -15,6 +15,7 @@ import './styles/ios-switch.css';
 import './styles/tv-panels-hub.css';
 import './styles/rda-native-lab-tv.css';
 import './styles/reminders-modal.css';
+import './styles/loading-spinner.css';
 import App from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { DeviceTypeProvider } from './components/ui/DeviceTypeContext';
