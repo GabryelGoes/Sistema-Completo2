@@ -13,7 +13,7 @@ type LoadingSpinnerProps = {
   decorative?: boolean;
   /**
    * current: herda a cor do texto (padrão).
-   * accent: cor de destaque do tema (páginas).
+   * accent: azul de ação do sistema (páginas e seções).
    * secondary: cor secundária do tema (carregamentos internos).
    * onPrimary: branco (botões primários).
    */

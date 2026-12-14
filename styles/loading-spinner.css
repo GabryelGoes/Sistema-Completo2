@@ -15,8 +15,14 @@
   color: currentColor;
 }
 
+/* Azul de ação do sistema: --rda-action (#007aff) no claro; #0a84ff no escuro. */
 .loading-spinner--accent {
-  color: var(--app-accent);
+  color: var(--rda-action, #007aff);
+}
+
+html.dark .loading-spinner--accent,
+.dark .loading-spinner--accent {
+  color: #0a84ff;
 }
 
 .loading-spinner--secondary {
