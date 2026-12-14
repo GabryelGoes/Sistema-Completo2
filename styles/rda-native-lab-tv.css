@@ -105,6 +105,50 @@ html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab
   backdrop-filter: none;
 }
 
+/*
+ * Lista do Laboratório no modo escuro: o painel da lista fica preto
+ * (preto do tema escuro do sistema) e as linhas passam a cinza escuro
+ * para continuar legíveis. Modo claro e lista do Pátio não mudam.
+ */
+html.dark .lab-lista-lab.lab-lista-scroll {
+  background: #000000;
+}
+
+html.dark .lab-lista-lab.lab-lista-scroll thead th,
+html.dark .lab-lista-lab .lab-lista-lab-head {
+  background: #000000;
+}
+
+html.dark .lab-lista-lab.lab-lista-scroll tbody tr:not([class*='0A84FF']),
+html.dark .lab-lista-lab .lab-lista-lab-row:not(.lab-lista-lab-stripe) {
+  background: var(--rda-surface);
+}
+
+html.dark .lab-lista-lab.lab-lista-scroll tbody tr.dark\:bg-black\/40,
+html.dark .lab-lista-lab .lab-lista-lab-stripe {
+  background: var(--rda-group);
+}
+
+html.dark .lab-lista-lab.lab-lista-scroll tbody tr.dark\:bg-\[\#0A84FF\]\/\[0\.05\] {
+  background: color-mix(in srgb, var(--rda-surface) 88%, #0a84ff);
+}
+
+html.dark .lab-lista-lab.lab-lista-scroll tbody tr.dark\:bg-\[\#0A84FF\]\/\[0\.16\] {
+  background: color-mix(in srgb, var(--rda-group) 78%, #0a84ff);
+}
+
+html.dark .lab-lista-lab.lab-lista-scroll tbody tr:hover {
+  background: var(--rda-input);
+}
+
+html.dark[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll {
+  background: #000000;
+}
+
+html.dark[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll thead th {
+  background: #000000;
+}
+
 html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-bench-panel {
   border: 0;
   border-radius: var(--rda-radius-card);
