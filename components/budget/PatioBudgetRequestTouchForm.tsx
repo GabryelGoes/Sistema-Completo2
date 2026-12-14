@@ -40,6 +40,7 @@ import type {
 } from './PatioBudgetEditForm';
 
 import { DynamicPill } from '../ui/DynamicPill';
+import { RdaNativeButton } from '../rdaNative/RdaNativeButton';
 function serializeBudgetDraft(
   diagnosis: string,
   services: PatioBudgetServiceDraft[],
@@ -1141,21 +1142,32 @@ export function PatioBudgetRequestTouchForm({
                 </h1>
               </div>
 
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={sending}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#007AFF] font-semibold text-white shadow-sm shadow-blue-500/20 transition-[filter,transform] hover:brightness-105 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 ${
-                  isPc ? 'rda-native-budget-form__save h-10 px-4 text-[15px]' : 'h-9 px-3.5 text-[14px]'
-                }`}
-              >
-                {sending ? (
-                  <DynamicPill size="compact" decorative />
-                ) : (
-                  <Send className="h-4 w-4" strokeWidth={2.2} />
-                )}
-                {sending ? '…' : isEditing ? 'Salvar' : 'Enviar'}
-              </button>
+              {isPc ? (
+                <RdaNativeButton
+                  variant="primary"
+                  formSized
+                  onClick={handleSave}
+                  disabled={sending}
+                  aria-busy={sending || undefined}
+                  className="rda-native-budget-form__save"
+                >
+                  {sending ? <DynamicPill size="compact" decorative /> : isEditing ? 'Salvar' : 'Enviar'}
+                </RdaNativeButton>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={sending}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#007AFF] px-3.5 text-[14px] font-semibold text-white shadow-sm shadow-blue-500/20 transition-[filter,transform] hover:brightness-105 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55"
+                >
+                  {sending ? (
+                    <DynamicPill size="compact" decorative />
+                  ) : (
+                    <Send className="h-4 w-4" strokeWidth={2.2} />
+                  )}
+                  {sending ? '…' : isEditing ? 'Salvar' : 'Enviar'}
+                </button>
+              )}
             </div>
           </header>
 
