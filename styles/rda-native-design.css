@@ -711,6 +711,110 @@ html[data-device='desktop'] .rda-native-budget-view__btn--accent {
   color: var(--rda-text);
 }
 
+/*
+ * Visualização desktop: selo, linhas aprovadas, etiquetas e demais chips
+ * sem borda/outline/ring. A diferença fica no fundo/tom dos tokens.
+ * Separadores estruturais de cabeçalho e rodapé permanecem (hairline RDA).
+ */
+html[data-device='desktop'] .rda-native-budget-view .budget-read-section,
+html[data-device='desktop'] .rda-native-budget-view .budget-read-row,
+html[data-device='desktop'] .rda-native-budget-view .budget-read-section-body {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-view .budget-read-row[class*='bg-emerald'] {
+  background: color-mix(in srgb, #059669 18%, var(--rda-group));
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-view [role='status'][aria-label='Orçamento verificado'] {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: color-mix(in srgb, #059669 16%, var(--rda-input));
+  background-image: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-view [role='status'][aria-label='Orçamento verificado'] > span:last-child {
+  color: #065f46;
+  letter-spacing: 0.02em;
+}
+
+html[data-device='desktop'] .rda-native-budget-view [title='Peça do estoque da oficina'],
+html[data-device='desktop'] .rda-native-budget-view [title='Serviço terceirizado'],
+html[data-device='desktop'] .rda-native-budget-view .budget-read-row span.rounded-md {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+
+html[data-device='desktop'] .rda-native-budget-view [title='Peça do estoque da oficina'] {
+  background: color-mix(in srgb, #047857 82%, var(--rda-text));
+  color: #ffffff;
+}
+
+html[data-device='desktop'] .rda-native-budget-view [title='Serviço terceirizado'] {
+  background: color-mix(in srgb, #c2410c 78%, var(--rda-text));
+  color: #ffffff;
+}
+
+html[data-device='desktop'] .rda-native-budget-view .budget-read-row span.rounded-md.bg-violet-100 {
+  background: color-mix(in srgb, #7c3aed 14%, var(--rda-input));
+  color: #5b21b6;
+}
+
+html[data-device='desktop'] .rda-native-budget-view .pointer-events-none > span {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--rda-surface) 88%, var(--rda-input));
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-budget-view__btn,
+html[data-device='desktop'] .rda-native-budget-view .rda-native-modal__close {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+/*
+ * O modal de visualização mantém os tokens claros já usados nesta tela.
+ * No tema escuro do app, as classes dark: dos chips não devem reintroduzir
+ * contorno nem reduzir o contraste sobre essa superfície clara.
+ */
+html.dark[data-device='desktop'] .rda-native-budget-view [role='status'][aria-label='Orçamento verificado'] {
+  border: 0;
+  box-shadow: none;
+  background: color-mix(in srgb, #059669 16%, var(--rda-input));
+  background-image: none;
+}
+
+html.dark[data-device='desktop'] .rda-native-budget-view [role='status'][aria-label='Orçamento verificado'] > span:last-child {
+  color: #065f46;
+}
+
+html.dark[data-device='desktop'] .rda-native-budget-view .budget-read-row span.rounded-md {
+  border: 0;
+  box-shadow: none;
+}
+
+html.dark[data-device='desktop'] .rda-native-budget-view .budget-read-row span.rounded-md.bg-violet-100 {
+  background: color-mix(in srgb, #7c3aed 14%, var(--rda-input));
+  color: #5b21b6;
+}
+
+html.dark[data-device='desktop'] .rda-native-budget-view .pointer-events-none > span {
+  border: 0;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--rda-surface) 88%, var(--rda-input));
+  color: var(--rda-text);
+}
+
 /* Página de criação/edição */
 html[data-device='desktop'] .rda-native-budget-form {
   background: var(--rda-canvas);
