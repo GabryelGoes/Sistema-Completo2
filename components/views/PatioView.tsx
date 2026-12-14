@@ -14874,29 +14874,29 @@ export const PatioView: React.FC<PatioViewProps> = ({
       {viewingBudget && (selectedCard || selectedHistoryCard) && patioPortalsVisible && (
         <ModalPortal>
         <div
-          className={patioOsSecModalPcClass(
+          className={`${patioOsSecModalPcClass(
             isPatioPcModal,
             viewingBudgetExiting
               ? budgetReadModalBackdropClass.replace('animate-modal-backdrop', 'animate-modal-backdrop-out pointer-events-none')
               : budgetReadModalBackdropClass
-          )}
+          )}${isPatioPcModal ? ' rda-native-budget-view rda-native-budget-view--overlay' : ''}`}
           data-patio-os-sec-role={isPatioPcModal ? 'overlay' : undefined}
         >
           <div
-            className={patioOsSecModalPcClass(
+            className={`${patioOsSecModalPcClass(
               isPatioPcModal,
               `${viewingBudgetExiting
                 ? budgetReadModalShellClass.replace('animate-modal-sheet', 'animate-modal-sheet-out pointer-events-none')
                 : budgetReadModalShellClass} patio-os-sec-shell`
-            )}
+            )}${isPatioPcModal ? ' rda-native-budget-view rda-native-budget-view--shell' : ''}`}
             data-patio-os-sec-role={isPatioPcModal ? 'shell' : undefined}
             data-patio-os-sec-exiting={viewingBudgetExiting ? 'true' : undefined}
             style={{ colorScheme: 'light' }}
           >
-            <div className={`${budgetReadModalHeaderClass} patio-os-sec-header`}>
+            <div className={`${budgetReadModalHeaderClass} patio-os-sec-header${isPatioPcModal ? ' rda-native-budget-view__header' : ''}`}>
               <div className="min-w-0 flex-1 pr-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="patio-os-sec-title text-lg font-bold text-slate-900">
+                  <h2 className={`patio-os-sec-title text-lg font-bold text-slate-900${isPatioPcModal ? ' rda-native-budget-view__title' : ''}`}>
                     {(() => {
                       const sourceBudgets = selectedCard
                         ? savedBudgets.filter((b) => b.serviceOrderId === selectedCard.id)
@@ -14912,11 +14912,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     />
                   ) : null}
                 </div>
-                <p className="mt-0.5 text-sm font-medium text-slate-600">
+                <p className={`mt-0.5 text-sm font-medium text-slate-600${isPatioPcModal ? ' rda-native-budget-view__meta' : ''}`}>
                   {new Date(budgetLastActivityMs(viewingBudget)).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </p>
                 {(selectedCard?.mileageKm || historyServiceOrderDetail?.mileage_km) && (
-                  <p className="mt-1 text-sm font-medium text-slate-600">
+                  <p className={`mt-1 text-sm font-medium text-slate-600${isPatioPcModal ? ' rda-native-budget-view__meta' : ''}`}>
                     <span className="font-semibold text-slate-800">Km</span> {selectedCard?.mileageKm ?? historyServiceOrderDetail?.mileage_km}
                   </p>
                 )}
@@ -14924,13 +14924,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
               <button
                 type="button"
                 onClick={() => requestCloseViewingBudget()}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-sky-100 hover:text-slate-900"
+                className={
+                  isPatioPcModal
+                    ? 'rda-native-modal__close'
+                    : 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-sky-100 hover:text-slate-900'
+                }
                 aria-label="Fechar"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className={budgetReadModalScrollClass}>
+            <div className={`${budgetReadModalScrollClass}${isPatioPcModal ? ' rda-native-budget-view__body' : ''}`}>
               <BudgetReadModalBody
                 diagnosis={viewingBudget.diagnosis}
                 services={viewingBudget.services}
@@ -14939,13 +14943,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 serviceTechnicians={viewingBudgetTechnicians}
               />
             </div>
-            <div className={budgetReadModalFooterClass}>
+            <div className={`${budgetReadModalFooterClass}${isPatioPcModal ? ' rda-native-budget-view__footer' : ''}`}>
               {can('canEditBudgets') && !!selectedCard ? (
                 <button
                   type="button"
                   onClick={handleDeleteBudget}
                   disabled={!!deletingBudgetId || !!verifyingBudgetId}
-                  className={budgetReadFooterDangerClass}
+                  className={`${budgetReadFooterDangerClass}${isPatioPcModal ? ' rda-native-budget-view__btn rda-native-budget-view__btn--danger' : ''}`}
                 >
                   {deletingBudgetId ? <DynamicPill size="compact" /> : <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
                   {deletingBudgetId ? 'Excluindo…' : 'Excluir'}
@@ -14963,7 +14967,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     )
                   }
                   disabled={!!deletingBudgetId || !!verifyingBudgetId}
-                  className={budgetReadFooterBtnClass}
+                  className={`${budgetReadFooterBtnClass}${isPatioPcModal ? ' rda-native-budget-view__btn' : ''}`}
                 >
                   <Printer className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Imprimir
                 </button>
@@ -14976,7 +14980,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     )
                   }
                   disabled={!!deletingBudgetId || !!verifyingBudgetId}
-                  className={budgetReadFooterBtnClass}
+                  className={`${budgetReadFooterBtnClass}${isPatioPcModal ? ' rda-native-budget-view__btn' : ''}`}
                 >
                   <Printer className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Via mecânico
                 </button>
@@ -14984,7 +14988,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   type="button"
                   onClick={() => { setViewingBudget(null); openBudgetModal(viewingBudget); }}
                   disabled={!!deletingBudgetId || !!verifyingBudgetId || !can('canEditBudgets') || !selectedCard}
-                  className={budgetReadFooterBtnClass}
+                  className={`${budgetReadFooterBtnClass}${isPatioPcModal ? ' rda-native-budget-view__btn rda-native-budget-view__btn--primary' : ''}`}
                 >
                   Editar
                 </button>

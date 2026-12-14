@@ -32,6 +32,7 @@ import {
 } from "./budget/budgetReadModalTheme";
 
 import { DynamicPill } from './ui/DynamicPill';
+import { useDeviceTypeOptional } from './ui/DeviceTypeContext';
 export interface BudgetHubViewerModalProps {
   serviceOrderId: string;
   budgetId: string;
@@ -53,6 +54,8 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
   stacked = false,
   blurUnverifiedBudgets = true,
 }) => {
+  const { deviceType } = useDeviceTypeOptional();
+  const isRdaDesktop = deviceType === 'desktop';
   const [detail, setDetail] = useState<ServiceOrderDetail | null>(null);
   const [budgets, setBudgets] = useState<SavedBudgetFromApi[]>([]);
   const [loading, setLoading] = useState(true);
@@ -164,15 +167,19 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
   };
 
   const backdropClass = stacked ? budgetReadModalBackdropStackedClass : budgetReadModalBackdropClass;
+  const nativeClass = isRdaDesktop ? " rda-native-budget-view" : "";
 
   return (
     <ModalPortal>
-      <div className={backdropClass}>
-        <div className={budgetReadModalShellClass} style={{ colorScheme: "light" }}>
-          <div className={budgetReadModalHeaderClass}>
+      <div className={`${backdropClass}${nativeClass}${isRdaDesktop ? " rda-native-budget-view--overlay" : ""}`}>
+        <div
+          className={`${budgetReadModalShellClass}${nativeClass}${isRdaDesktop ? " rda-native-budget-view--shell" : ""}`}
+          style={{ colorScheme: "light" }}
+        >
+          <div className={`${budgetReadModalHeaderClass}${isRdaDesktop ? " rda-native-budget-view__header" : ""}`}>
             <div className="min-w-0 flex-1 pr-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className={`text-lg font-bold text-slate-900${isRdaDesktop ? " rda-native-budget-view__title" : ""}`}>
                   {loading ? "Orçamento" : budget ? `Orçamento ${budgetChronologicalNumber(budgets, budget.id)}` : "Orçamento"}
                 </h2>
                 {!loading && budget && isVerified ? (
@@ -183,7 +190,7 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
                 ) : null}
               </div>
               {!loading && budget ? (
-                <p className="mt-0.5 text-sm font-medium text-slate-600">
+                <p className={`mt-0.5 text-sm font-medium text-slate-600${isRdaDesktop ? " rda-native-budget-view__meta" : ""}`}>
                   {new Date(budgetLastActivityMs(budget)).toLocaleDateString("pt-BR", {
                     day: "2-digit",
                     month: "long",
@@ -194,7 +201,7 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
                 </p>
               ) : null}
               {!loading && mileageKm ? (
-                <p className="mt-1 text-sm font-medium text-slate-600">
+                <p className={`mt-1 text-sm font-medium text-slate-600${isRdaDesktop ? " rda-native-budget-view__meta" : ""}`}>
                   <span className="font-semibold text-slate-800">Km</span> {mileageKm}
                 </p>
               ) : null}
@@ -202,7 +209,11 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-sky-100 hover:text-slate-900"
+              className={
+                isRdaDesktop
+                  ? "rda-native-modal__close"
+                  : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-sky-100 hover:text-slate-900"
+              }
               aria-label="Fechar"
             >
               <X className="h-5 w-5" />
@@ -220,7 +231,7 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
             ) : !budget ? (
               <div className="p-6 text-sm font-medium text-slate-700">Orçamento não encontrado.</div>
             ) : (
-              <div className={budgetReadModalScrollClass}>
+              <div className={`${budgetReadModalScrollClass}${isRdaDesktop ? " rda-native-budget-view__body" : ""}`}>
                 <UnverifiedBudgetFrost active={blurUnverifiedBudgets && !isVerified} className="rounded-xl">
                   <BudgetReadModalBody
                     diagnosis={budget.diagnosis}
@@ -235,19 +246,19 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
             )}
 
             {!loading && !error && budget ? (
-              <div className={budgetReadModalFooterClass}>
+              <div className={`${budgetReadModalFooterClass}${isRdaDesktop ? " rda-native-budget-view__footer" : ""}`}>
                 <div className="flex min-w-0 flex-nowrap items-center justify-end gap-1 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => printBudgetWithDetail(budget, detail, { isModuleMode, mileageKm })}
-                    className={budgetReadFooterBtnClass}
+                    className={`${budgetReadFooterBtnClass}${isRdaDesktop ? " rda-native-budget-view__btn" : ""}`}
                   >
                     <Printer className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Imprimir
                   </button>
                   <button
                     type="button"
                     onClick={() => printBudgetMechanicWithDetail(budget, detail, { isModuleMode, mileageKm })}
-                    className={budgetReadFooterBtnClass}
+                    className={`${budgetReadFooterBtnClass}${isRdaDesktop ? " rda-native-budget-view__btn" : ""}`}
                   >
                     <Printer className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Via mecânico
                   </button>
@@ -256,7 +267,7 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setApprovalOpen(true)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-yellow/50 bg-brand-yellow/10 px-2 py-1.5 text-[11px] font-medium leading-none text-zinc-900 shadow-sm transition-colors hover:bg-brand-yellow/20 sm:gap-2 sm:rounded-xl sm:px-5 sm:py-2.5 sm:text-sm"
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-yellow/50 bg-brand-yellow/10 px-2 py-1.5 text-[11px] font-medium leading-none text-zinc-900 shadow-sm transition-colors hover:bg-brand-yellow/20 sm:gap-2 sm:rounded-xl sm:px-5 sm:py-2.5 sm:text-sm${isRdaDesktop ? " rda-native-budget-view__btn rda-native-budget-view__btn--accent" : ""}`}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Aprovar itens
                     </button>
@@ -266,7 +277,7 @@ export const BudgetHubViewerModal: React.FC<BudgetHubViewerModalProps> = ({
                       type="button"
                       onClick={() => void handleMarkOrderBudgetApproved()}
                       disabled={markingApproved}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-orange-500/50 bg-orange-500 px-2 py-1.5 text-[11px] font-semibold leading-none text-white shadow-sm transition-colors hover:bg-orange-600 disabled:opacity-55 sm:gap-2 sm:rounded-xl sm:px-5 sm:py-2.5 sm:text-sm"
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-lg border border-orange-500/50 bg-orange-500 px-2 py-1.5 text-[11px] font-semibold leading-none text-white shadow-sm transition-colors hover:bg-orange-600 disabled:opacity-55 sm:gap-2 sm:rounded-xl sm:px-5 sm:py-2.5 sm:text-sm${isRdaDesktop ? " rda-native-budget-view__btn rda-native-budget-view__btn--primary" : ""}`}
                     >
                       <ArrowRightCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       {markingApproved ? "Atualizando…" : "Orçamento aprovado"}

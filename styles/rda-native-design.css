@@ -562,3 +562,302 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1.rda-
     animation: none;
   }
 }
+
+/*
+ * Orçamentos — visualização e criação/edição no desktop.
+ * Mantém o tema claro já usado nestas telas; só geometria, superfícies e tipografia RDA.
+ * Escopo: html[data-device='desktop'] + marcadores .rda-native-budget-*.
+ */
+html[data-device='desktop'] .rda-native-budget-view,
+html[data-device='desktop'] .rda-native-budget-form,
+html[data-device='desktop'] .rda-native-budget-leave {
+  --rda-canvas: #e8e8ed;
+  --rda-surface: #ffffff;
+  --rda-group: #f5f5f7;
+  --rda-input: #eaeaf0;
+  --rda-text: #1c1c1e;
+  --rda-text-secondary: #777780;
+  --rda-separator: rgba(0, 0, 0, 0.06);
+  --rda-danger-soft: rgba(255, 59, 48, 0.12);
+  --rda-focus-ring: rgba(0, 122, 255, 0.28);
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-budget-view--overlay {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-view--shell,
+html[data-device='desktop'] body .patio-os-sec-modal--pc.patio-os-sec-v7[data-patio-os-sec-role='shell'].rda-native-budget-view--shell {
+  border: 0;
+  border-radius: var(--rda-radius-modal);
+  background: var(--rda-surface);
+  box-shadow: 0 18px 48px -20px rgba(0, 0, 0, 0.35);
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] body .patio-os-sec-modal--pc.patio-os-sec-v7[data-patio-os-sec-role='shell'].rda-native-budget-view--shell {
+  animation: patio-os-sec-in 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html[data-device='desktop'] .rda-native-budget-view__header,
+html[data-device='desktop'] body .patio-os-sec-modal--pc.patio-os-sec-v7 .rda-native-budget-view__header {
+  align-items: center;
+  min-height: var(--rda-modal-header-height);
+  padding: 8px var(--rda-modal-pad);
+  border-bottom: 1px solid var(--rda-separator);
+  background: var(--rda-surface);
+}
+
+html[data-device='desktop'] .rda-native-budget-view__title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-budget-view__meta {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rda-text-secondary);
+}
+
+html[data-device='desktop'] .rda-native-budget-view__body {
+  padding: var(--rda-modal-pad);
+  background: var(--rda-canvas);
+}
+
+html[data-device='desktop'] .rda-native-budget-view .budget-read-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rda-gap-group);
+}
+
+html[data-device='desktop'] .rda-native-budget-view .budget-read-section {
+  padding: 12px;
+  border-radius: var(--rda-radius-group);
+  background: var(--rda-group);
+}
+
+html[data-device='desktop'] .rda-native-budget-view .budget-read-section-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-budget-view .budget-read-section-body,
+html[data-device='desktop'] .rda-native-budget-view .budget-read-row {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-budget-view .budget-read-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+html[data-device='desktop'] .rda-native-budget-view__footer {
+  padding: 12px var(--rda-modal-pad);
+  border-top: 1px solid var(--rda-separator);
+  background: var(--rda-surface);
+}
+
+html[data-device='desktop'] .rda-native-budget-view .rda-native-modal__close svg {
+  width: 14px;
+  height: 14px;
+}
+
+html[data-device='desktop'] .rda-native-budget-view__btn {
+  height: var(--rda-button-height);
+  min-height: var(--rda-button-height);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--rda-radius-button);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-view__btn:hover {
+  background: color-mix(in srgb, var(--rda-input) 78%, var(--rda-text) 12%);
+}
+
+html[data-device='desktop'] .rda-native-budget-view__btn--primary {
+  background: var(--rda-action);
+  color: #ffffff;
+}
+
+html[data-device='desktop'] .rda-native-budget-view__btn--primary:hover {
+  background: var(--rda-action-hover);
+}
+
+html[data-device='desktop'] .rda-native-budget-view__btn--danger {
+  background: var(--rda-danger-soft);
+  color: var(--rda-danger);
+}
+
+html[data-device='desktop'] .rda-native-budget-view__btn--accent {
+  background: color-mix(in srgb, var(--app-accent, #f5d00b) 18%, var(--rda-input));
+  color: var(--rda-text);
+}
+
+/* Página de criação/edição */
+html[data-device='desktop'] .rda-native-budget-form {
+  background: var(--rda-canvas);
+}
+
+html[data-device='desktop'] .rda-native-budget-form__header {
+  border-bottom-color: var(--rda-separator);
+  background: var(--rda-surface);
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+html[data-device='desktop'] .rda-native-budget-form__title {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-budget-form__close {
+  width: 28px;
+  height: 28px;
+  background: var(--rda-input);
+  color: var(--rda-text-secondary);
+}
+
+html[data-device='desktop'] .rda-native-budget-form__save {
+  width: var(--rda-button-width);
+  min-width: var(--rda-button-width);
+  height: var(--rda-button-height);
+  padding: 0;
+  border-radius: var(--rda-radius-button);
+  background: var(--rda-action);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html[data-device='desktop'] .rda-native-budget-form__body {
+  background: var(--rda-canvas);
+}
+
+html[data-device='desktop'] .rda-native-budget-form section {
+  border: 0;
+  border-radius: var(--rda-radius-card);
+  background: var(--rda-surface);
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-form section > div:first-child {
+  border-bottom: 0;
+  padding-top: 12px;
+  padding-bottom: 4px;
+}
+
+html[data-device='desktop'] .rda-native-budget-form h3 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-budget-form textarea,
+html[data-device='desktop'] .rda-native-budget-form input[type='text'] {
+  border: 0;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-form textarea:focus,
+html[data-device='desktop'] .rda-native-budget-form input[type='text']:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
+}
+
+html[data-device='desktop'] .rda-native-budget-form .patio-vm-orc-form-list > .flex {
+  border: 0;
+  border-radius: var(--rda-radius-group);
+  background: var(--rda-group);
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-form .patio-vm-orc-form-list > .flex:focus-within {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
+}
+
+html[data-device='desktop'] .rda-native-budget-form .patio-vm-orc-form-list textarea,
+html[data-device='desktop'] .rda-native-budget-form .patio-vm-orc-form-list input[type='text'] {
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-form .patio-vm-orc-add-row-sticky {
+  background: linear-gradient(180deg, rgba(232, 232, 237, 0) 0%, var(--rda-canvas) 28%, var(--rda-canvas) 100%);
+}
+
+html[data-device='desktop'] .rda-native-budget-form .patio-vm-orc-add-row-sticky > button {
+  height: var(--rda-button-height);
+  border: 0;
+  border-radius: var(--rda-radius-button);
+  background: var(--rda-input);
+  color: var(--rda-action);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-leave {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: none;
+}
+
+html[data-device='desktop'] .rda-native-budget-leave__shell,
+html[data-device='desktop'] body .patio-os-sec-modal--pc.patio-os-sec-v7[data-patio-os-sec-role='shell'].rda-native-budget-leave__shell {
+  border: 0;
+  border-radius: var(--rda-radius-modal);
+  background: var(--rda-surface);
+  box-shadow: 0 18px 48px -20px rgba(0, 0, 0, 0.35);
+}
+
+html[data-device='desktop'] .rda-native-budget-leave .patio-os-sec-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-budget-leave .patio-os-sec-subtitle {
+  font-size: 13px;
+  color: var(--rda-text-secondary);
+}
+
+html[data-device='desktop'] .rda-native-budget-leave button {
+  height: var(--rda-button-height);
+  border: 0;
+  border-radius: var(--rda-radius-button);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-device='desktop'] .rda-native-budget-view--shell,
+  html[data-device='desktop'] body .patio-os-sec-modal--pc.patio-os-sec-v7[data-patio-os-sec-role='shell'].rda-native-budget-view--shell {
+    animation: none;
+  }
+}
