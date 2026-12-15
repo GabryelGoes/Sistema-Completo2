@@ -2098,6 +2098,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
   // Card em transição de MEMBRO (Mecânico)
   const [cardForMemberAssignment, setCardForMemberAssignment] = useState<BoardCard | null>(null);
   const [isAssigning, setIsAssigning] = useState(false);
+  /** Etapa escolhida quando a troca foi bloqueada por falta de técnico. */
+  const pendingStageAfterTechnicianRef = useRef<{
+    cardId: string;
+    toStatus: string;
+    skipServiceTechGate?: boolean;
+    skipBudgetApprovalGate?: boolean;
+  } | null>(null);
 
   // Checklists do Pátio (templates criados pelo admin)
   const [checklistTemplates, setChecklistTemplates] = useState<ChecklistTemplate[]>([]);
@@ -2932,6 +2939,12 @@ export const PatioView: React.FC<PatioViewProps> = ({
     displayed: assignCardDisplayed,
     exiting: assignModalExiting,
   } = useModalExitValue(patioPortalsVisible ? cardForMemberAssignment : null);
+
+  useEffect(() => {
+    if (!patioPortalsVisible) {
+      pendingStageAfterTechnicianRef.current = null;
+    }
+  }, [patioPortalsVisible]);
   const checklistModalOpen = !!(
     activeChecklistCardId &&
     activeChecklistTemplateId &&
@@ -4873,7 +4886,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setCardInTransition(null);
       alert(PATIO_WAITING_EVAL_TECH_REQUIRED_MESSAGE);
       if (can('canAssignTechnician')) {
+        pendingStageAfterTechnicianRef.current = {
+          cardId: card.id,
+          toStatus: newListId,
+          skipServiceTechGate: options?.skipServiceTechGate,
+          skipBudgetApprovalGate: options?.skipBudgetApprovalGate,
+        };
         setCardForMemberAssignment(card);
+      } else {
+        pendingStageAfterTechnicianRef.current = null;
       }
       return;
     }
@@ -5266,24 +5287,58 @@ export const PatioView: React.FC<PatioViewProps> = ({
     }
   };
 
+  const closeAssignTechnicianModal = () => {
+    pendingStageAfterTechnicianRef.current = null;
+    setCardForMemberAssignment(null);
+  };
+
+  const openAssignTechnicianModal = (card: BoardCard) => {
+    const pending = pendingStageAfterTechnicianRef.current;
+    if (pending && pending.cardId !== card.id) {
+      pendingStageAfterTechnicianRef.current = null;
+    }
+    setCardForMemberAssignment(card);
+  };
+
   const handleAssignTechnician = async (technician: { id: string; name: string } | null) => {
     if (!cardForMemberAssignment) return;
+    const assignedCard = cardForMemberAssignment;
     setIsAssigning(true);
     try {
-      await updateServiceOrderTechnician(cardForMemberAssignment.id, technician?.id ?? null, actorOptions);
+      await updateServiceOrderTechnician(assignedCard.id, technician?.id ?? null, actorOptions);
       const newMembers = technician ? [{ id: technician.id, fullName: capitalizeFirst(technician.name), username: '' }] : [];
       setCards(prev =>
         prev.map(c =>
-          c.id === cardForMemberAssignment.id
+          c.id === assignedCard.id
             ? { ...c, members: newMembers }
             : c
         )
       );
-      if (selectedCard?.id === cardForMemberAssignment.id) {
+      if (selectedCard?.id === assignedCard.id) {
         setSelectedCard(prev => prev ? { ...prev, members: newMembers } : null);
         refreshModalDetails();
       }
+      const pending = pendingStageAfterTechnicianRef.current;
+      pendingStageAfterTechnicianRef.current = null;
       setCardForMemberAssignment(null);
+      if (
+        technician?.id &&
+        pending &&
+        pending.cardId === assignedCard.id
+      ) {
+        const latest =
+          cardsRef.current.find((c) => c.id === assignedCard.id) ??
+          (selectedCardRef.current?.id === assignedCard.id ? selectedCardRef.current : null) ??
+          assignedCard;
+        await performStageChangeForCard(
+          { ...latest, members: newMembers },
+          pending.toStatus,
+          {
+            skipServiceTechGate: pending.skipServiceTechGate,
+            skipBudgetApprovalGate: pending.skipBudgetApprovalGate,
+          }
+        );
+      }
     } catch (err: any) {
       alert(err?.message ?? 'Erro ao atribuir técnico.');
     } finally {
@@ -9076,7 +9131,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     <button
                       type="button"
                       disabled={!canAssignMember}
-                      onClick={(e) => { e.stopPropagation(); canAssignMember && setCardForMemberAssignment(card); }}
+                      onClick={(e) => { e.stopPropagation(); canAssignMember && openAssignTechnicianModal(card); }}
                       className={`
                         inline-flex max-w-full items-center justify-start gap-1.5 rounded-2xl border-0 px-2.5 transition-colors
                         ${boardPanoramic ? 'py-1.5' : 'py-1.5'}
@@ -9363,7 +9418,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     blurPlates={blurPlates}
                     cascadeGen={boardCascadeGen}
                     canAssignTechnician={can('canAssignTechnician')}
-                    onAssignTechnician={(card) => setCardForMemberAssignment(card)}
+                    onAssignTechnician={(card) => openAssignTechnicianModal(card)}
                     resolveTechnicianAccent={(memberId, fullName) => {
                       if (memberId) {
                         const byId = systemTechnicians.find((t) => t.id === memberId);
@@ -11172,7 +11227,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             setDiagnosticAuthSignOpen(true);
                           }
                         }}
-                        onOpenTechnician={() => setCardForMemberAssignment(selectedCard)}
+                        onOpenTechnician={() => openAssignTechnicianModal(selectedCard)}
                       />
                       </div>
                       <div
@@ -11831,7 +11886,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                           {can('canAssignTechnician') && (
                           <button
                             type="button"
-                            onClick={() => setCardForMemberAssignment(selectedCard)}
+                            onClick={() => openAssignTechnicianModal(selectedCard)}
                             className={`${vi} patio-vm-card group relative w-full overflow-hidden text-left shadow-[0_6px_24px_-10px_rgba(0,0,0,0.1)] transition-all duration-200 ${isPatioVmMetaPcLike ? 'patio-vm-meta-card cursor-pointer' : 'active:scale-[0.99]'} hover:border-[#007AFF]/28 dark:shadow-[0_10px_32px_-14px_rgba(0,0,0,0.45)] dark:hover:border-white/[0.12]${
                               isPatioTabletLikeModal ? ' order-2' : ''
                             }${
@@ -15467,7 +15522,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
           >
             <button
               type="button"
-              onClick={() => setCardForMemberAssignment(null)}
+              onClick={() => closeAssignTechnicianModal()}
               className={iosModalClose}
               aria-label="Fechar"
               disabled={isAssigning}
@@ -15556,7 +15611,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
             <div className={`shrink-0 border-t border-zinc-200/60 dark:border-white/[0.07] ${isSmartphone ? 'px-3 py-2.5' : 'px-4 py-3 sm:px-6'}`}>
               <button
                 type="button"
-                onClick={() => setCardForMemberAssignment(null)}
+                onClick={() => closeAssignTechnicianModal()}
                 disabled={isAssigning}
                 className={`w-full rounded-xl font-semibold text-zinc-500 transition-colors hover:bg-black/[0.04] hover:text-zinc-900 disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white ${
                   isSmartphone ? 'py-3 text-[14px]' : 'py-3.5 text-[15px]'
