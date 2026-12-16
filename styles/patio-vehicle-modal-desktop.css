@@ -423,8 +423,7 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   height: 100%;
   max-height: none;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
 }
 
@@ -488,13 +487,30 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-ops {
-  position: sticky;
-  top: 0;
+  position: relative;
+  top: auto;
   z-index: 12;
+  flex-shrink: 0;
   /* Mesmo canvas do aside — evita retângulo preto atrás da etapa no dark. */
   background-color: var(--rda-canvas, #e8e8ed);
   padding-bottom: 0.35rem;
   margin-bottom: 0.1rem;
+}
+
+/* Comentários e estoque rolam abaixo da etapa, sem passar por baixo do botão. */
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-scroll > * + * {
+  margin-top: 0;
 }
 
 html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-ops {
@@ -557,13 +573,16 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-comments {
   display: flex;
   flex-direction: column;
-  min-height: 22rem;
+  min-height: 16rem;
+  max-height: 100%;
+  position: relative;
+  z-index: 1;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-comments-list {
   flex: 1 1 auto;
   min-height: 0;
-  max-height: min(62vh, 34rem);
+  max-height: min(52vh, 28rem);
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
   border-bottom: 0;
@@ -585,7 +604,7 @@ html[data-device='tablet'] .patio-vehicle-modal--desktop .os-comments-scroll {
 
 @media (min-width: 1280px) {
   html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-comments-list {
-    max-height: min(68vh, 38rem);
+    max-height: min(56vh, 32rem);
   }
 }
 
@@ -1242,9 +1261,16 @@ html.dark[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1
   background-color: rgba(255, 255, 255, 0.28);
 }
 
-html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-col {
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-col,
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-scroll {
   scrollbar-width: none;
   -ms-overflow-style: none;
+}
+
+html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-col::-webkit-scrollbar {

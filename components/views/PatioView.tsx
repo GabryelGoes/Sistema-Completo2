@@ -3156,9 +3156,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
     const syncFromScroll = () => {
       if (settling) return;
-      const detailsH = Math.max(1, target.offsetHeight);
-      const ENTER_AT = Math.max(40, Math.round(detailsH * 0.4));
-      const EXIT_AT = Math.max(4, Math.round(detailsH * 0.1));
+      // Detalhes ficam fora da rolagem: compacta a etapa pelo scroll do corpo da OS.
+      const ENTER_AT = 28;
+      const EXIT_AT = 8;
       const y = root.scrollTop;
       const next = compact ? y > EXIT_AT : y >= ENTER_AT;
       if (next === compact) return;
@@ -11132,17 +11132,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 </div>
               )}
 
-              <div
-                ref={
-                  isPatioTabletLikeModal && !isModuleMode
-                    ? patioOsTouchScrollRef
-                    : undefined
-                }
-                className={patioVehicleVm.scroll}
-              >
-                  {isPatioTabletLikeModal && !isModuleMode ? (
+              {isPatioTabletLikeModal && !isModuleMode ? (
                     <>
-                      <div ref={patioOsTouchDetailsRef}>
+                      <div
+                        ref={patioOsTouchDetailsRef}
+                        className={`patio-os-touch-details shrink-0${
+                          patioOsStageCompact ? ' patio-os-touch-details--collapsed' : ''
+                        }`}
+                      >
                       <PatioOsModalTouchVehicleScrollDetails
                         customerName={selectedCardTitleParts?.customer}
                         chassis={
@@ -11177,7 +11174,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       </div>
                       <div
                         ref={patioOsStageStickyRef}
-                        className={`patio-os-touch-stage-sticky sticky top-0 z-20 border-b border-slate-200/60 bg-[#F2F2F7] dark:border-white/[0.08] dark:bg-zinc-950 sm:px-5 ${
+                        className={`patio-os-touch-stage-sticky patio-os-touch-stage-bar relative z-20 shrink-0 border-b border-slate-200/60 bg-[#F2F2F7] dark:border-white/[0.08] dark:bg-zinc-950 sm:px-5 ${
                           patioOsStageCompact
                             ? 'patio-os-touch-stage-sticky--compact px-3.5 py-1.5'
                             : 'px-3.5 py-2.5'
@@ -11284,6 +11281,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       </div>
                     </>
                   ) : null}
+              <div
+                ref={
+                  isPatioTabletLikeModal && !isModuleMode
+                    ? patioOsTouchScrollRef
+                    : undefined
+                }
+                className={patioVehicleVm.scroll}
+              >
                   {/*
                     PC: coluna esquerda (chrome + miolo) isolada do aside.
                     Ref de scroll no left: cada coluna rola sozinha (grid externo
@@ -14032,6 +14037,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                          </div>
                         ) : null}
 
+                        <div className={isPatioPcModal ? 'patio-vm-aside-scroll' : 'contents'}>
+
                         <div
                           ref={commentsSectionRef}
                           className={`${vi} patio-vm-aside-section patio-vm-aside-comments overflow-hidden shadow-none`}
@@ -14208,6 +14215,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             />
                           </div>
                         ) : null}
+
+                        </div>
 
                       </div>
               </div>

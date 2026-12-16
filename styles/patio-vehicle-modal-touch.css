@@ -24,6 +24,40 @@
   transition: padding 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* Etapa fora da rolagem: o chat nunca passa por baixo do botão. */
+.patio-os-touch-stage-bar {
+  position: relative;
+  z-index: 20;
+}
+
+.patio-os-touch-details {
+  overflow: hidden;
+  transition:
+    max-height 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+  max-height: 42rem;
+}
+
+.patio-os-touch-details--collapsed {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-device='smartphone'] .patio-vm-aside-comments,
+html[data-device='tablet'] .patio-vm-aside-comments {
+  display: flex;
+  flex-direction: column;
+  max-height: min(32rem, calc(100dvh - 12.5rem));
+  min-height: 0;
+}
+
+html[data-device='smartphone'] .patio-vm-aside-comments .os-comments-scroll,
+html[data-device='tablet'] .patio-vm-aside-comments .os-comments-scroll {
+  flex: 1 1 auto;
+  min-height: 8rem;
+}
+
 .patio-os-touch-stage-btn {
   transition:
     padding 0.3s cubic-bezier(0.32, 0.72, 0, 1),
@@ -52,7 +86,8 @@
 @media (prefers-reduced-motion: reduce) {
   .patio-os-touch-stage-sticky,
   .patio-os-touch-stage-btn,
-  .patio-os-touch-stage-eyebrow {
+  .patio-os-touch-stage-eyebrow,
+  .patio-os-touch-details {
     transition: none !important;
   }
 }
