@@ -569,11 +569,11 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
   }
 }
 
-/* Chat de comentários: área rolável (PC). Sem card de checklists no aside — altura ampliada. */
+/* Chat de comentários: área rolável (PC). Card ~+25% mais alto vs pós-#385 (cresce para baixo). */
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-comments {
   display: flex;
   flex-direction: column;
-  min-height: 16rem;
+  min-height: 20rem;
   max-height: 100%;
   position: relative;
   z-index: 1;
@@ -582,7 +582,7 @@ html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .pat
 html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-comments-list {
   flex: 1 1 auto;
   min-height: 0;
-  max-height: min(52vh, 28rem);
+  max-height: min(68vh, 37rem);
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
   border-bottom: 0;
@@ -604,7 +604,7 @@ html[data-device='tablet'] .patio-vehicle-modal--desktop .os-comments-scroll {
 
 @media (min-width: 1280px) {
   html[data-device='desktop'] .patio-vehicle-modal--desktop.patio-vm-shell-v1 .patio-vm-aside-comments-list {
-    max-height: min(56vh, 32rem);
+    max-height: min(73vh, 42rem);
   }
 }
 
