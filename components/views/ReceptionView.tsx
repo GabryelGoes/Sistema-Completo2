@@ -1749,17 +1749,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
         }`}
       >
         <div className="reception-diag-auth-card__head">
-          <div className="reception-diag-auth-card__icon" aria-hidden>
-            <img src="/icons/autorizacao-diagnostico-ios.png" alt="" />
-          </div>
-          <div className="reception-diag-auth-card__copy">
-            <p className="reception-diag-auth-card__title">Autorização de diagnóstico técnico</p>
-            <p className="reception-diag-auth-card__hint">
-              {diagAuthSigned
-                ? 'Assinatura registrada nesta ficha.'
-                : 'O cliente lê o termo e assina antes de criar a ficha.'}
-            </p>
-          </div>
+          <p className="reception-diag-auth-card__title">Autorização de diagnóstico técnico</p>
           <span
             className={`reception-diag-auth-card__status ${
               diagAuthSigned
@@ -1767,29 +1757,16 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                 : 'reception-diag-auth-card__status--pending'
             }`}
           >
-            {diagAuthSigned ? 'Assinado' : 'Pendente'}
+            {diagAuthSigned ? 'Concluído' : 'Pendente'}
           </span>
         </div>
-        {diagAuthSignatureDataUrl ? (
-          <button
-            type="button"
-            onClick={() => setDiagAuthSheetOpen(true)}
-            className="reception-diag-auth-card__preview"
-            aria-label="Ver autorização assinada"
-          >
-            <img src={diagAuthSignatureDataUrl} alt="Assinatura do cliente" />
-          </button>
-        ) : null}
         <div className="reception-diag-auth-card__actions">
           <button
             type="button"
             onClick={() => setDiagAuthSignModalOpen(true)}
             className="reception-diag-auth-card__primary"
           >
-            {diagAuthSigned ? null : (
-              <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
-            )}
-            {diagAuthSigned ? 'Reassinar' : 'Ler termo e assinar'}
+            Assinar
           </button>
           {diagAuthSignatureDataUrl ? (
             <button
