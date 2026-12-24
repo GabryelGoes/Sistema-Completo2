@@ -750,6 +750,24 @@ tr.animate-patio-board-card-in {
   }
 }
 
+/* Durante o encaixe da ficha no card, o quadro precisa ficar parado.
+   O hold evita que a cascata recomece quando o atributo de chegada sai.
+   A cópia da ficha também carrega animate-home-module-panel-in: o opacity
+   forçado não pode entrar em [data-rda-sheet], senão o fade do conteúdo some. */
+html[data-rda-arriving] [data-rda-tab='patio'] .animate-patio-board-card-in,
+html[data-rda-arriving] [data-rda-tab='patio'].animate-home-module-panel-in,
+html[data-rda-arrival-hold] [data-rda-tab='patio'] .animate-patio-board-card-in {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* O zoom do quadro anima por ~0,5 s e deslocaria o card durante o encaixe. */
+html[data-rda-arriving] [data-rda-tab='patio'] .origin-top,
+html[data-rda-arrival-hold] [data-rda-tab='patio'] .origin-top {
+  transition: none !important;
+}
+
 .blur-plate {
   filter: blur(8px);
   -webkit-filter: blur(8px);

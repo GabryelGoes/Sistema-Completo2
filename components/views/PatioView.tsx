@@ -1634,6 +1634,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
    */
   const [boardCascadeGen, setBoardCascadeGen] = useState(0);
   const boardCascadePlayedRef = useRef(false);
+  /** Depois do encaixe, a cascata não pode recomeçar nesta visita: a classe reinicia o card. */
+  const [boardCascadeHold, setBoardCascadeHold] = useState(false);
   /** Cascata das linhas ao abrir/recarregar o histórico arquivado. */
   const [historyCascadeGen, setHistoryCascadeGen] = useState(0);
   /** Comentários não lidos por OS — badges no quadro (tempo real via polling). */
@@ -1944,14 +1946,28 @@ export const PatioView: React.FC<PatioViewProps> = ({
   /** Portais em body só quando a aba está ativa e nenhum overlay da sidebar cobre o conteúdo. */
   const patioPortalsVisible = isAppTabActive && !suppressVehiclePortals;
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (boardCascadeHold) root.setAttribute('data-rda-arrival-hold', '');
+    else root.removeAttribute('data-rda-arrival-hold');
+    return () => root.removeAttribute('data-rda-arrival-hold');
+  }, [boardCascadeHold]);
+
   /** Dispara cascata uma vez por visita à aba, quando já há cards no quadro. */
   useEffect(() => {
     if (!isAppTabActive) {
       boardCascadePlayedRef.current = false;
+      setBoardCascadeHold(false);
       return;
     }
     if (boardCascadePlayedRef.current) return;
     if (cards.length === 0) return;
+    // O encaixe da ficha mede o card parado. A cascata desloca o retângulo e abortaria o movimento.
+    if (document.documentElement.hasAttribute('data-rda-arriving')) {
+      boardCascadePlayedRef.current = true;
+      setBoardCascadeHold(true);
+      return;
+    }
     boardCascadePlayedRef.current = true;
     setBoardCascadeGen((g) => g + 1);
   }, [isAppTabActive, cards.length]);
@@ -3824,6 +3840,16 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const fetchDataRef = useRef(fetchData);
   fetchDataRef.current = fetchData;
 
+  /** O encaixe espera o card já no quadro. Atualiza com a mesma carga de fundo da revisita, sem atrasar a troca de aba. */
+  useEffect(() => {
+    if (isModuleMode) return;
+    const refreshForArrival = () => {
+      void fetchDataRef.current(true);
+    };
+    window.addEventListener('rda-patio-board-refresh', refreshForArrival);
+    return () => window.removeEventListener('rda-patio-board-refresh', refreshForArrival);
+  }, [isModuleMode]);
+
   /** Bancada: mover manualmente uma OS de módulo para um compartimento (ou liberar com null). */
   const handleBenchMove = useCallback(async (cardId: string, slot: number | null) => {
     setCards((prev) =>
@@ -5095,6 +5121,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
         setAbsentBoardOpen(false);
         closePatioPrimaryOverlays();
         boardCascadePlayedRef.current = true;
+        setBoardCascadeHold(false);
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             setBoardCascadeGen((g) => g + 1);
@@ -8809,7 +8836,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
           const model = firstTwoNames(titleParts.vehicle || card.name);
           const plate = isModuleMode ? '' : (titleParts.plateOrModule || '---');
           const customerName = titleParts.customer || '';
-          const cascadeActive = boardCascadeGen > 0 && isAppTabActive;
+          const cascadeActive = boardCascadeGen > 0 && isAppTabActive && !boardCascadeHold;
           const cascadeDelayMs = Math.min(Math.max(cascadeIndex, 0), 18) * (isSmartphone ? 28 : 36);
           
           const currentList = lists.find(l => l.id === card.idList);

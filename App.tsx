@@ -1,3 +1,4 @@
+import { startVehicleArrival } from './utils/vehicleArrival.js';
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { Customer, Appointment } from './types';
 import { SettingsModal } from './components/SettingsModal';
@@ -1703,7 +1704,7 @@ export default function App() {
           : 'Fechar';
 
   const handleReceptionIntakeSuccess = useCallback(
-    async (orderType: 'vehicle' | 'module') => {
+    async (orderType: 'vehicle' | 'module', orderId?: string) => {
       if (agendaIntakeSourceAppointmentId) {
         try {
           await deleteAppointment(agendaIntakeSourceAppointmentId);
@@ -1717,6 +1718,11 @@ export default function App() {
       setReturnTabAfterReception(null);
       setReceptionInitialModuleStatus(null);
       const target: TabId = orderType === 'module' ? 'laboratorio' : 'patio';
+      if (isDesktopShell && target === 'patio' && orderId &&
+          (!isLimitedSystemUser || userAllowedTabs.includes(target))) {
+        window.dispatchEvent(new Event('rda-patio-board-refresh'));
+        startVehicleArrival(orderId);
+      }
       if (isLimitedSystemUser) {
         if (userAllowedTabs.includes(target)) setUserTab(target);
         else setUserTab('home');
@@ -1724,7 +1730,7 @@ export default function App() {
         setCurrentTab(target);
       }
     },
-    [agendaIntakeSourceAppointmentId, isLimitedSystemUser, userAllowedTabs]
+    [agendaIntakeSourceAppointmentId, isLimitedSystemUser, userAllowedTabs, isDesktopShell]
   );
 
   const handleOpenReceptionFromAgenda = useCallback(

@@ -168,7 +168,7 @@ interface ReceptionViewProps {
   /** Quem registra o desarquivamento na API (igual ao Pátio). */
   actorOptions?: ServiceOrderUpdateActor;
   /** Após criar OS com sucesso (ex.: voltar ao Pátio ou Laboratório). */
-  onIntakeSuccess?: (orderType: ServiceOrderType) => void | Promise<void>;
+  onIntakeSuccess?: (orderType: ServiceOrderType, orderId?: string) => void | Promise<void>;
   /** Mantém o destino do gesto/botão voltar alinhado ao modo veículo vs módulo (fluxo Pátio/Lab → recepção). */
   onReceptionModeChangeForBack?: (mode: ServiceOrderType) => void;
   /** KeepAlive: pausa polling do histórico quando outra aba está visível. */
@@ -1295,6 +1295,11 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
         saveLastLabProductKind(moduleKind === 'outro' ? 'outro' : moduleKind);
       }
 
+      // O quadro oculto pode incluir o card enquanto a autorização segue. A consulta é a mesma da revisita.
+      if (serviceOrder?.id && receptionMode === 'vehicle') {
+        window.dispatchEvent(new Event('rda-patio-board-refresh'));
+      }
+
       // Fotos opcionais
       if (serviceOrder?.id && intakePhotos.length > 0) {
         const photosSnapshot = [...intakePhotos];
@@ -1330,7 +1335,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
             { signaturePath: uploaded.path },
             actorOptions
           );
-          await onIntakeSuccess?.(receptionMode);
+          await onIntakeSuccess?.(receptionMode, serviceOrder.id);
           return;
         }
         // Ainda não assinou: oferece o termo agora (também pode assinar depois no Pátio).
@@ -2708,7 +2713,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
           setDiagAuthSignModalOpen(false);
           setPendingDiagAuthOsId(null);
           if (shouldNavigate) {
-            void onIntakeSuccess?.('vehicle');
+            void onIntakeSuccess?.('vehicle', pendingDiagAuthOsId ?? undefined);
           }
         }}
         onConfirm={(blob, meta) => {
@@ -2739,7 +2744,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
               setDiagAuthSignedAt(new Date());
               setPendingDiagAuthOsId(null);
               setDiagAuthSignModalOpen(false);
-              await onIntakeSuccess?.('vehicle');
+              await onIntakeSuccess?.('vehicle', osId);
             } catch (err) {
               console.error(err);
               window.alert(
