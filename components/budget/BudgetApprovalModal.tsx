@@ -49,8 +49,6 @@ export type BudgetApprovalModalProps = {
   orderType?: 'vehicle' | 'module' | null;
 };
 
-const DEFAULT_HINT = 'Ative para aprovar e desative para reprovar. O técnico verá ✓ ou ✗ em cada item.';
-
 function ApprovalToggle({
   checked,
   onToggle,
@@ -116,7 +114,6 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
 
   const hasAtLeastOneApproved = approvedCount.total > 0;
   const totalItems = budget.services.length + budget.parts.length;
-  const hint = gateHint ?? DEFAULT_HINT;
   const saveLabel = saving
     ? 'Salvando…'
     : requireAtLeastOneApproved
@@ -336,7 +333,7 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
             </header>
 
             <div className="rda-native-modal__body budget-approval-modal-scroll patio-os-sec-body rda-native-budget-approval__body">
-              <p className="budget-approval-hint">{hint}</p>
+              {gateHint ? <p className="budget-approval-hint">{gateHint}</p> : null}
               {toolbar}
               {lists}
             </div>
@@ -387,7 +384,7 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
           </header>
 
           <div className="budget-approval-modal-scroll budget-approval-touch__body">
-            <p className="budget-approval-hint">{hint}</p>
+            {gateHint ? <p className="budget-approval-hint">{gateHint}</p> : null}
             {toolbar}
             {lists}
           </div>
