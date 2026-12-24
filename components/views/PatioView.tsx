@@ -3592,8 +3592,10 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const [deleteVehiclePasswordReadonly, setDeleteVehiclePasswordReadonly] = useState(true);
   const [deleteVehicleSaving, setDeleteVehicleSaving] = useState(false);
   const [deleteVehicleError, setDeleteVehicleError] = useState<string | null>(null);
+  const deleteVehiclePasswordInputRef = useRef<HTMLInputElement>(null);
   const [purgeArchivedPassword, setPurgeArchivedPassword] = useState('');
   const [purgeArchivedPasswordReadonly, setPurgeArchivedPasswordReadonly] = useState(true);
+  const purgeArchivedPasswordInputRef = useRef<HTMLInputElement>(null);
   const [purgeArchivedSaving, setPurgeArchivedSaving] = useState(false);
   const [purgeArchivedError, setPurgeArchivedError] = useState<string | null>(null);
   /** Em OS arquivada o `can()` bloqueia tudo — exclusão permanente usa a permissão bruta. */
@@ -3621,7 +3623,16 @@ export const PatioView: React.FC<PatioViewProps> = ({
       return;
     }
     setDeleteVehiclePassword('');
-    setDeleteVehiclePasswordReadonly(true);
+  }, [isDeleteVehicleOpen]);
+
+  useLayoutEffect(() => {
+    if (!isDeleteVehicleOpen) return;
+    const input = deleteVehiclePasswordInputRef.current;
+    if (!input) return;
+    // Libera o campo na hora para o primeiro caractere não se perder no readOnly do anti-preenchimento.
+    input.readOnly = false;
+    setDeleteVehiclePasswordReadonly(false);
+    input.focus({ preventScroll: true });
   }, [isDeleteVehicleOpen]);
 
   useEffect(() => {
@@ -3630,7 +3641,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
       return;
     }
     setPurgeArchivedPassword('');
-    setPurgeArchivedPasswordReadonly(true);
+  }, [isPurgeArchivedOsOpen]);
+
+  useLayoutEffect(() => {
+    if (!isPurgeArchivedOsOpen) return;
+    const input = purgeArchivedPasswordInputRef.current;
+    if (!input) return;
+    input.readOnly = false;
+    setPurgeArchivedPasswordReadonly(false);
+    input.focus({ preventScroll: true });
   }, [isPurgeArchivedOsOpen]);
 
   const closeDeleteVehicleModal = useCallback(() => {
@@ -5254,12 +5273,13 @@ export const PatioView: React.FC<PatioViewProps> = ({
     }
   };
 
-  const handleConfirmDeleteVehicle = async () => {
-    if (!selectedCard || !deleteVehiclePassword.trim()) return;
+  const handleConfirmDeleteVehicle = async (passwordOverride?: string) => {
+    const password = (passwordOverride ?? deleteVehiclePassword).trim();
+    if (!selectedCard || !password || deleteVehicleSaving) return;
     setDeleteVehicleError(null);
     setDeleteVehicleSaving(true);
     try {
-      await deleteServiceOrderWithPassword(selectedCard.id, deleteVehiclePassword.trim());
+      await deleteServiceOrderWithPassword(selectedCard.id, password);
       setCards((prev) => prev.filter((c) => c.id !== selectedCard.id));
       setAbsentCards((prev) => prev.filter((c) => c.id !== selectedCard.id));
       closePatioPrimaryOverlaysImmediate();
@@ -5268,18 +5288,20 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setDeleteVehiclePasswordReadonly(true);
     } catch (e: any) {
       setDeleteVehicleError(e?.message ?? 'Erro ao excluir.');
+      requestAnimationFrame(() => deleteVehiclePasswordInputRef.current?.focus({ preventScroll: true }));
     } finally {
       setDeleteVehicleSaving(false);
     }
   };
 
-  const handleConfirmPurgeArchivedOs = async () => {
-    if (!selectedCard || !viewingArchivedOs || !purgeArchivedPassword.trim()) return;
+  const handleConfirmPurgeArchivedOs = async (passwordOverride?: string) => {
+    const password = (passwordOverride ?? purgeArchivedPassword).trim();
+    if (!selectedCard || !viewingArchivedOs || !password || purgeArchivedSaving) return;
     setPurgeArchivedError(null);
     setPurgeArchivedSaving(true);
     const purgedId = selectedCard.id;
     try {
-      await purgeArchivedServiceOrderWithPassword(purgedId, purgeArchivedPassword.trim());
+      await purgeArchivedServiceOrderWithPassword(purgedId, password);
       setArchivedCards((prev) => prev.filter((c) => c.id !== purgedId));
       setRecentArchivedCards((prev) => prev.filter((c) => c.id !== purgedId));
       setCards((prev) => prev.filter((c) => c.id !== purgedId));
@@ -5289,6 +5311,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       closePatioPrimaryOverlaysImmediate();
     } catch (e: unknown) {
       setPurgeArchivedError(e instanceof Error ? e.message : 'Erro ao excluir permanentemente.');
+      requestAnimationFrame(() => purgeArchivedPasswordInputRef.current?.focus({ preventScroll: true }));
     } finally {
       setPurgeArchivedSaving(false);
     }
@@ -11076,21 +11099,29 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       }}
                     >
                       <input
+                        ref={deleteVehiclePasswordInputRef}
                         type="password"
                         id="patio-os-delete-confirm"
                         name="patio-os-delete-confirm"
                         value={deleteVehiclePassword}
                         onChange={(e) => setDeleteVehiclePassword(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                          e.preventDefault();
+                          void handleConfirmDeleteVehicle(e.currentTarget.value);
+                        }}
                         placeholder="Senha do admin ou de exclusão"
                         className={`${vin} mb-3`}
                         autoComplete="off"
                         autoCorrect="off"
                         autoCapitalize="off"
                         spellCheck={false}
+                        autoFocus
                         data-lpignore="true"
                         data-1p-ignore
                         readOnly={deleteVehiclePasswordReadonly}
                         onFocus={() => setDeleteVehiclePasswordReadonly(false)}
+                        aria-label="Senha do admin ou de exclusão"
                       />
                       {deleteVehicleError && (
                         <p className="text-sm text-red-600 dark:text-red-400 mb-3">{deleteVehicleError}</p>
@@ -11143,22 +11174,30 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       }}
                     >
                       <input
+                        ref={purgeArchivedPasswordInputRef}
                         type="password"
                         id="patio-os-purge-archived-confirm"
                         name="patio-os-purge-archived-confirm"
                         value={purgeArchivedPassword}
                         onChange={(e) => setPurgeArchivedPassword(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                          e.preventDefault();
+                          void handleConfirmPurgeArchivedOs(e.currentTarget.value);
+                        }}
                         placeholder="Senha da Gerência"
                         className={`${vin} mb-3`}
                         autoComplete="off"
                         autoCorrect="off"
                         autoCapitalize="off"
                         spellCheck={false}
+                        autoFocus
                         data-lpignore="true"
                         data-1p-ignore
                         readOnly={purgeArchivedPasswordReadonly}
                         onFocus={() => setPurgeArchivedPasswordReadonly(false)}
                         disabled={purgeArchivedSaving}
+                        aria-label="Senha da Gerência"
                       />
                       {purgeArchivedError ? (
                         <p className="mb-3 text-sm text-red-600 dark:text-red-400">{purgeArchivedError}</p>
