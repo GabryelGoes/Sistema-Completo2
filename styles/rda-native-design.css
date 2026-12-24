@@ -606,6 +606,23 @@ html[data-device='desktop'] .rda-native-reception .reception-intake-form button[
   font-weight: 600 !important;
 }
 
+html[data-device='desktop'] .rda-native-reception .reception-intake-form .reception-clear-section-btn {
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: var(--rda-radius-button) !important;
+  background: var(--rda-input) !important;
+  color: var(--rda-text) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-intake-form .reception-clear-section-btn:hover {
+  background: color-mix(in srgb, var(--rda-input) 78%, var(--rda-text) 22%) !important;
+}
+
 html[data-device='desktop'] .rda-native-reception .reception-intake-form .h-12 {
   height: var(--rda-field-height) !important;
 }
@@ -1147,6 +1164,58 @@ html[data-device='desktop'] .rda-native-budget-leave button {
   html[data-device='desktop'] .rda-native-budget-view--shell,
   html[data-device='desktop'] body .patio-os-sec-modal--pc.patio-os-sec-v7[data-patio-os-sec-role='shell'].rda-native-budget-view--shell {
     animation: none;
+  }
+}
+
+/* Limpar dados da seção: ação compacta, sem ícone e sem destaque azul. */
+.reception-clear-section-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.06);
+  color: #1c1c1e;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: none;
+  cursor: pointer;
+  transition: transform 100ms ease-out, background-color 120ms ease;
+}
+
+.reception-clear-section-btn:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.reception-clear-section-btn:active {
+  transform: scale(0.97);
+}
+
+.reception-clear-section-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.35);
+}
+
+.dark .reception-clear-section-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+}
+
+.dark .reception-clear-section-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reception-clear-section-btn {
+    transition: none;
+  }
+
+  .reception-clear-section-btn:active {
+    transform: none;
   }
 }
 

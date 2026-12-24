@@ -1454,6 +1454,12 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
       clearTimeout(intakeCustomerBlurTimerRef.current);
       intakeCustomerBlurTimerRef.current = null;
     }
+    setDiagAuthSignatureBlob(null);
+    setDiagAuthSignatureDataUrl(null);
+    setDiagAuthSignedAt(null);
+    setDiagAuthSheetOpen(false);
+    setDiagAuthSignModalOpen(false);
+    setDiagAuthSaving(false);
   };
 
   const runPlacaLookup = useCallback(
@@ -1766,7 +1772,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
             onClick={() => setDiagAuthSignModalOpen(true)}
             className="reception-diag-auth-card__primary"
           >
-            Assinar
+            {diagAuthSigned ? 'Reassinar' : 'Assinar'}
           </button>
           {diagAuthSignatureDataUrl ? (
             <button
@@ -1898,10 +1904,9 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                 <button
                   type="button"
                   onClick={clearCustomerFields}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#007AFF] shadow-[0_5px_14px_-6px_rgba(0,122,255,0.22)] transition-all hover:bg-[#007AFF]/15 active:scale-[0.98] dark:border-[#64B5FF]/35 dark:bg-[#64B5FF]/12 dark:text-[#93c5fd]"
+                  className="reception-clear-section-btn"
                   title="Limpar dados do cliente"
                 >
-                  <Eraser className="h-3.5 w-3.5 shrink-0" />
                   Limpar Dados
                 </button>
               </div>
@@ -2111,10 +2116,9 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                 <button
                   type="button"
                   onClick={clearVehicleFields}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#007AFF] shadow-[0_5px_14px_-6px_rgba(0,122,255,0.22)] transition-all hover:bg-[#007AFF]/15 active:scale-[0.98] dark:border-[#64B5FF]/35 dark:bg-[#64B5FF]/12 dark:text-[#93c5fd]"
+                  className="reception-clear-section-btn"
                   title="Limpar dados do veículo"
                 >
-                  <Eraser className="h-3.5 w-3.5 shrink-0" />
                   Limpar Dados
                 </button>
               </div>
