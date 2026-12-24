@@ -1,5 +1,5 @@
 /**
- * Modal de Lembretes — sem ícones.
+ * Modal de Lembretes.
  * Desktop: tokens RDA Native. Tablet/smartphone: alvos de toque maiores.
  */
 
@@ -24,8 +24,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(100%, 28rem);
-  max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px));
+  width: min(100%, 34rem);
+  max-height: min(90dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px));
   min-height: 0;
   overflow: hidden;
   border: 0;
@@ -115,16 +115,13 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  min-width: 64px;
-  min-height: 44px;
-  padding: 0 12px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: var(--rda-radius-button);
+  border-radius: 999px;
   background: var(--rda-input);
   color: var(--rda-text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
   cursor: pointer;
   transition: background-color 120ms ease, transform 100ms ease-out;
 }
@@ -149,20 +146,9 @@
   outline-offset: 1px;
 }
 
-.reminders-modal-subtitle {
-  margin: 0;
-  flex-shrink: 0;
-  padding: 10px 16px 0;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--rda-text-secondary);
-  background: var(--rda-canvas);
-}
-
 .reminders-modal-composer {
   flex-shrink: 0;
-  padding: 12px 16px;
+  padding: 14px 16px 12px;
   background: var(--rda-canvas);
 }
 
@@ -288,11 +274,11 @@
 
 .reminders-modal-item {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-start;
   gap: 8px;
   min-height: 56px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 0;
   background: transparent;
 }
@@ -306,12 +292,17 @@
 }
 
 .reminders-modal-item.is-editing {
-  align-items: stretch;
+  align-items: flex-start;
 }
 
 .reminders-modal-body {
   min-width: 0;
-  flex: 1 1 12rem;
+  flex: 1 1 auto;
+  padding-top: 10px;
+}
+
+.reminders-modal-item.is-editing .reminders-modal-body {
+  padding-top: 4px;
 }
 
 .reminders-modal-text {
@@ -347,11 +338,12 @@
 
 .reminders-modal-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 2px;
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 .reminders-modal-check,
@@ -360,18 +352,40 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: 44px;
+  height: 44px;
   min-height: 44px;
   min-width: 44px;
-  padding: 0 10px;
+  padding: 0;
   border: 0;
   border-radius: var(--rda-radius-button);
-  background: var(--rda-input);
+  background: transparent;
   color: var(--rda-text);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease, transform 100ms ease-out;
+}
+
+.reminders-modal-check-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid color-mix(in srgb, var(--rda-text) 28%, transparent);
+  border-radius: 6px;
+  background: var(--rda-input);
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.reminders-modal-check.is-done .reminders-modal-check-box {
+  border-color: var(--rda-action);
+  background: var(--rda-action);
+  color: #fff;
+}
+
+.reminders-modal-check:hover:not(:disabled) .reminders-modal-check-box {
+  border-color: var(--rda-action);
 }
 
 .reminders-modal-check:active:not(:disabled),
@@ -379,15 +393,15 @@
   transform: scale(0.97);
 }
 
-.reminders-modal-check.is-done {
-  background: color-mix(in srgb, var(--rda-action) 16%, var(--rda-input));
-  color: var(--rda-action);
-}
-
 .reminders-modal-check:disabled,
 .reminders-modal-action:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.reminders-modal-action-edit {
+  background: var(--rda-input);
+  color: var(--rda-text-secondary);
 }
 
 .reminders-modal-action-edit:hover:not(:disabled) {
@@ -521,8 +535,8 @@ html[data-device='desktop'] .reminders-modal-overlay {
 }
 
 html[data-device='desktop'] .reminders-modal-shell {
-  width: min(100%, 440px);
-  max-height: min(88dvh, calc(100dvh - 24px));
+  width: min(100%, 520px);
+  max-height: min(90dvh, calc(100dvh - 24px));
   border-radius: var(--rda-radius-modal);
 }
 
@@ -538,13 +552,10 @@ html[data-device='desktop'] .reminders-modal-title {
 }
 
 html[data-device='desktop'] .reminders-modal-close {
-  min-width: 64px;
-  min-height: 34px;
-  height: 34px;
-  font-size: 12px;
+  width: 32px;
+  height: 32px;
 }
 
-html[data-device='desktop'] .reminders-modal-subtitle,
 html[data-device='desktop'] .reminders-modal-composer {
   padding-left: var(--rda-modal-pad);
   padding-right: var(--rda-modal-pad);
@@ -578,6 +589,14 @@ html[data-device='desktop'] .reminders-modal-item {
   padding: 8px 10px;
 }
 
+html[data-device='desktop'] .reminders-modal-body {
+  padding-top: 0;
+}
+
+html[data-device='desktop'] .reminders-modal-item.is-editing .reminders-modal-body {
+  padding-top: 2px;
+}
+
 html[data-device='desktop'] .reminders-modal-actions {
   flex-wrap: nowrap;
 }
@@ -592,10 +611,16 @@ html[data-device='desktop'] .reminders-modal-meta {
 
 html[data-device='desktop'] .reminders-modal-check,
 html[data-device='desktop'] .reminders-modal-action {
+  width: 34px;
+  height: 34px;
   min-height: 34px;
   min-width: 34px;
-  padding: 0 8px;
-  font-size: 12px;
+}
+
+html[data-device='desktop'] .reminders-modal-check-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
 }
 
 html[data-device='desktop'] .reminders-modal-textarea {
@@ -613,6 +638,11 @@ html[data-device='desktop'] .reminders-modal-edit-cancel {
   font-size: 12px;
 }
 
+/* Tablet — um pouco mais largo, alvos de toque */
+html[data-device='tablet'] .reminders-modal-shell {
+  width: min(100%, 34rem);
+}
+
 /* Smartphone — folha inferior */
 html[data-device='smartphone'] .reminders-modal-overlay {
   align-items: flex-end;
@@ -621,7 +651,7 @@ html[data-device='smartphone'] .reminders-modal-overlay {
 
 html[data-device='smartphone'] .reminders-modal-shell {
   width: 100%;
-  max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px)));
+  max-height: min(94dvh, calc(100dvh - env(safe-area-inset-top, 0px)));
   border-radius: 17px 17px 0 0;
 }
 
@@ -719,5 +749,10 @@ html[data-device='smartphone'] .reminders-modal-shell.is-exiting {
   .reminders-modal-items,
   .reminders-modal-empty {
     outline: 1px solid var(--rda-text);
+  }
+
+  .reminders-modal-check-box {
+    border-width: 2px;
+    border-color: var(--rda-text);
   }
 }

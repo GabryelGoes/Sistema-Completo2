@@ -14361,13 +14361,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 className="reminders-modal-close"
                 aria-label="Fechar lembretes"
               >
-                Fechar
+                <X className="h-4 w-4" strokeWidth={2.2} aria-hidden />
               </button>
             </header>
-
-            <p className="reminders-modal-subtitle">
-              Visível para todo o time e admin.
-            </p>
 
             <div className="reminders-modal-composer">
               <p className="reminders-modal-label">Novo lembrete</p>
@@ -14465,6 +14461,33 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       key={r.id}
                       className={`reminders-modal-item${r.done && !isEditing ? ' is-done' : ''}${isEditing ? ' is-editing' : ''}`}
                     >
+                      <button
+                        type="button"
+                        disabled={isEditing || reminderEditSaving}
+                        onClick={async () => {
+                          try {
+                            await updateWorkshopReminderRemote(r.id, {
+                              scope: remindersScopeApi,
+                              done: !r.done,
+                            });
+                            window.dispatchEvent(
+                              new CustomEvent('workshop-reminders-updated', {
+                                detail: { scope: isModuleMode ? 'laboratorio' : 'patio' },
+                              })
+                            );
+                            await fetchReminders();
+                          } catch {
+                            // ignore
+                          }
+                        }}
+                        className={`reminders-modal-check${r.done ? ' is-done' : ''}`}
+                        aria-label={r.done ? 'Marcar como pendente' : 'Marcar como feito'}
+                        aria-pressed={r.done}
+                      >
+                        <span className="reminders-modal-check-box" aria-hidden>
+                          {r.done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
+                        </span>
+                      </button>
                       <div className="reminders-modal-body">
                         {isEditing ? (
                           <div className="reminders-modal-edit">
@@ -14558,30 +14581,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         <div className="reminders-modal-actions">
                           <button
                             type="button"
-                            disabled={reminderEditSaving}
-                            onClick={async () => {
-                              try {
-                                await updateWorkshopReminderRemote(r.id, {
-                                  scope: remindersScopeApi,
-                                  done: !r.done,
-                                });
-                                window.dispatchEvent(
-                                  new CustomEvent('workshop-reminders-updated', {
-                                    detail: { scope: isModuleMode ? 'laboratorio' : 'patio' },
-                                  })
-                                );
-                                await fetchReminders();
-                              } catch {
-                                // ignore
-                              }
-                            }}
-                            className={`reminders-modal-check${r.done ? ' is-done' : ''}`}
-                            aria-label={r.done ? 'Marcar como pendente' : 'Marcar como feito'}
-                          >
-                            {r.done ? 'Desfazer' : 'Feito'}
-                          </button>
-                          <button
-                            type="button"
                             onClick={() => {
                               setEditingReminderId(r.id);
                               setEditingReminderText(r.text);
@@ -14590,7 +14589,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             className="reminders-modal-action reminders-modal-action-edit"
                             aria-label="Editar lembrete"
                           >
-                            Editar
+                            <Pencil className="h-3.5 w-3.5" strokeWidth={2.1} aria-hidden />
                           </button>
                           <button
                             type="button"
@@ -14616,7 +14615,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             className="reminders-modal-action reminders-modal-action-delete"
                             aria-label="Excluir lembrete"
                           >
-                            Excluir
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={2.1} aria-hidden />
                           </button>
                         </div>
                       ) : (
@@ -14643,7 +14642,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             className="reminders-modal-action reminders-modal-action-delete"
                             aria-label="Excluir lembrete"
                           >
-                            Excluir
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={2.1} aria-hidden />
                           </button>
                         </div>
                       )}
