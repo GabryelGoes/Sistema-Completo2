@@ -14330,48 +14330,40 @@ export const PatioView: React.FC<PatioViewProps> = ({
       {/* --- MODAL DE LEMBRETES (PÁTIO / LABORATÓRIO) — portal em body + z acima da TabBar (igual orçamento) --- */}
       {remindersPresence.mounted && (
         <ModalPortal manageBackLayer={false}>
-        <div className={`fixed inset-0 z-[200] flex items-center justify-center bg-black/45 backdrop-blur-[20px] p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-6 sm:p-6 ${modalBackdropAnimClass(remindersPresence.exiting)}`}>
+        <div
+          className={`reminders-modal-overlay${remindersPresence.exiting ? ' is-exiting' : ''}`}
+          role="presentation"
+        >
           <div
-            className={`relative flex w-full min-h-0 flex-col overflow-hidden rounded-[2rem] border border-zinc-200/90 bg-white shadow-[0_24px_64px_-18px_rgba(0,0,0,0.14),0_10px_32px_-12px_rgba(0,0,0,0.08),0_1px_0_0_rgba(255,255,255,0.9)_inset] dark:border-white/[0.08] dark:bg-zinc-900 dark:shadow-[0_20px_56px_-14px_rgba(0,0,0,0.55)] sm:rounded-[2.25rem] ${modalSheetAnimClass(remindersPresence.exiting)} ${
-              isSmartphone
-                ? 'max-h-[min(78vh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2.5rem))] max-w-[22rem] origin-center scale-[0.92]'
-                : 'max-h-[min(90vh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem))] max-w-xl'
-            }`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reminders-modal-title"
+            className={`reminders-modal-shell${remindersPresence.exiting ? ' is-exiting' : ''}`}
           >
-            <button
-              type="button"
-              onClick={() => {
-                setReminderSaveError(null);
-                setReminderEditError(null);
-                setEditingReminderId(null);
-                setEditingReminderText('');
-                setIsRemindersOpen(false);
-              }}
-              className="reminders-modal-close"
-              aria-label="Fechar lembretes"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="reminders-modal-header">
-              <div className="reminders-modal-header-row">
-                <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
-                  {patioOrLabModuleIcon}
-                </IosAccentIconSquircle>
-                <div className="min-w-0 flex-1">
-                  <p className="reminders-modal-kicker">
-                    {isModuleMode ? 'Laboratório' : 'Pátio'}
-                  </p>
-                  <h2 className="reminders-modal-title">
-                    Lembretes
-                  </h2>
-                  <p className="reminders-modal-subtitle">
-                    <Sparkles className="h-3 w-3 shrink-0 text-brand-yellow" strokeWidth={2} />
-                    Visível para todo o time e admin — não deixe nada passar.
-                  </p>
-                </div>
+            <header className="reminders-modal-header">
+              <div className="reminders-modal-heading">
+                <p className="reminders-modal-kicker">
+                  {isModuleMode ? 'Laboratório' : 'Pátio'}
+                </p>
+                <h2 id="reminders-modal-title" className="reminders-modal-title">
+                  Lembretes
+                </h2>
               </div>
-            </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setReminderSaveError(null);
+                  setReminderEditError(null);
+                  setEditingReminderId(null);
+                  setEditingReminderText('');
+                  setIsRemindersOpen(false);
+                }}
+                className="reminders-modal-close"
+                aria-label="Fechar lembretes"
+              >
+                <X className="h-4 w-4" strokeWidth={2.2} aria-hidden />
+              </button>
+            </header>
 
             <div className="reminders-modal-composer">
               <p className="reminders-modal-label">Novo lembrete</p>
@@ -14442,7 +14434,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     className="reminders-modal-add"
                     aria-label="Adicionar lembrete"
                   >
-                    {reminderSubmitting ? <DynamicPill size="compact" decorative /> : 'Adicionar'}
+                    {reminderSubmitting ? 'Salvando…' : 'Adicionar'}
                   </button>
                 </div>
               </form>
@@ -14451,7 +14443,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
             <div className="reminders-modal-list custom-scrollbar">
               {remindersLoading && reminders.length === 0 ? (
                 <div className="reminders-modal-loading">
-                  <DynamicPill size="lg" decorative />
                   <p>Carregando lembretes…</p>
                 </div>
               ) : reminders.length === 0 ? (
@@ -14491,14 +14482,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         }}
                         className={`reminders-modal-check${r.done ? ' is-done' : ''}`}
                         aria-label={r.done ? 'Marcar como pendente' : 'Marcar como feito'}
+                        aria-pressed={r.done}
                       >
-                        {r.done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <Check className="h-3.5 w-3.5 opacity-0" strokeWidth={3} />}
+                        <span className="reminders-modal-check-box" aria-hidden>
+                          {r.done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
+                        </span>
                       </button>
                       <div className="reminders-modal-body">
                         {isEditing ? (
-                          <div className="space-y-2">
+                          <div className="reminders-modal-edit">
                             {reminderEditError ? (
-                              <p className="text-[12px] font-medium text-red-600 dark:text-red-400" role="alert">
+                              <p className="reminders-modal-error" role="alert">
                                 {reminderEditError}
                               </p>
                             ) : null}
@@ -14510,10 +14504,22 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               }}
                               rows={3}
                               disabled={reminderEditSaving}
-                              className="w-full resize-y rounded-xl border border-zinc-200/95 bg-white px-3 py-2.5 text-[15px] leading-relaxed text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-[#007AFF]/55 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 disabled:opacity-60 dark:border-white/[0.1] dark:bg-zinc-950/60 dark:text-white"
+                              className="reminders-modal-textarea"
                               autoFocus
                             />
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="reminders-modal-edit-actions">
+                              <button
+                                type="button"
+                                disabled={reminderEditSaving}
+                                onClick={() => {
+                                  setEditingReminderId(null);
+                                  setEditingReminderText('');
+                                  setReminderEditError(null);
+                                }}
+                                className="reminders-modal-edit-cancel"
+                              >
+                                Cancelar
+                              </button>
                               <button
                                 type="button"
                                 disabled={!editingReminderText.trim() || reminderEditSaving}
@@ -14543,26 +14549,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                     setReminderEditSaving(false);
                                   }
                                 }}
-                                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#007AFF] px-3 text-[13px] font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#0A84FF]"
+                                className="reminders-modal-edit-save"
                               >
-                                {reminderEditSaving ? (
-                                  <DynamicPill size="compact" />
-                                ) : (
-                                  <Save className="h-4 w-4" strokeWidth={2.2} />
-                                )}
-                                Salvar
-                              </button>
-                              <button
-                                type="button"
-                                disabled={reminderEditSaving}
-                                onClick={() => {
-                                  setEditingReminderId(null);
-                                  setEditingReminderText('');
-                                  setReminderEditError(null);
-                                }}
-                                className="inline-flex h-9 items-center rounded-xl border border-zinc-200/90 bg-white px-3 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                              >
-                                Cancelar
+                                {reminderEditSaving ? 'Salvando…' : 'Salvar'}
                               </button>
                             </div>
                           </div>
@@ -14575,7 +14564,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               <span className="reminders-modal-author">
                                 {r.createdBy || (isModuleMode ? 'Laboratório' : 'Pátio')}
                               </span>
-                              <span className="text-zinc-400 dark:text-zinc-600">·</span>
+                              <span aria-hidden>·</span>
                               <span>
                                 {new Date(r.createdAt).toLocaleString('pt-BR', {
                                   day: '2-digit',
@@ -14589,45 +14578,74 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         )}
                       </div>
                       {!isEditing ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingReminderId(r.id);
-                            setEditingReminderText(r.text);
-                            setReminderEditError(null);
-                          }}
-                          className="reminders-modal-action reminders-modal-action-edit"
-                          aria-label="Editar lembrete"
-                        >
-                          <Pencil className="h-3.5 w-3.5" strokeWidth={2.1} />
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        disabled={isEditing || reminderEditSaving}
-                        onClick={async () => {
-                          try {
-                            await deleteWorkshopReminderRemote(r.id, remindersScopeApi);
-                            window.dispatchEvent(
-                              new CustomEvent('workshop-reminders-updated', {
-                                detail: { scope: isModuleMode ? 'laboratorio' : 'patio' },
-                              })
-                            );
-                            if (editingReminderId === r.id) {
-                              setEditingReminderId(null);
-                              setEditingReminderText('');
+                        <div className="reminders-modal-actions">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingReminderId(r.id);
+                              setEditingReminderText(r.text);
                               setReminderEditError(null);
-                            }
-                            await fetchReminders();
-                          } catch {
-                            // ignore
-                          }
-                        }}
-                        className="reminders-modal-action reminders-modal-action-delete"
-                        aria-label="Excluir lembrete"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={2.1} />
-                      </button>
+                            }}
+                            className="reminders-modal-action reminders-modal-action-edit"
+                            aria-label="Editar lembrete"
+                          >
+                            <Pencil className="h-3.5 w-3.5" strokeWidth={2.1} aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reminderEditSaving}
+                            onClick={async () => {
+                              try {
+                                await deleteWorkshopReminderRemote(r.id, remindersScopeApi);
+                                window.dispatchEvent(
+                                  new CustomEvent('workshop-reminders-updated', {
+                                    detail: { scope: isModuleMode ? 'laboratorio' : 'patio' },
+                                  })
+                                );
+                                if (editingReminderId === r.id) {
+                                  setEditingReminderId(null);
+                                  setEditingReminderText('');
+                                  setReminderEditError(null);
+                                }
+                                await fetchReminders();
+                              } catch {
+                                // ignore
+                              }
+                            }}
+                            className="reminders-modal-action reminders-modal-action-delete"
+                            aria-label="Excluir lembrete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={2.1} aria-hidden />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="reminders-modal-actions">
+                          <button
+                            type="button"
+                            disabled={reminderEditSaving}
+                            onClick={async () => {
+                              try {
+                                await deleteWorkshopReminderRemote(r.id, remindersScopeApi);
+                                window.dispatchEvent(
+                                  new CustomEvent('workshop-reminders-updated', {
+                                    detail: { scope: isModuleMode ? 'laboratorio' : 'patio' },
+                                  })
+                                );
+                                setEditingReminderId(null);
+                                setEditingReminderText('');
+                                setReminderEditError(null);
+                                await fetchReminders();
+                              } catch {
+                                // ignore
+                              }
+                            }}
+                            className="reminders-modal-action reminders-modal-action-delete"
+                            aria-label="Excluir lembrete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={2.1} aria-hidden />
+                          </button>
+                        </div>
+                      )}
                     </li>
                     );
                   })}
