@@ -49,30 +49,24 @@ export type BudgetApprovalModalProps = {
   orderType?: 'vehicle' | 'module' | null;
 };
 
-function ApprovalToggle({
-  checked,
-  onToggle,
-  ariaLabel,
-  compact,
-}: {
-  checked: boolean;
-  onToggle: () => void;
-  ariaLabel: string;
-  compact: boolean;
-}) {
+function ApprovalCheck({ checked, compact }: { checked: boolean; compact: boolean }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={ariaLabel}
-      onClick={onToggle}
-      className={`budget-approval-switch${compact ? ' budget-approval-switch--compact' : ''}${
+    <span
+      className={`budget-approval-check${compact ? ' budget-approval-check--compact' : ''}${
         checked ? ' is-on' : ''
       }`}
+      aria-hidden
     >
-      <span className="budget-approval-switch__knob" />
-    </button>
+      <svg className="budget-approval-check__mark" viewBox="0 0 16 16" fill="none">
+        <path
+          d="M3.15 8.2 6.45 11.4 12.85 4.45"
+          stroke="currentColor"
+          strokeWidth="2.35"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
   );
 }
 
@@ -93,15 +87,20 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
   const [approvalServices, setApprovalServices] = useState<boolean[]>([]);
   const [approvalParts, setApprovalParts] = useState<boolean[]>([]);
   const [saving, setSaving] = useState(false);
+  const [checksLive, setChecksLive] = useState(false);
 
   useEffect(() => {
     if (!open || !budget) {
       setApprovalServices([]);
       setApprovalParts([]);
+      setChecksLive(false);
       return;
     }
     setApprovalServices(budget.services.map((s) => s.approved === true));
     setApprovalParts(budget.parts.map((p) => p.approved === true));
+    setChecksLive(false);
+    const frame = window.requestAnimationFrame(() => setChecksLive(true));
+    return () => window.cancelAnimationFrame(frame);
   }, [open, budget?.id]);
 
   const approvedCount = useMemo(() => {
@@ -118,8 +117,9 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
     ? 'Salvando…'
     : requireAtLeastOneApproved
       ? 'Aprovar e mudar etapa'
-      : 'Salvar aprovação';
+      : 'Salvar';
   const saveDisabled = saving || (requireAtLeastOneApproved && !hasAtLeastOneApproved);
+  const checksLiveClass = checksLive ? ' is-checks-live' : '';
 
   const handleSave = async () => {
     if (requireAtLeastOneApproved && !hasAtLeastOneApproved) {
@@ -189,6 +189,22 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
     setApprovalParts(budget.parts.map(() => false));
   };
 
+  const toggleService = (index: number) => {
+    setApprovalServices((prev) => {
+      const next = [...prev];
+      next[index] = !next[index];
+      return next;
+    });
+  };
+
+  const togglePart = (index: number) => {
+    setApprovalParts((prev) => {
+      const next = [...prev];
+      next[index] = !next[index];
+      return next;
+    });
+  };
+
   const toolbar =
     totalItems > 0 ? (
       <div className="budget-approval-toolbar">
@@ -220,31 +236,29 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
             {budget.services.map((s, i) => {
               const on = approvalServices[i] === true;
               return (
-                <li key={i} className={`budget-approval-row${on ? ' is-approved' : ''}`}>
-                  <ApprovalToggle
-                    compact={isDesktop}
-                    checked={on}
-                    ariaLabel={`${on ? 'Reprovar' : 'Aprovar'} serviço ${i + 1}`}
-                    onToggle={() =>
-                      setApprovalServices((prev) => {
-                        const next = [...prev];
-                        next[i] = !next[i];
-                        return next;
-                      })
-                    }
-                  />
-                  <div className="budget-approval-row__body">
-                    <span className="budget-approval-row__title">
-                      <span className="budget-approval-row__name">{s.description}</span>
-                      {s.outsourced ? <BudgetServiceOutsourcedBadge className="shrink-0" /> : null}
+                <li key={i}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    aria-label={`${on ? 'Reprovar' : 'Aprovar'} serviço ${i + 1}`}
+                    className={`budget-approval-row${on ? ' is-approved' : ''}`}
+                    onClick={() => toggleService(i)}
+                  >
+                    <ApprovalCheck compact={isDesktop} checked={on} />
+                    <div className="budget-approval-row__body">
+                      <span className="budget-approval-row__title">
+                        <span className="budget-approval-row__name">{s.description}</span>
+                        {s.outsourced ? <BudgetServiceOutsourcedBadge className="shrink-0" /> : null}
+                      </span>
+                      {s.labor_hours != null && Number.isFinite(Number(s.labor_hours)) ? (
+                        <span className="budget-approval-row__sub">{formatLaborLabel(Number(s.labor_hours))}</span>
+                      ) : null}
+                    </div>
+                    <span className={`budget-approval-status${on ? ' is-approved' : ''}`}>
+                      {on ? 'Aprovado' : 'Reprovado'}
                     </span>
-                    {s.labor_hours != null && Number.isFinite(Number(s.labor_hours)) ? (
-                      <span className="budget-approval-row__sub">{formatLaborLabel(Number(s.labor_hours))}</span>
-                    ) : null}
-                  </div>
-                  <span className={`budget-approval-status${on ? ' is-approved' : ''}`}>
-                    {on ? 'Aprovado' : 'Reprovado'}
-                  </span>
+                  </button>
                 </li>
               );
             })}
@@ -264,30 +278,28 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
             {budget.parts.map((p, i) => {
               const on = approvalParts[i] === true;
               return (
-                <li key={i} className={`budget-approval-row${on ? ' is-approved' : ''}`}>
-                  <ApprovalToggle
-                    compact={isDesktop}
-                    checked={on}
-                    ariaLabel={`${on ? 'Reprovar' : 'Aprovar'} peça ${i + 1}`}
-                    onToggle={() =>
-                      setApprovalParts((prev) => {
-                        const next = [...prev];
-                        next[i] = !next[i];
-                        return next;
-                      })
-                    }
-                  />
-                  <div className="budget-approval-row__body">
-                    <span className="budget-approval-row__title">
-                      <span className="budget-approval-row__name">
-                        <span className="budget-approval-row__qty">({p.quantity}x)</span> {p.description}
+                <li key={i}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    aria-label={`${on ? 'Reprovar' : 'Aprovar'} peça ${i + 1}`}
+                    className={`budget-approval-row${on ? ' is-approved' : ''}`}
+                    onClick={() => togglePart(i)}
+                  >
+                    <ApprovalCheck compact={isDesktop} checked={on} />
+                    <div className="budget-approval-row__body">
+                      <span className="budget-approval-row__title">
+                        <span className="budget-approval-row__name">
+                          <span className="budget-approval-row__qty">({p.quantity}x)</span> {p.description}
+                        </span>
+                        {p.fromStock ? <BudgetPartStockBadge className="shrink-0" /> : null}
                       </span>
-                      {p.fromStock ? <BudgetPartStockBadge className="shrink-0" /> : null}
+                    </div>
+                    <span className={`budget-approval-status${on ? ' is-approved' : ''}`}>
+                      {on ? 'Aprovado' : 'Reprovado'}
                     </span>
-                  </div>
-                  <span className={`budget-approval-status${on ? ' is-approved' : ''}`}>
-                    {on ? 'Aprovado' : 'Reprovado'}
-                  </span>
+                  </button>
                 </li>
               );
             })}
@@ -318,7 +330,7 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
             aria-labelledby="budget-approval-title"
             className={patioOsSecModalPcClass(
               patioOsPcLayout,
-              'rda-native-modal budget-approval-modal-shell rda-native-budget-approval patio-os-sec-shell'
+              `rda-native-modal budget-approval-modal-shell rda-native-budget-approval patio-os-sec-shell${checksLiveClass}`
             )}
             data-patio-os-sec-role={patioOsPcLayout ? 'shell' : undefined}
             style={{ ['--rda-modal-width' as string]: '720px' }}
@@ -345,6 +357,7 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
                 </RdaNativeButton>
                 <RdaNativeButton
                   variant="primary"
+                  formSized={!requireAtLeastOneApproved}
                   className="rda-native-budget-approval__save"
                   onClick={() => void handleSave()}
                   disabled={saveDisabled}
@@ -367,7 +380,7 @@ export const BudgetApprovalModal: React.FC<BudgetApprovalModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="budget-approval-title"
-          className="budget-approval-modal-shell budget-approval-touch"
+          className={`budget-approval-modal-shell budget-approval-touch${checksLiveClass}`}
         >
           <header className="budget-approval-touch__header">
             <h2 id="budget-approval-title" className="budget-approval-touch__title">

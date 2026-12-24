@@ -3,6 +3,16 @@
  * Desktop: tokens RDA Native. Tablet/smartphone: agrupamento Apple, alvos de toque maiores.
  */
 
+:root {
+  --budget-approval-check: #248a3d;
+  --budget-approval-check-soft: color-mix(in srgb, #34c759 16%, transparent);
+}
+
+html.dark {
+  --budget-approval-check: #30d158;
+  --budget-approval-check-soft: color-mix(in srgb, #30d158 20%, transparent);
+}
+
 .budget-approval-hint {
   margin: 0 0 12px;
   font-size: 12px;
@@ -99,20 +109,35 @@
   background: var(--rda-group);
 }
 
+.budget-approval-group > li + li .budget-approval-row {
+  border-top: 1px solid var(--rda-separator);
+}
+
 .budget-approval-row {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
+  margin: 0;
   padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.budget-approval-row + .budget-approval-row {
-  border-top: 1px solid var(--rda-separator);
+.budget-approval-row:focus-visible {
+  outline: 2px solid var(--rda-focus-ring);
+  outline-offset: -2px;
 }
 
 .budget-approval-row.is-approved {
-  background: color-mix(in srgb, var(--rda-action) 8%, transparent);
+  background: var(--budget-approval-check-soft);
 }
 
 .budget-approval-row__body {
@@ -160,7 +185,7 @@
 }
 
 .budget-approval-status.is-approved {
-  color: var(--rda-action);
+  color: var(--budget-approval-check);
 }
 
 .budget-approval-empty {
@@ -173,67 +198,108 @@
   color: var(--rda-text-secondary);
 }
 
-.budget-approval-switch {
+.budget-approval-check {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  width: 46px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--rda-text-secondary) 35%, var(--rda-input));
-  cursor: pointer;
-  transition: background-color 180ms ease;
-}
-
-.budget-approval-switch--compact {
-  width: 38px;
-  height: 22px;
-}
-
-.budget-approval-switch.is-on {
-  background: var(--rda-action);
-}
-
-.budget-approval-switch__knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
-  transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  border-radius: 6px;
+  background: var(--rda-surface);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rda-text) 22%, transparent);
+  color: var(--budget-approval-check);
 }
 
-.budget-approval-switch--compact .budget-approval-switch__knob {
-  width: 18px;
-  height: 18px;
-}
-
-.budget-approval-switch.is-on .budget-approval-switch__knob {
-  transform: translateX(18px);
-}
-
-.budget-approval-switch--compact.is-on .budget-approval-switch__knob {
-  transform: translateX(16px);
-}
-
-.budget-approval-switch:active .budget-approval-switch__knob {
-  width: 26px;
-}
-
-.budget-approval-switch--compact:active .budget-approval-switch__knob {
+.budget-approval-check--compact {
   width: 20px;
+  height: 20px;
+  border-radius: 5px;
 }
 
-.budget-approval-switch.is-on:active .budget-approval-switch__knob {
-  transform: translateX(16px);
+.budget-approval-check.is-on {
+  background: var(--rda-surface);
+  box-shadow: inset 0 0 0 1.5px var(--budget-approval-check);
 }
 
-.budget-approval-switch--compact.is-on:active .budget-approval-switch__knob {
-  transform: translateX(14px);
+.budget-approval-check__mark {
+  width: 15px;
+  height: 15px;
+  opacity: 0;
+  transform: scale(0.45);
+}
+
+.budget-approval-check--compact .budget-approval-check__mark {
+  width: 13px;
+  height: 13px;
+}
+
+.budget-approval-check__mark path {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+}
+
+.budget-approval-check.is-on .budget-approval-check__mark {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.budget-approval-check.is-on .budget-approval-check__mark path {
+  stroke-dashoffset: 0;
+}
+
+.budget-approval-modal-shell.is-checks-live .budget-approval-row {
+  transition: background-color 180ms ease, transform 120ms var(--apple-ease-out, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.budget-approval-modal-shell.is-checks-live .budget-approval-row:active {
+  transform: scale(0.992);
+  background: color-mix(in srgb, var(--rda-text) 5%, var(--rda-group));
+}
+
+.budget-approval-modal-shell.is-checks-live .budget-approval-row.is-approved:active {
+  background: color-mix(in srgb, var(--budget-approval-check) 20%, var(--rda-group));
+}
+
+.budget-approval-modal-shell.is-checks-live .budget-approval-check {
+  transition:
+    transform 120ms var(--apple-ease-out, cubic-bezier(0.32, 0.72, 0, 1)),
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.budget-approval-modal-shell.is-checks-live .budget-approval-row:active .budget-approval-check {
+  transform: scale(0.9);
+}
+
+.budget-approval-modal-shell.is-checks-live .budget-approval-check__mark {
+  transition:
+    opacity 160ms ease,
+    transform 240ms var(--apple-ease-out, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.budget-approval-modal-shell.is-checks-live .budget-approval-check.is-on .budget-approval-check__mark {
+  animation: budget-approval-check-pop 280ms var(--apple-ease-out, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.budget-approval-modal-shell.is-checks-live .budget-approval-check__mark path {
+  transition: stroke-dashoffset 220ms var(--apple-ease-out, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.budget-approval-modal-shell.is-checks-live .budget-approval-status {
+  transition: color 160ms ease;
+}
+
+@keyframes budget-approval-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.42);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* Etiquetas no modal: sem anel/sombra pesada */
@@ -290,7 +356,6 @@ html[data-device='desktop'] body .patio-os-sec-modal--pc.patio-os-sec-v7 .rda-na
 html[data-device='desktop'] .rda-native-budget-approval__save {
   min-width: var(--rda-button-width);
   height: var(--rda-button-height);
-  padding: 0 14px;
 }
 
 html[data-device='desktop'] .rda-native-budget-approval .budget-approval-row {
@@ -433,6 +498,10 @@ html[data-device='smartphone'] .budget-approval-row {
   padding-bottom: 10px;
 }
 
+html[data-device='smartphone'] .budget-approval-check {
+  margin-top: 1px;
+}
+
 html[data-device='smartphone'] .budget-approval-row__title {
   flex-wrap: wrap;
   align-items: flex-start;
@@ -458,13 +527,39 @@ html[data-device='smartphone'] .budget-approval-status {
     animation: none;
   }
 
-  .budget-approval-switch,
-  .budget-approval-switch__knob,
+  .budget-approval-modal-shell .budget-approval-check,
+  .budget-approval-modal-shell .budget-approval-check__mark,
+  .budget-approval-modal-shell .budget-approval-check__mark path,
+  .budget-approval-modal-shell.is-checks-live .budget-approval-check,
+  .budget-approval-modal-shell.is-checks-live .budget-approval-check__mark,
+  .budget-approval-modal-shell.is-checks-live .budget-approval-check__mark path,
+  .budget-approval-modal-shell.is-checks-live .budget-approval-check.is-on .budget-approval-check__mark,
+  .budget-approval-modal-shell .budget-approval-row,
+  .budget-approval-modal-shell .budget-approval-status,
   .budget-approval-text-btn,
   .budget-approval-touch__close,
   .budget-approval-touch__cancel,
   .budget-approval-touch__save {
     transition: none;
+    animation: none;
+  }
+
+  .budget-approval-modal-shell .budget-approval-row:active,
+  .budget-approval-modal-shell .budget-approval-row:active .budget-approval-check,
+  .budget-approval-text-btn:active,
+  .budget-approval-touch__close:active,
+  .budget-approval-touch__cancel:active:not(:disabled),
+  .budget-approval-touch__save:active:not(:disabled) {
+    transform: none;
+  }
+
+  .budget-approval-modal-shell .budget-approval-check.is-on .budget-approval-check__mark {
+    opacity: 1;
+    transform: none;
+  }
+
+  .budget-approval-modal-shell .budget-approval-check.is-on .budget-approval-check__mark path {
+    stroke-dashoffset: 0;
   }
 }
 
@@ -481,5 +576,9 @@ html[data-device='smartphone'] .budget-approval-status {
   .budget-approval-touch,
   html[data-device='desktop'] .rda-native-budget-approval {
     outline: 1px solid var(--rda-text);
+  }
+
+  .budget-approval-check {
+    box-shadow: inset 0 0 0 1.5px var(--rda-text);
   }
 }
