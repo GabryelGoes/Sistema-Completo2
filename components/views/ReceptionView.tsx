@@ -1741,6 +1741,69 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
     realtimeWorkshopId: (import.meta.env.VITE_WORKSHOP_ID as string | undefined) || undefined,
   });
 
+  const diagAuthCard =
+    receptionMode === 'vehicle' ? (
+      <div
+        className={`reception-diag-auth-card ${
+          diagAuthSigned ? 'reception-diag-auth-card--signed' : 'reception-diag-auth-card--pending'
+        }`}
+      >
+        <div className="reception-diag-auth-card__head">
+          <div className="reception-diag-auth-card__icon" aria-hidden>
+            <img src="/icons/autorizacao-diagnostico-ios.png" alt="" />
+          </div>
+          <div className="reception-diag-auth-card__copy">
+            <p className="reception-diag-auth-card__title">Autorização de diagnóstico técnico</p>
+            <p className="reception-diag-auth-card__hint">
+              {diagAuthSigned
+                ? 'Assinatura registrada nesta ficha.'
+                : 'O cliente lê o termo e assina antes de criar a ficha.'}
+            </p>
+          </div>
+          <span
+            className={`reception-diag-auth-card__status ${
+              diagAuthSigned
+                ? 'reception-diag-auth-card__status--signed'
+                : 'reception-diag-auth-card__status--pending'
+            }`}
+          >
+            {diagAuthSigned ? 'Assinado' : 'Pendente'}
+          </span>
+        </div>
+        {diagAuthSignatureDataUrl ? (
+          <button
+            type="button"
+            onClick={() => setDiagAuthSheetOpen(true)}
+            className="reception-diag-auth-card__preview"
+            aria-label="Ver autorização assinada"
+          >
+            <img src={diagAuthSignatureDataUrl} alt="Assinatura do cliente" />
+          </button>
+        ) : null}
+        <div className="reception-diag-auth-card__actions">
+          <button
+            type="button"
+            onClick={() => setDiagAuthSignModalOpen(true)}
+            className="reception-diag-auth-card__primary"
+          >
+            {diagAuthSigned ? null : (
+              <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
+            )}
+            {diagAuthSigned ? 'Reassinar' : 'Ler termo e assinar'}
+          </button>
+          {diagAuthSignatureDataUrl ? (
+            <button
+              type="button"
+              onClick={() => setDiagAuthSheetOpen(true)}
+              className="reception-diag-auth-card__secondary"
+            >
+              Visualizar
+            </button>
+          ) : null}
+        </div>
+      </div>
+    ) : null;
+
   return (
     <div
       className={`${desktopShell ? 'rda-native-reception ' : ''}${
@@ -2049,6 +2112,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                   icon={<Building2 className="w-4 h-4" />}
                 />
               </div>
+              {desktopShell ? diagAuthCard : null}
             </div>
 
             {/* Veículo/módulo — no retrato: após cliente/queixa/autorização; no desktop: coluna esquerda */}
@@ -2506,69 +2570,11 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                 </div>
               )}
 
-              {receptionMode === 'vehicle' && (
+              {!desktopShell && diagAuthCard ? (
                 <div className={receptionPortraitVertical ? 'order-3' : undefined}>
-                <div
-                  className={`reception-diag-auth-card ${
-                    diagAuthSigned ? 'reception-diag-auth-card--signed' : 'reception-diag-auth-card--pending'
-                  }`}
-                >
-                  <div className="reception-diag-auth-card__head">
-                    <div className="reception-diag-auth-card__icon" aria-hidden>
-                      <img src="/icons/autorizacao-diagnostico-ios.png" alt="" />
-                    </div>
-                    <div className="reception-diag-auth-card__copy">
-                      <p className="reception-diag-auth-card__title">Autorização de diagnóstico técnico</p>
-                      <p className="reception-diag-auth-card__hint">
-                        {diagAuthSigned
-                          ? 'Assinatura registrada nesta ficha.'
-                          : 'O cliente lê o termo e assina antes de criar a ficha.'}
-                      </p>
-                    </div>
-                    <span
-                      className={`reception-diag-auth-card__status ${
-                        diagAuthSigned
-                          ? 'reception-diag-auth-card__status--signed'
-                          : 'reception-diag-auth-card__status--pending'
-                      }`}
-                    >
-                      {diagAuthSigned ? 'Assinado' : 'Pendente'}
-                    </span>
-                  </div>
-                  {diagAuthSignatureDataUrl ? (
-                    <button
-                      type="button"
-                      onClick={() => setDiagAuthSheetOpen(true)}
-                      className="reception-diag-auth-card__preview"
-                      aria-label="Ver autorização assinada"
-                    >
-                      <img src={diagAuthSignatureDataUrl} alt="Assinatura do cliente" />
-                    </button>
-                  ) : null}
-                  <div className="reception-diag-auth-card__actions">
-                    <button
-                      type="button"
-                      onClick={() => setDiagAuthSignModalOpen(true)}
-                      className="reception-diag-auth-card__primary"
-                    >
-                      {diagAuthSigned ? null : (
-                        <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
-                      )}
-                      {diagAuthSigned ? 'Reassinar' : 'Ler termo e assinar'}
-                    </button>
-                    {diagAuthSignatureDataUrl ? (
-                      <button
-                        type="button"
-                        onClick={() => setDiagAuthSheetOpen(true)}
-                        className="reception-diag-auth-card__secondary"
-                      >
-                        Visualizar
-                      </button>
-                    ) : null}
-                  </div>
+                  {diagAuthCard}
                 </div>
-                </div>
-              )}
+              ) : null}
 
               <div className={receptionPortraitVertical ? 'order-5 flex flex-col gap-5' : 'contents'}>
               <div className="space-y-3">
