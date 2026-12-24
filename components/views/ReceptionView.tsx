@@ -2551,8 +2551,10 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                       onClick={() => setDiagAuthSignModalOpen(true)}
                       className="reception-diag-auth-card__primary"
                     >
-                      <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
-                      {diagAuthSigned ? 'Reassinar termo' : 'Ler termo e assinar'}
+                      {diagAuthSigned ? null : (
+                        <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
+                      )}
+                      {diagAuthSigned ? 'Reassinar' : 'Ler termo e assinar'}
                     </button>
                     {diagAuthSignatureDataUrl ? (
                       <button
@@ -2560,8 +2562,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                         onClick={() => setDiagAuthSheetOpen(true)}
                         className="reception-diag-auth-card__secondary"
                       >
-                        <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
-                        Ver autorização
+                        Visualizar
                       </button>
                     ) : null}
                   </div>
