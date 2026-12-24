@@ -40,7 +40,7 @@ export function KeepAliveTabPanel({
       return;
     }
     // Só anima ao tornar-se ativa (abrir o módulo), não no primeiro paint se já estava ativa.
-    if (wasActive) return;
+    if (wasActive || (tabId === 'patio' && document.documentElement.hasAttribute('data-rda-arriving'))) return;
     setEnterAnimClass('');
     const raf = window.requestAnimationFrame(() => {
       setEnterAnimClass('animate-home-module-panel-in');
@@ -56,6 +56,7 @@ export function KeepAliveTabPanel({
   return (
     <div
       role="tabpanel"
+      data-rda-tab={tabId}
       hidden={!active}
       inert={interactive ? undefined : true}
       aria-hidden={!active}
