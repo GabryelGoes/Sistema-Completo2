@@ -350,14 +350,6 @@ export const DiagnosticAuthorizationSignModal: React.FC<DiagnosticAuthorizationS
             </button>
             <button
               type="button"
-              onClick={onClose}
-              disabled={confirming}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 disabled:opacity-50"
-            >
-              Agora não
-            </button>
-            <button
-              type="button"
               onClick={handleConfirm}
               disabled={confirming}
               className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"

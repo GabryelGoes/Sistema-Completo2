@@ -628,6 +628,60 @@ html[data-device='desktop'] .rda-native-reception .reception-submit-btn:hover {
   opacity: 1 !important;
 }
 
+/* Card de autorização: grupo nativo, só título, status e Assinar. */
+html[data-device='desktop'] .rda-native-reception .reception-diag-auth-card {
+  gap: 10px;
+  background: var(--rda-group) !important;
+  border: 0 !important;
+  border-radius: var(--rda-radius-card) !important;
+  box-shadow: none !important;
+  padding: 12px;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-diag-auth-card__head {
+  align-items: center;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-diag-auth-card__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-diag-auth-card__status {
+  border-radius: var(--rda-radius-field);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-diag-auth-card__primary,
+html[data-device='desktop'] .rda-native-reception .reception-diag-auth-card__secondary {
+  width: auto;
+  min-width: var(--rda-button-width);
+  min-height: var(--rda-button-height) !important;
+  height: var(--rda-button-height);
+  padding: 0 12px;
+  border-radius: var(--rda-radius-button) !important;
+  font-size: 12px !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-diag-auth-card__primary {
+  background: var(--rda-action) !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-diag-auth-card__primary:hover {
+  background: var(--rda-action-hover) !important;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-diag-auth-card__secondary {
+  background: var(--rda-input) !important;
+  color: var(--rda-text) !important;
+  border: 0 !important;
+}
+
 html[data-device='desktop'] .rda-native-reception .grid {
   gap: var(--rda-gap-field);
 }
@@ -1093,5 +1147,148 @@ html[data-device='desktop'] .rda-native-budget-leave button {
   html[data-device='desktop'] .rda-native-budget-view--shell,
   html[data-device='desktop'] body .patio-os-sec-modal--pc.patio-os-sec-v7[data-patio-os-sec-role='shell'].rda-native-budget-view--shell {
     animation: none;
+  }
+}
+
+/* Card de autorização de diagnóstico no cadastro (PC e tablet). */
+.reception-diag-auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.92);
+  padding: 14px;
+}
+
+.dark .reception-diag-auth-card {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.reception-diag-auth-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reception-diag-auth-card__title {
+  margin: 0;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #18181b;
+}
+
+.dark .reception-diag-auth-card__title {
+  color: #f4f4f5;
+}
+
+.reception-diag-auth-card__status {
+  flex-shrink: 0;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.reception-diag-auth-card__status--pending {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+.dark .reception-diag-auth-card__status--pending {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+.reception-diag-auth-card__status--signed {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.dark .reception-diag-auth-card__status--signed {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+.reception-diag-auth-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reception-diag-auth-card__primary,
+.reception-diag-auth-card__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border-radius: 10px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 100ms ease-out, background-color 120ms ease;
+}
+
+.reception-diag-auth-card__primary:active,
+.reception-diag-auth-card__secondary:active {
+  transform: scale(0.97);
+}
+
+.reception-diag-auth-card__primary {
+  border: 0;
+  background: #007aff;
+  color: #fff;
+}
+
+.reception-diag-auth-card__primary:hover {
+  background: #0066d6;
+}
+
+.reception-diag-auth-card__primary:focus-visible,
+.reception-diag-auth-card__secondary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.35);
+}
+
+html[data-device='tablet'] .reception-diag-auth-card__actions,
+html[data-device='smartphone'] .reception-diag-auth-card__actions {
+  flex-direction: column;
+}
+
+html[data-device='tablet'] .reception-diag-auth-card__primary,
+html[data-device='tablet'] .reception-diag-auth-card__secondary,
+html[data-device='smartphone'] .reception-diag-auth-card__primary,
+html[data-device='smartphone'] .reception-diag-auth-card__secondary {
+  width: 100%;
+}
+
+.reception-diag-auth-card__secondary {
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #fff;
+  color: #27272a;
+}
+
+.dark .reception-diag-auth-card__secondary {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e4e4e7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reception-diag-auth-card__primary,
+  .reception-diag-auth-card__secondary {
+    transition: none;
+  }
+
+  .reception-diag-auth-card__primary:active,
+  .reception-diag-auth-card__secondary:active {
+    transform: none;
   }
 }
