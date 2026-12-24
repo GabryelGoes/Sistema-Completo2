@@ -9579,6 +9579,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
           <div className={withModalExitOverlayClass(patioHistoryModalOverlayClass, historyHubExiting)}>
             <div
               className={`${patioHistoryVm.shell} ${archivedHistoryModalShell} ${modalWpAppAnimClass(historyHubExiting)}${
+                !isModuleMode ? ' !rounded-t-none sm:!rounded-t-none' : ''
+              }${
                 desktopShell && isSmartphone
                   ? ' !h-auto max-h-[min(78vh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2.5rem))] max-w-[24rem] origin-center scale-[0.92]'
                   : ''
@@ -9599,9 +9601,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 <div className={`flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-3 ${desktopShell ? 'pr-10' : ''}`}>
                   {desktopShell || isModuleMode ? (
                     <div className="flex min-w-0 items-center gap-2.5 sm:shrink-0">
-                      <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
-                        {patioOrLabModuleIcon}
-                      </IosAccentIconSquircle>
+                      {isModuleMode ? (
+                        <IosAccentIconSquircle variant="modal" strokeWidth={2.2}>
+                          {patioOrLabModuleIcon}
+                        </IosAccentIconSquircle>
+                      ) : null}
                       <h2 className="min-w-0 text-[18px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-[20px]">
                         {isModuleMode ? 'Histórico de módulos' : 'Histórico de veículos'}
                       </h2>
