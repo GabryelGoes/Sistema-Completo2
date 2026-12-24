@@ -1,145 +1,185 @@
-/* Modal de Lembretes — densidade desktop premium, sem alterar o tema. */
+/**
+ * Modal de Lembretes — sem ícones.
+ * Desktop: tokens RDA Native. Tablet/smartphone: alvos de toque maiores.
+ */
 
-.reminders-modal-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 20;
+.reminders-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.4);
+  animation: reminders-modal-overlay-in var(--rda-modal-open-ms, 200ms) var(--rda-modal-ease, cubic-bezier(0.32, 0.72, 0, 1)) both;
+}
+
+.reminders-modal-overlay.is-exiting {
+  animation: reminders-modal-overlay-out var(--rda-modal-close-ms, 160ms) var(--rda-modal-ease, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  pointer-events: none;
+}
+
+.reminders-modal-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 28rem);
+  max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px));
+  min-height: 0;
+  overflow: hidden;
   border: 0;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.05);
-  color: #52525b;
-  transition: background-color 150ms ease, transform 150ms ease;
+  border-radius: 17px;
+  background: var(--rda-surface);
+  color: var(--rda-text);
+  box-shadow: 0 18px 48px -20px rgba(0, 0, 0, 0.35);
+  animation: reminders-modal-in var(--rda-modal-open-ms, 200ms) var(--rda-modal-ease, cubic-bezier(0.32, 0.72, 0, 1)) both;
 }
 
-.reminders-modal-close:hover {
-  background: rgba(0, 0, 0, 0.09);
+.reminders-modal-shell.is-exiting {
+  animation: reminders-modal-out var(--rda-modal-close-ms, 160ms) var(--rda-modal-ease, cubic-bezier(0.32, 0.72, 0, 1)) both;
 }
 
-.reminders-modal-close:active {
-  transform: scale(0.94);
+@keyframes reminders-modal-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.dark .reminders-modal-close {
-  background: rgba(255, 255, 255, 0.1);
-  color: #d4d4d8;
+@keyframes reminders-modal-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
-.dark .reminders-modal-close:hover {
-  background: rgba(255, 255, 255, 0.15);
+@keyframes reminders-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rda-modal-shift, 6px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.reminders-modal-close svg {
-  width: 16px;
-  height: 16px;
+@keyframes reminders-modal-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(var(--rda-modal-shift, 6px));
+  }
 }
 
 .reminders-modal-header {
-  flex-shrink: 0;
-  border-bottom: 1px solid rgba(228, 228, 231, 0.8);
-  background: rgba(250, 250, 250, 0.9);
-  padding: 14px 18px 10px;
-}
-
-.dark .reminders-modal-header {
-  border-bottom-color: rgba(255, 255, 255, 0.07);
-  background: rgba(9, 9, 11, 0.55);
-}
-
-.reminders-modal-header-row {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding-right: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--rda-separator);
+  background: var(--rda-surface);
+}
+
+.reminders-modal-heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
 .reminders-modal-kicker {
   margin: 0;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #71717a;
-}
-
-.dark .reminders-modal-kicker {
-  color: #a1a1aa;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rda-text-secondary);
 }
 
 .reminders-modal-title {
-  margin: 1px 0 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  color: #18181b;
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--rda-text);
 }
 
-.dark .reminders-modal-title {
-  color: #fff;
+.reminders-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--rda-radius-button);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 100ms ease-out;
+}
+
+.reminders-modal-close:hover {
+  background: color-mix(in srgb, var(--rda-input) 80%, var(--rda-text) 20%);
+}
+
+.reminders-modal-close:active {
+  transform: scale(0.97);
+}
+
+.reminders-modal-close:focus-visible,
+.reminders-modal-add:focus-visible,
+.reminders-modal-check:focus-visible,
+.reminders-modal-action:focus-visible,
+.reminders-modal-edit-save:focus-visible,
+.reminders-modal-edit-cancel:focus-visible,
+.reminders-modal-input:focus-visible,
+.reminders-modal-textarea:focus-visible {
+  outline: 2px solid var(--rda-focus-ring);
+  outline-offset: 1px;
 }
 
 .reminders-modal-subtitle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  margin: 3px 0 0;
-  font-size: 12px;
-  line-height: 1.3;
-  color: #71717a;
-}
-
-.dark .reminders-modal-subtitle {
-  color: #a1a1aa;
-}
-
-.reminders-modal-subtitle svg {
-  width: 12px;
-  height: 12px;
+  margin: 0;
   flex-shrink: 0;
+  padding: 10px 16px 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--rda-text-secondary);
+  background: var(--rda-canvas);
 }
 
 .reminders-modal-composer {
   flex-shrink: 0;
-  border-bottom: 1px solid rgba(244, 244, 245, 1);
-  background: #fff;
-  padding: 10px 18px 10px;
-}
-
-.dark .reminders-modal-composer {
-  border-bottom-color: rgba(255, 255, 255, 0.06);
-  background: #18181b;
+  padding: 12px 16px;
+  background: var(--rda-canvas);
 }
 
 .reminders-modal-label {
   margin: 0 0 6px;
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #52525b;
-}
-
-.dark .reminders-modal-label {
-  color: #d4d4d8;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--rda-text-secondary);
 }
 
 .reminders-modal-form {
   margin: 0;
+  padding: 10px;
   border: 0;
-  border-radius: 14px;
-  background: #f4f4f5;
-  padding: 8px;
-  box-shadow: none;
-}
-
-.dark .reminders-modal-form {
-  background: rgba(9, 9, 11, 0.45);
+  border-radius: var(--rda-radius-group);
+  background: var(--rda-group);
 }
 
 .reminders-modal-form-row {
@@ -163,41 +203,28 @@
 .reminders-modal-input {
   box-sizing: border-box;
   width: 100%;
-  height: 40px;
+  height: 44px;
   border: 0;
-  border-radius: 12px;
-  background: #ffffff;
-  padding: 0 14px;
-  font-size: 14px;
-  line-height: 40px;
-  color: #18181b;
-  box-shadow: none;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  padding: 0 12px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--rda-text);
   outline: none;
 }
 
 .reminders-modal-input::placeholder {
-  color: #a1a1aa;
+  color: var(--rda-text-secondary);
+  opacity: 0.8;
 }
 
 .reminders-modal-input:focus {
-  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.22);
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
 }
 
 .reminders-modal-input:disabled {
-  opacity: 0.6;
-}
-
-.dark .reminders-modal-input {
-  background: #27272a;
-  color: #fff;
-}
-
-.dark .reminders-modal-input::placeholder {
-  color: #71717a;
-}
-
-.dark .reminders-modal-input:focus {
-  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.28);
+  opacity: 0.62;
 }
 
 .reminders-modal-add {
@@ -205,17 +232,26 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  height: 40px;
-  min-width: 112px;
-  padding: 0 18px;
+  min-height: 44px;
+  min-width: 108px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 12px;
-  background: #007aff;
+  border-radius: var(--rda-radius-button);
+  background: var(--rda-action);
   color: #fff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
-  transition: opacity 150ms ease;
+  cursor: pointer;
+  transition: background-color 120ms ease, opacity 120ms ease, transform 100ms ease-out;
+}
+
+.reminders-modal-add:hover:not(:disabled) {
+  background: var(--rda-action-hover);
+}
+
+.reminders-modal-add:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .reminders-modal-add:disabled {
@@ -223,19 +259,11 @@
   opacity: 0.45;
 }
 
-.dark .reminders-modal-add {
-  background: #0a84ff;
-}
-
 .reminders-modal-error {
   margin: 0 0 8px;
   font-size: 12px;
   font-weight: 500;
-  color: #dc2626;
-}
-
-.dark .reminders-modal-error {
-  color: #f87171;
+  color: var(--rda-danger);
 }
 
 .reminders-modal-list {
@@ -243,147 +271,47 @@
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: rgba(250, 250, 250, 0.5);
-  padding: 8px 18px 12px;
-}
-
-.dark .reminders-modal-list {
-  background: rgba(9, 9, 11, 0.35);
+  background: var(--rda-canvas);
+  padding: 0 16px 16px;
 }
 
 .reminders-modal-items {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow: hidden;
+  border-radius: var(--rda-radius-group);
+  background: var(--rda-group);
 }
 
 .reminders-modal-item {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 8px;
-  min-height: 54px;
+  min-height: 56px;
+  padding: 10px 12px;
   border: 0;
-  border-radius: 12px;
-  background: #fff;
-  padding: 7px 10px;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+  background: transparent;
 }
 
-.dark .reminders-modal-item {
-  background: rgba(39, 39, 42, 0.72);
-  box-shadow: none;
+.reminders-modal-item + .reminders-modal-item {
+  border-top: 1px solid var(--rda-separator);
 }
 
 .reminders-modal-item.is-done {
-  opacity: 0.72;
+  opacity: 0.78;
 }
 
 .reminders-modal-item.is-editing {
-  align-items: flex-start;
-}
-
-.reminders-modal-check,
-.reminders-modal-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 10px;
-  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
-}
-
-.reminders-modal-check {
-  background: #f4f4f5;
-  color: transparent;
-}
-
-.reminders-modal-check:hover {
-  background: rgba(0, 122, 255, 0.12);
-}
-
-.reminders-modal-check.is-done {
-  background: #007aff;
-  color: #fff;
-}
-
-.reminders-modal-check:disabled,
-.reminders-modal-action:disabled {
-  opacity: 0.5;
-}
-
-.dark .reminders-modal-check {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.dark .reminders-modal-check.is-done {
-  background: #0a84ff;
-  color: #fff;
-}
-
-.reminders-modal-check svg {
-  width: 15px;
-  height: 15px;
-}
-
-.reminders-modal-action:active {
-  transform: scale(0.96);
-}
-
-.reminders-modal-action-edit {
-  background: #f4f4f5;
-  color: #52525b;
-}
-
-.reminders-modal-action-edit:hover {
-  background: rgba(0, 122, 255, 0.12);
-  color: #007aff;
-}
-
-.dark .reminders-modal-action-edit {
-  background: rgba(255, 255, 255, 0.08);
-  color: #d4d4d8;
-}
-
-.dark .reminders-modal-action-edit:hover {
-  background: rgba(10, 132, 255, 0.16);
-  color: #64b5ff;
-}
-
-.reminders-modal-action-delete {
-  background: rgba(239, 68, 68, 0.1);
-  color: #dc2626;
-}
-
-.reminders-modal-action-delete:hover {
-  background: rgba(239, 68, 68, 0.16);
-  color: #b91c1c;
-}
-
-.dark .reminders-modal-action-delete {
-  background: rgba(239, 68, 68, 0.16);
-  color: #f87171;
-}
-
-.dark .reminders-modal-action-delete:hover {
-  background: rgba(239, 68, 68, 0.24);
-  color: #fca5a5;
-}
-
-.reminders-modal-action svg {
-  width: 15px;
-  height: 15px;
+  align-items: stretch;
 }
 
 .reminders-modal-body {
   min-width: 0;
-  flex: 1;
-  overflow: hidden;
+  flex: 1 1 12rem;
 }
 
 .reminders-modal-text {
@@ -392,78 +320,184 @@
   overflow-wrap: anywhere;
   word-break: break-word;
   font-size: 15px;
+  font-weight: 500;
   line-height: 1.3;
-  color: #18181b;
-}
-
-.dark .reminders-modal-text {
-  color: #f4f4f5;
+  color: var(--rda-text);
 }
 
 .reminders-modal-text.is-done {
   text-decoration: line-through;
-  text-decoration-color: #a1a1aa;
-}
-
-.dark .reminders-modal-text.is-done {
-  text-decoration-color: #71717a;
+  text-decoration-color: var(--rda-text-secondary);
 }
 
 .reminders-modal-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0 6px;
-  margin: 2px 0 0;
-  font-size: 11px;
+  margin: 3px 0 0;
+  font-size: 12px;
   line-height: 1.25;
-  color: #71717a;
+  color: var(--rda-text-secondary);
 }
 
-.dark .reminders-modal-meta {
-  color: #a1a1aa;
-}
-
-.reminders-modal-meta strong,
-.reminders-modal-meta .reminders-modal-author {
+.reminders-modal-author {
   font-weight: 500;
-  color: #52525b;
+  color: var(--rda-text-secondary);
 }
 
-.dark .reminders-modal-meta .reminders-modal-author {
-  color: #d4d4d8;
+.reminders-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.reminders-modal-check,
+.reminders-modal-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--rda-radius-button);
+  background: var(--rda-input);
+  color: var(--rda-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, transform 100ms ease-out;
+}
+
+.reminders-modal-check:active:not(:disabled),
+.reminders-modal-action:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.reminders-modal-check.is-done {
+  background: color-mix(in srgb, var(--rda-action) 16%, var(--rda-input));
+  color: var(--rda-action);
+}
+
+.reminders-modal-check:disabled,
+.reminders-modal-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.reminders-modal-action-edit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--rda-action) 12%, var(--rda-input));
+  color: var(--rda-action);
+}
+
+.reminders-modal-action-delete {
+  background: var(--rda-danger-soft);
+  color: var(--rda-danger);
+}
+
+.reminders-modal-action-delete:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--rda-danger) 18%, var(--rda-danger-soft));
+}
+
+.reminders-modal-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.reminders-modal-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+  border: 0;
+  border-radius: var(--rda-radius-field);
+  background: var(--rda-input);
+  padding: 8px 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--rda-text);
+  outline: none;
+}
+
+.reminders-modal-textarea:focus {
+  box-shadow: 0 0 0 2px var(--rda-focus-ring);
+}
+
+.reminders-modal-textarea:disabled {
+  opacity: 0.62;
+}
+
+.reminders-modal-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.reminders-modal-edit-save,
+.reminders-modal-edit-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 108px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--rda-radius-button);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, opacity 120ms ease, transform 100ms ease-out;
+}
+
+.reminders-modal-edit-save {
+  background: var(--rda-action);
+  color: #fff;
+}
+
+.reminders-modal-edit-save:disabled,
+.reminders-modal-edit-cancel:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.reminders-modal-edit-cancel {
+  background: var(--rda-input);
+  color: var(--rda-text);
+}
+
+.reminders-modal-edit-save:active:not(:disabled),
+.reminders-modal-edit-cancel:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .reminders-modal-empty {
   border: 0;
-  border-radius: 12px;
-  background: #fff;
+  border-radius: var(--rda-radius-group);
+  background: var(--rda-group);
   padding: 28px 16px;
   text-align: center;
-}
-
-.dark .reminders-modal-empty {
-  background: rgba(39, 39, 42, 0.55);
 }
 
 .reminders-modal-empty-title {
   margin: 0;
   font-size: 14px;
-  font-weight: 500;
-  color: #3f3f46;
-}
-
-.dark .reminders-modal-empty-title {
-  color: #e4e4e7;
+  font-weight: 600;
+  color: var(--rda-text);
 }
 
 .reminders-modal-empty-copy {
   margin: 4px 0 0;
   font-size: 12px;
-  color: #71717a;
-}
-
-.dark .reminders-modal-empty-copy {
-  color: #a1a1aa;
+  color: var(--rda-text-secondary);
 }
 
 .reminders-modal-loading {
@@ -471,16 +505,219 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   padding: 36px 0;
 }
 
 .reminders-modal-loading p {
   margin: 0;
   font-size: 13px;
-  color: #71717a;
+  color: var(--rda-text-secondary);
 }
 
-.dark .reminders-modal-loading p {
-  color: #a1a1aa;
+/* Desktop — RDA Native */
+html[data-device='desktop'] .reminders-modal-overlay {
+  padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+  z-index: 220;
+}
+
+html[data-device='desktop'] .reminders-modal-shell {
+  width: min(100%, 440px);
+  max-height: min(88dvh, calc(100dvh - 24px));
+  border-radius: var(--rda-radius-modal);
+}
+
+html[data-device='desktop'] .reminders-modal-header {
+  min-height: var(--rda-modal-header-height);
+  height: auto;
+  padding: 6px var(--rda-modal-pad);
+}
+
+html[data-device='desktop'] .reminders-modal-title {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+html[data-device='desktop'] .reminders-modal-close {
+  min-width: 64px;
+  min-height: 34px;
+  height: 34px;
+  font-size: 12px;
+}
+
+html[data-device='desktop'] .reminders-modal-subtitle,
+html[data-device='desktop'] .reminders-modal-composer {
+  padding-left: var(--rda-modal-pad);
+  padding-right: var(--rda-modal-pad);
+}
+
+html[data-device='desktop'] .reminders-modal-list {
+  padding: 0 var(--rda-modal-pad) var(--rda-modal-pad);
+}
+
+html[data-device='desktop'] .reminders-modal-input {
+  height: var(--rda-field-height);
+  font-size: 13px;
+}
+
+html[data-device='desktop'] .reminders-modal-form-row {
+  flex-direction: row;
+  align-items: center;
+}
+
+html[data-device='desktop'] .reminders-modal-add {
+  min-height: var(--rda-button-height);
+  height: var(--rda-button-height);
+  min-width: 108px;
+  font-size: 12px;
+}
+
+html[data-device='desktop'] .reminders-modal-item {
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 52px;
+  padding: 8px 10px;
+}
+
+html[data-device='desktop'] .reminders-modal-actions {
+  flex-wrap: nowrap;
+}
+
+html[data-device='desktop'] .reminders-modal-text {
+  font-size: 13px;
+}
+
+html[data-device='desktop'] .reminders-modal-meta {
+  font-size: 11px;
+}
+
+html[data-device='desktop'] .reminders-modal-check,
+html[data-device='desktop'] .reminders-modal-action {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+html[data-device='desktop'] .reminders-modal-textarea {
+  min-height: 72px;
+  font-size: 13px;
+}
+
+html[data-device='desktop'] .reminders-modal-edit-save,
+html[data-device='desktop'] .reminders-modal-edit-cancel {
+  width: var(--rda-button-width);
+  min-width: var(--rda-button-width);
+  min-height: var(--rda-button-height);
+  height: var(--rda-button-height);
+  padding: 0;
+  font-size: 12px;
+}
+
+/* Smartphone — folha inferior */
+html[data-device='smartphone'] .reminders-modal-overlay {
+  align-items: flex-end;
+  padding: 0;
+}
+
+html[data-device='smartphone'] .reminders-modal-shell {
+  width: 100%;
+  max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px)));
+  border-radius: 17px 17px 0 0;
+}
+
+html[data-device='smartphone'] .reminders-modal-list {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+html[data-device='smartphone'] .reminders-modal-in,
+html[data-device='smartphone'] .reminders-modal-shell {
+  animation-name: reminders-modal-sheet-in;
+}
+
+html[data-device='smartphone'] .reminders-modal-shell.is-exiting {
+  animation-name: reminders-modal-sheet-out;
+}
+
+@keyframes reminders-modal-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reminders-modal-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reminders-modal-overlay,
+  .reminders-modal-overlay.is-exiting,
+  .reminders-modal-shell,
+  .reminders-modal-shell.is-exiting,
+  html[data-device='smartphone'] .reminders-modal-shell,
+  html[data-device='smartphone'] .reminders-modal-shell.is-exiting {
+    animation: reminders-modal-fade-in 160ms ease both;
+    transform: none;
+  }
+
+  .reminders-modal-overlay.is-exiting,
+  .reminders-modal-shell.is-exiting {
+    animation-name: reminders-modal-fade-out;
+    animation-duration: 140ms;
+  }
+
+  .reminders-modal-close,
+  .reminders-modal-add,
+  .reminders-modal-check,
+  .reminders-modal-action,
+  .reminders-modal-edit-save,
+  .reminders-modal-edit-cancel {
+    transition: none;
+  }
+
+  .reminders-modal-close:active,
+  .reminders-modal-add:active:not(:disabled),
+  .reminders-modal-check:active:not(:disabled),
+  .reminders-modal-action:active:not(:disabled),
+  .reminders-modal-edit-save:active:not(:disabled),
+  .reminders-modal-edit-cancel:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@keyframes reminders-modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes reminders-modal-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .reminders-modal-overlay {
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .reminders-modal-shell,
+  .reminders-modal-form,
+  .reminders-modal-items,
+  .reminders-modal-empty {
+    outline: 1px solid var(--rda-text);
+  }
 }
