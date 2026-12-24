@@ -33,6 +33,7 @@
     "test:rda-productivity-cron-auth": "tsx scripts/rdaProductivityCronAuth.selftest.ts",
     "test:rda-confirmation-autonomy": "tsx scripts/rdaConfirmationAutonomy.selftest.ts",
     "test:budget-service-outsourced": "tsx scripts/budgetServiceOutsourced.selftest.ts",
+    "test:budget-edit-approval": "tsx scripts/budgetEditApproval.selftest.ts",
     "test:budget-print-layout": "node scripts/runBudgetPrintLayout.mjs",
     "test:patio-garantia-remove": "tsx scripts/patioGarantiaRemove.selftest.ts",
     "test:patio-smartphone-perf-dev": "tsx scripts/patioSmartphonePerfDev.selftest.ts",

@@ -213,6 +213,7 @@ import {
   mapPatioBudgetPartToPayload,
   type PatioBudgetEditDraft,
 } from '../budget/PatioBudgetEditForm';
+import { retainBudgetApprovalsAfterEdit } from '../../utils/budgetEditApproval';
 import { PatioBudgetRequestTouchForm } from '../budget/PatioBudgetRequestTouchForm';
 import {
   isBudgetOutsourcedSuggestion,
@@ -6442,6 +6443,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
             laborHours:
               s.labor_hours != null && Number.isFinite(Number(s.labor_hours)) ? Number(s.labor_hours) : null,
             outsourced: s.outsourced === true,
+            sourceIndex: i,
           }))
         : [{ id: '1', description: '', laborHours: null }]);
       setBudgetParts(
@@ -6452,6 +6454,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               quantity: p.quantity || '1',
               fromStock: p.fromStock === true,
               workshopPartId: p.workshopPartId,
+              sourceIndex: i,
             }))
           : [{ id: '1', description: '', quantity: '1' }]
       );
@@ -6479,6 +6482,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 id: `p-${budgetToEdit.id}-${i}`,
                 description: p.description,
                 quantity: p.quantity || '1',
+                sourceIndex: i,
                 ...flags,
               };
             })
@@ -7057,40 +7061,59 @@ export const PatioView: React.FC<PatioViewProps> = ({
       return;
     }
 
+    const nextServices = validServices.map((s) => {
+      const previous =
+        editingBudget && s.sourceIndex != null ? editingBudget.services[s.sourceIndex] : undefined;
+      const row: Record<string, unknown> = previous ? { ...previous } : {};
+      delete row.approved;
+      row.description = resolveOutsourcedServiceDescription({
+        description: s.description,
+        outsourced: s.outsourced,
+      });
+      row.labor_hours =
+        s.laborHours != null && Number.isFinite(Number(s.laborHours)) ? Number(s.laborHours) : null;
+      row.outsourced = s.outsourced === true;
+      return row;
+    });
+    const nextParts = validParts.map((p) => {
+      const previous =
+        editingBudget && p.sourceIndex != null ? editingBudget.parts[p.sourceIndex] : undefined;
+      const mapped = mapPatioBudgetPartToPayload(p);
+      const row: Record<string, unknown> = previous ? { ...previous } : {};
+      delete row.approved;
+      row.description = mapped.description;
+      row.quantity = mapped.quantity;
+      if (mapped.fromStock) {
+        row.fromStock = true;
+        if (mapped.workshopPartId) row.workshopPartId = mapped.workshopPartId;
+        else delete row.workshopPartId;
+      } else {
+        delete row.fromStock;
+        delete row.workshopPartId;
+      }
+      return row;
+    });
+    const retained = editingBudget
+      ? retainBudgetApprovalsAfterEdit(editingBudget, { services: nextServices, parts: nextParts })
+      : { services: nextServices, parts: nextParts };
+
     const payload = {
       cardName: selectedCard.name,
       diagnosis: draft.diagnosis.trim(),
-      services: editingBudget
-        ? validServices.map((s, i) => ({
-            description: resolveOutsourcedServiceDescription({
-              description: s.description,
-              outsourced: s.outsourced,
-            }),
-            approved: editingBudget.services[i]?.approved,
-            labor_hours: s.laborHours != null && Number.isFinite(Number(s.laborHours)) ? Number(s.laborHours) : null,
-            outsourced: s.outsourced === true,
-          }))
-        : validServices.map((s) => ({
-            description: resolveOutsourcedServiceDescription({
-              description: s.description,
-              outsourced: s.outsourced,
-            }),
-            labor_hours: s.laborHours != null && Number.isFinite(Number(s.laborHours)) ? Number(s.laborHours) : null,
-            outsourced: s.outsourced === true,
-          })),
-      parts: editingBudget
-        ? validParts.map((p, i) => ({
-            ...mapPatioBudgetPartToPayload(p),
-            approved: editingBudget.parts[i]?.approved,
-          }))
-        : validParts.map(mapPatioBudgetPartToPayload),
+      services: retained.services,
+      parts: retained.parts,
       observations: draft.observations.trim(),
     };
 
     setSendingBudget(true);
     try {
       if (editingBudget) {
-        const updated = await updateServiceOrderBudget(selectedCard.id, editingBudget.id, payload, actorOptions);
+        const updated = await updateServiceOrderBudget(
+          selectedCard.id,
+          editingBudget.id,
+          payload as Parameters<typeof updateServiceOrderBudget>[2],
+          actorOptions
+        );
         setSavedBudgets(prev => prev.map(b => b.id === editingBudget.id ? updated : b));
         setConferenceBudgetId(editingBudget.id);
         requestCloseBudgetModal();
@@ -7108,7 +7131,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
           void loadVehicleMaintenanceHistory(selectedCard.id, { force: true, plate });
         }
       } else {
-        const budget = await createServiceOrderBudget(selectedCard.id, payload, actorOptions);
+        const budget = await createServiceOrderBudget(
+          selectedCard.id,
+          payload as Parameters<typeof createServiceOrderBudget>[1],
+          actorOptions
+        );
         setSavedBudgets(prev => [budget, ...prev]);
         setConferenceBudgetId(budget.id);
         requestCloseBudgetModal();

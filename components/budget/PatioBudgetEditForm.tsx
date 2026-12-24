@@ -33,6 +33,8 @@ export type PatioBudgetServiceDraft = {
   laborHours: number | null;
   /** Serviço terceirizado (etiqueta azul no orçamento). */
   outsourced?: boolean;
+  /** Índice da linha no orçamento aberto para edição. Ausente em linha nova. */
+  sourceIndex?: number;
 };
 
 export type PatioBudgetPartDraft = {
@@ -41,6 +43,8 @@ export type PatioBudgetPartDraft = {
   quantity: string;
   fromStock?: boolean;
   workshopPartId?: string;
+  /** Índice da linha no orçamento aberto para edição. Ausente em linha nova. */
+  sourceIndex?: number;
 };
 
 export type PatioBudgetEditDraft = {
