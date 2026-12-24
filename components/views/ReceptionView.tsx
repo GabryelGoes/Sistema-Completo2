@@ -177,8 +177,7 @@ interface ReceptionViewProps {
   hidePageChrome?: boolean;
   /**
    * Fecha a página Recepção (volta ao Pátio / Laboratório / Agenda / Início).
-   * Exibe um X visível — necessário no fluxo “criar veículo/produto” e no shell de desktop
-   * (onde o cabeçalho e a seta de voltar do mobile não aparecem).
+   * No tablet/mobile o X permanece no cabeçalho. No PC o X some: Esc fecha a tela.
    */
   onClose?: () => void;
   /** Texto do aria-label / title do botão fechar (ex.: "Voltar ao Pátio"). */
@@ -1760,7 +1759,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
     >
 
       
-      {hidePageChrome && onClose ? (
+      {hidePageChrome && onClose && !desktopShell ? (
         <div className="mb-3 flex justify-end pt-1 sm:mb-4">
           <button
             type="button"
@@ -1809,7 +1808,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
             <History className="h-3.5 w-3.5 text-[#007AFF] dark:text-[#7ab8ff] sm:h-4 sm:w-4" />
             Histórico
           </button>
-          {onClose ? (
+          {onClose && !desktopShell ? (
             <button
               type="button"
               onClick={onClose}
