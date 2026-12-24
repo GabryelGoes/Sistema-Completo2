@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import { Car, User, Smartphone, Mail, FileText, ArrowRight, MapPin, Hash, ShieldCheck, Map, Building2, X, Check, MessageSquare, Paperclip, Download, ZoomIn, Eye, ExternalLink, Eraser, Camera, Image as ImageIcon, Calendar, Package, History, Search, ArchiveRestore, Copy, Sparkles, ChevronDown } from 'lucide-react';
@@ -1314,13 +1315,9 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
         }
       }
 
-      const osLabel = serviceOrder?.os_number != null ? ` OS #${serviceOrder.os_number}.` : '';
-      setStatus({
-        step: 'success',
-        message: useExistingFlow
-          ? `Nova OS criada para o cliente selecionado.${osLabel}`
-          : `Cadastro criado com sucesso.${osLabel}`,
-      });
+      const dismissOverlay = () => {
+        flushSync(() => setStatus({ step: 'idle' }));
+      };
 
       if (serviceOrder?.id && receptionMode === 'vehicle') {
         // Já assinou na ficha: grava e segue.
@@ -1335,15 +1332,18 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
             { signaturePath: uploaded.path },
             actorOptions
           );
+          dismissOverlay();
           await onIntakeSuccess?.(receptionMode, serviceOrder.id);
           return;
         }
         // Ainda não assinou: oferece o termo agora (também pode assinar depois no Pátio).
+        dismissOverlay();
         setPendingDiagAuthOsId(serviceOrder.id);
         setDiagAuthSignModalOpen(true);
         return;
       }
 
+      dismissOverlay();
       await onIntakeSuccess?.(receptionMode);
     } catch (error: any) {
       console.error(error);
