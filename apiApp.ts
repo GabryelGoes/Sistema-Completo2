@@ -133,6 +133,10 @@ import { assessServiceOrderPut } from "./utils/serviceOrderPutGuard.js";
 import { resolveServiceOrderNotificationActor, type ServiceOrderNotificationActor } from "./utils/serviceOrderActor.js";
 import { productionAuthorizationPolicy } from "./utils/authorizationPolicy.js";
 import { assessBudgetApprovalPut } from "./utils/budgetApprovalGuard.js";
+import {
+  budgetItemsUnchangedInOrder,
+  retainBudgetApprovalsAfterEdit,
+} from "./utils/budgetEditApproval.js";
 import { acceptedCommentAuthorName, isOwnServiceOrderComment } from "./utils/commentAuthorship.js";
 import {
   acceptedServiceOrderPhotoContentType,
@@ -10212,11 +10216,29 @@ export function createApiApp() {
         }
       }
 
+      const incomingServices = Array.isArray(services) ? services : [];
+      const incomingParts = Array.isArray(parts) ? parts : [];
+      const itemsUnchanged = budgetItemsUnchangedInOrder(
+        (prevBudgetRow as { services?: unknown } | null)?.services,
+        (prevBudgetRow as { parts?: unknown } | null)?.parts,
+        incomingServices,
+        incomingParts
+      );
+      // Edição de itens: ignora flags antigas do cliente e mantém aprovação só no que não mudou.
+      // Itens iguais na mesma ordem seguem a gravação de aprovação (modal de aprovar).
+      const retainedApprovals =
+        prevBudgetRow && !itemsUnchanged
+          ? retainBudgetApprovalsAfterEdit(prevBudgetRow, {
+              services: incomingServices,
+              parts: incomingParts,
+            })
+          : null;
+
       const updatePayload: Record<string, unknown> = {
         card_name: cardName ?? null,
         diagnosis: typeof diagnosis === "string" ? diagnosis : "",
-        services: Array.isArray(services) ? services : [],
-        parts: Array.isArray(parts) ? parts : [],
+        services: retainedApprovals ? retainedApprovals.services : incomingServices,
+        parts: retainedApprovals ? retainedApprovals.parts : incomingParts,
         observations: typeof observations === "string" ? observations : "",
       };
 
