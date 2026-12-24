@@ -1334,9 +1334,12 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
           );
           dismissOverlay();
           await onIntakeSuccess?.(receptionMode, serviceOrder.id);
+          // A animação de encaixe já clonou a ficha preenchida.
+          resetForm();
           return;
         }
         // Ainda não assinou: oferece o termo agora (também pode assinar depois no Pátio).
+        // A ficha só é limpa depois do termo, porque o modal ainda mostra placa e veículo.
         dismissOverlay();
         setPendingDiagAuthOsId(serviceOrder.id);
         setDiagAuthSignModalOpen(true);
@@ -1345,6 +1348,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
 
       dismissOverlay();
       await onIntakeSuccess?.(receptionMode);
+      resetForm();
     } catch (error: any) {
       console.error(error);
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
@@ -2709,11 +2713,14 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
         mileageKm={customer.mileageKm}
         onClose={() => {
           if (diagAuthSaving) return;
-          const shouldNavigate = !!pendingDiagAuthOsId;
+          const osId = pendingDiagAuthOsId;
           setDiagAuthSignModalOpen(false);
           setPendingDiagAuthOsId(null);
-          if (shouldNavigate) {
-            void onIntakeSuccess?.('vehicle', pendingDiagAuthOsId ?? undefined);
+          if (osId) {
+            void (async () => {
+              await onIntakeSuccess?.('vehicle', osId);
+              resetForm();
+            })();
           }
         }}
         onConfirm={(blob, meta) => {
@@ -2739,12 +2746,10 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                 { signaturePath: uploaded.path },
                 actorOptions
               );
-              setDiagAuthSignatureBlob(blob);
-              setDiagAuthSignatureDataUrl(meta.signaturePreviewDataUrl);
-              setDiagAuthSignedAt(new Date());
               setPendingDiagAuthOsId(null);
               setDiagAuthSignModalOpen(false);
               await onIntakeSuccess?.('vehicle', osId);
+              resetForm();
             } catch (err) {
               console.error(err);
               window.alert(
