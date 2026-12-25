@@ -674,11 +674,16 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         e.preventDefault();
         e.stopPropagation();
         if (archivingId === card.id) return;
-        const notApproved = listNameLower.includes('não aprovado');
+        const notApproved =
+          card.idList === 'ORCAMENTO_NAO_APROVADO' ||
+          listNameLower.includes('não aprovado') ||
+          listNameLower.includes('nao aprovado');
         const unit = isPatioVariant ? 'veículo' : 'peça';
         const msg = notApproved
           ? `Confirmar entrega deste ${unit} não aprovado? Ele será arquivado e irá para o histórico.`
-          : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
+          : isPatioVariant
+            ? 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.'
+            : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
         if (window.confirm(msg)) onDeliver?.(card);
       }}
       onKeyDown={(e) => {
@@ -686,24 +691,35 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         e.preventDefault();
         e.stopPropagation();
         if (archivingId === card.id) return;
-        const notApproved = listNameLower.includes('não aprovado');
+        const notApproved =
+          card.idList === 'ORCAMENTO_NAO_APROVADO' ||
+          listNameLower.includes('não aprovado') ||
+          listNameLower.includes('nao aprovado');
         const unit = isPatioVariant ? 'veículo' : 'peça';
         const msg = notApproved
           ? `Confirmar entrega deste ${unit} não aprovado? Ele será arquivado e irá para o histórico.`
-          : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
+          : isPatioVariant
+            ? 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.'
+            : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
         if (window.confirm(msg)) onDeliver?.(card);
       }}
-      className={`inline-flex shrink-0 items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
-        compact ? 'gap-0.5 px-2 py-0.5 text-[9px]' : 'gap-1 min-w-[5.75rem] justify-center px-3.5 py-1 text-[10px]'
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
+        isPatioVariant
+          ? compact
+            ? 'min-h-[36px] gap-1.5 px-3 py-1.5 text-[14px]'
+            : 'min-h-[38px] min-w-[8.25rem] gap-1.5 px-4 py-1.5 text-[15px]'
+          : compact
+            ? 'gap-0.5 px-2 py-0.5 text-[9px]'
+            : 'min-w-[5.75rem] gap-1 px-3.5 py-1 text-[10px]'
       }`}
       aria-label="Entregar — arquivar OS"
     >
       {archivingId === card.id ? (
         <DynamicPill size="compact" />
       ) : (
-        <ArrowRight className="h-3 w-3" strokeWidth={2.5} aria-hidden />
+        <ArrowRight className={isPatioVariant ? 'h-4 w-4' : 'h-3 w-3'} strokeWidth={2.5} aria-hidden />
       )}
-      {compact ? 'OK' : 'Entregar'}
+      {isPatioVariant || !compact ? 'Entregar' : 'OK'}
     </span>
   );
 
@@ -897,7 +913,9 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                           label: s.name,
                           style: s.style,
                         }))}
-                        triggerClassName={`inline-flex w-full min-h-[2.35rem] min-w-0 items-center gap-1 rounded-xl border-0 px-2.5 py-1.5 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
+                        triggerClassName={`inline-flex w-full min-w-0 items-center gap-1 rounded-xl border-0 px-2.5 py-1.5 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${
+                          isPatioVariant && m.showDeliver ? 'min-h-[2.85rem]' : 'min-h-[2.35rem]'
+                        } ${m.statusConfig.style}`}
                         triggerLabel={
                           <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase leading-tight tracking-[0.03em] !text-inherit">
                             {m.statusConfig.label}
@@ -1248,7 +1266,9 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       label: s.name,
                       style: s.style,
                     }))}
-                    triggerClassName={`ml-auto inline-flex w-full min-h-[2.65rem] min-w-[17.5rem] min-w-0 items-center gap-2 rounded-2xl border-0 px-3.5 py-2 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
+                    triggerClassName={`ml-auto inline-flex w-full min-w-[17.5rem] min-w-0 items-center gap-2 rounded-2xl border-0 px-3.5 py-2 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${
+                      isPatioVariant && m.showDeliver ? 'min-h-[3.15rem]' : 'min-h-[2.65rem]'
+                    } ${m.statusConfig.style}`}
                     triggerLabel={
                       <span className="min-w-0 flex-1 whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.04em] !text-inherit">
                         {m.statusConfig.label}
