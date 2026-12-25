@@ -68,6 +68,101 @@ html.dark {
   animation: rda-native-overlay-out var(--rda-modal-close-ms) var(--rda-modal-ease) both;
 }
 
+.rda-native-overlay--deliver-confirm {
+  z-index: 420;
+}
+
+.deliver-confirm-message {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--rda-text);
+}
+
+.rda-native-overlay--deliver-confirm .rda-native-btn:focus-visible,
+.rda-native-overlay--deliver-confirm .rda-native-modal__close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--rda-focus-ring);
+}
+
+.deliver-confirm-touch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.deliver-confirm-touch {
+  width: min(100%, 340px);
+  border-radius: 16px;
+  background: var(--rda-surface);
+  color: var(--rda-text);
+  padding: 18px 16px 14px;
+  box-shadow: 0 18px 48px -20px rgba(0, 0, 0, 0.35);
+}
+
+.deliver-confirm-touch__title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--rda-text);
+}
+
+.deliver-confirm-touch .deliver-confirm-message {
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.deliver-confirm-touch__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.deliver-confirm-touch__cancel,
+.deliver-confirm-touch__confirm {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deliver-confirm-touch__cancel {
+  background: var(--rda-input);
+  color: var(--rda-text);
+}
+
+.deliver-confirm-touch__confirm {
+  background: var(--rda-action);
+  color: #ffffff;
+}
+
+.deliver-confirm-touch__cancel:focus-visible,
+.deliver-confirm-touch__confirm:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--rda-focus-ring);
+}
+
+.deliver-confirm-touch__cancel:active,
+.deliver-confirm-touch__confirm:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deliver-confirm-touch__cancel:active,
+  .deliver-confirm-touch__confirm:active {
+    transform: none;
+  }
+}
+
 .rda-native-modal {
   position: relative;
   display: flex;
