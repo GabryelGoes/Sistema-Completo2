@@ -8919,12 +8919,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
             }
           };
 
-          const renderPatioDeliverInsideStage = (stacked = false) => {
-            // No PC/tablet em paisagem o card e o quadro são reduzidos juntos
-            // (~46% no padrão). O botão nasce grande para continuar legível
-            // depois dessa escala.
-            const roomy = isDesktopLandscape;
-            return (
+          const renderPatioDeliverInsideStage = (compact: boolean) => (
             <span
               role="button"
               tabIndex={0}
@@ -8944,29 +8939,20 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 e.stopPropagation();
                 confirmDeliverFromCard();
               }}
-              className={`pointer-events-auto inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
-                stacked ? 'w-full' : ''
-              } ${
-                roomy
-                  ? 'min-h-[72px] gap-2.5 px-5 py-2.5 text-[30px]'
-                  : isSmartphone
-                    ? 'min-h-[44px] gap-2 px-4 py-2 text-[16px]'
-                    : 'min-h-[46px] gap-2 px-4 py-2 text-[16px]'
+              className={`pointer-events-auto inline-flex shrink-0 cursor-pointer items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
+                compact
+                  ? 'gap-0.5 px-2 py-0.5 text-[9px]'
+                  : 'min-w-[5.75rem] justify-center gap-1 px-3.5 py-1 text-[10px]'
               }`}
             >
               {archivingId === card.id ? (
                 <DynamicPill size="compact" />
               ) : (
-                <ArrowRight
-                  className={roomy ? 'h-[28px] w-[28px]' : 'h-5 w-5'}
-                  strokeWidth={2.5}
-                  aria-hidden
-                />
+                <ArrowRight className="h-3 w-3" strokeWidth={2.5} aria-hidden />
               )}
               Entregar
             </span>
-            );
-          };
+          );
 
           const isGarantia = card.garantiaTag === true;
           const fromPatio = isModuleMode && isLabModuleFromPatio(card.desc);
@@ -9333,24 +9319,21 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   {boardLayoutMode === 'by_mechanic' || showPatioNestedDeliver ? (
                     <div
                       className={`
-                        flex w-full rounded-2xl border-0 shadow-none pointer-events-none
-                        ${showPatioNestedDeliver ? 'flex-col items-stretch gap-1.5' : 'items-center gap-2'}
+                        flex w-full items-center gap-2 rounded-2xl border-0 shadow-none pointer-events-none
                         ${
                           boardPanoramic
                             ? 'min-h-[calc(40px*1.6146)] py-[calc(0.4rem*1.6146)] pl-3.5 pr-2.5 text-[13px]'
-                            : showPatioNestedDeliver
-                              ? 'min-h-[44px] px-2.5 py-2'
-                              : 'min-h-[44px] py-2 pl-5 pr-3'
+                            : 'min-h-[44px] py-2 pl-5 pr-3'
                         }
                         ${statusConfig.style}
                       `}
                       aria-label={`Etapa: ${statusConfig.label}`}
                     >
-                      <span className={`min-w-0 text-left text-[15px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[16px] portrait:text-[12px] ${showPatioNestedDeliver ? 'w-full' : 'flex-1 truncate'}`}>
+                      <span className="min-w-0 flex-1 truncate text-left text-[15px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[16px] portrait:text-[12px]">
                         {statusConfig.label}
                       </span>
                       {showPatioNestedDeliver
-                        ? renderPatioDeliverInsideStage(true)
+                        ? renderPatioDeliverInsideStage(boardPanoramic || isSmartphone)
                         : null}
                     </div>
                   ) : null}
@@ -9390,30 +9373,27 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenMoveModal(card, e); }}
                   onPointerDown={(e) => e.stopPropagation()}
                   className={`
-                    flex min-w-0 flex-1 cursor-pointer rounded-2xl border-0 shadow-none transition-[filter,transform] duration-200 ease-out
-                    ${showPatioNestedDeliver ? 'flex-col items-stretch gap-1.5' : 'items-center gap-2'}
+                    flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-2xl border-0 shadow-none transition-[filter,transform] duration-200 ease-out
                     ${
                       boardPanoramic
                         ? 'min-h-[calc(50px*1.6146)] py-[calc(0.5rem*1.6146)] pl-3.5 pr-2.5 text-[13px]'
-                        : showPatioNestedDeliver
-                          ? 'px-2.5 py-2'
-                          : 'min-h-[57px] py-2.5 pl-5 pr-3'
+                        : 'min-h-[57px] py-2.5 pl-5 pr-3'
                     }
                     ${statusConfig.style}
                     hover:brightness-110 active:scale-[0.98]
                   `}
                 >
-                  <span className={`flex min-w-0 items-center gap-2 ${showPatioNestedDeliver ? 'w-full px-1' : 'flex-1'}`}>
-                    <span className={`min-w-0 flex-1 text-left text-[17.6px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[18.7px] portrait:text-[12.67px] portrait:sm:text-[13.46px] ${showPatioNestedDeliver ? 'whitespace-nowrap' : 'truncate'}`}>
-                      {statusConfig.label}
-                    </span>
-                    <ChevronDown
-                      className={`shrink-0 text-black opacity-90 dark:text-black ${boardPanoramic ? 'h-4 w-4 portrait:h-[10.8px] portrait:w-[10.8px]' : 'h-[18px] w-[18px] portrait:h-[12.96px] portrait:w-[12.96px]'}`}
-                      strokeWidth={2.5}
-                      aria-hidden
-                    />
+                  <span className="min-w-0 flex-1 truncate text-left text-[17.6px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[18.7px] portrait:text-[12.67px] portrait:sm:text-[13.46px]">
+                    {statusConfig.label}
                   </span>
-                  {showPatioNestedDeliver ? renderPatioDeliverInsideStage(true) : null}
+                  {showPatioNestedDeliver
+                    ? renderPatioDeliverInsideStage(boardPanoramic || isSmartphone)
+                    : null}
+                  <ChevronDown
+                    className={`shrink-0 text-black opacity-90 dark:text-black ${boardPanoramic ? 'h-4 w-4 portrait:h-[10.8px] portrait:w-[10.8px]' : 'h-[18px] w-[18px] portrait:h-[12.96px] portrait:w-[12.96px]'}`}
+                    strokeWidth={2.5}
+                    aria-hidden
+                  />
                 </button>
                 {showStandaloneDeliverButton ? (
                   <button
