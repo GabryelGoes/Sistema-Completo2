@@ -8892,6 +8892,66 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 listNameLower.includes('pronto pra retirada') ||
                 isNotApprovedStage));
           const showNotApprovedDeliverButton = isNotApprovedStage;
+          // Só no Pátio e só em Finalizado: Entregar volta para dentro do botão da etapa,
+          // no mesmo visual do Laboratório. Não Aprovado e o modo laboratório ficam como estão.
+          const showFinalizadoNestedDeliver =
+            !isModuleMode &&
+            can('canArchiveCard') &&
+            !isNotApprovedStage &&
+            (card.idList === 'FINALIZADO' || listNameLower.includes('finalizado'));
+          const showStandaloneDeliverButton =
+            can('canArchiveCard') &&
+            !showFinalizadoNestedDeliver &&
+            (showDeliverButton || showNotApprovedDeliverButton);
+
+          const confirmDeliverFromCard = () => {
+            if (archivingId === card.id) return;
+            const msg = showNotApprovedDeliverButton
+              ? isModuleMode
+                ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
+                : 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.'
+              : isModuleMode
+                ? 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.'
+                : 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.';
+            if (window.confirm(msg)) {
+              handleDeliverVehicle(card.id);
+            }
+          };
+
+          const renderFinalizadoDeliverInsideStage = (compact: boolean) => (
+            <span
+              role="button"
+              tabIndex={0}
+              title="Entregar"
+              aria-label="Entregar"
+              data-patio-finalizado-deliver=""
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                confirmDeliverFromCard();
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                e.stopPropagation();
+                confirmDeliverFromCard();
+              }}
+              className={`pointer-events-auto inline-flex shrink-0 cursor-pointer items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
+                compact
+                  ? 'gap-0.5 px-2 py-0.5 text-[9px]'
+                  : 'min-w-[5.75rem] justify-center gap-1 px-3.5 py-1 text-[10px]'
+              }`}
+            >
+              {archivingId === card.id ? (
+                <DynamicPill size="compact" />
+              ) : (
+                <ArrowRight className="h-3 w-3" strokeWidth={2.5} aria-hidden />
+              )}
+              Entregar
+            </span>
+          );
 
           const isGarantia = card.garantiaTag === true;
           const fromPatio = isModuleMode && isLabModuleFromPatio(card.desc);
@@ -9248,13 +9308,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
               {/* Em Trello/por mecânico: sem botão de alterar etapa (arraste/coluna ou ficha). */}
               {boardLayoutMode === 'trello' || boardLayoutMode === 'by_mechanic' ? (
                 boardLayoutMode === 'by_mechanic' ||
-                (can('canArchiveCard') && (showDeliverButton || showNotApprovedDeliverButton)) ? (
+                showFinalizadoNestedDeliver ||
+                showStandaloneDeliverButton ? (
                 <div
                   className={`relative w-full shrink-0 ${
                     boardPanoramic ? 'space-y-[calc(0.375rem*1.6146)]' : 'space-y-2'
                   }`}
                 >
-                  {boardLayoutMode === 'by_mechanic' ? (
+                  {boardLayoutMode === 'by_mechanic' || showFinalizadoNestedDeliver ? (
                     <div
                       className={`
                         flex w-full items-center gap-2 rounded-2xl border-0 shadow-none pointer-events-none
@@ -9270,25 +9331,18 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       <span className="min-w-0 flex-1 truncate text-left text-[15px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[16px] portrait:text-[12px]">
                         {statusConfig.label}
                       </span>
+                      {showFinalizadoNestedDeliver
+                        ? renderFinalizadoDeliverInsideStage(boardPanoramic || isSmartphone)
+                        : null}
                     </div>
                   ) : null}
-                  {can('canArchiveCard') && (showDeliverButton || showNotApprovedDeliverButton) ? (
+                  {showStandaloneDeliverButton ? (
                     <button
                       type="button"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        const msg = showNotApprovedDeliverButton
-                          ? isModuleMode
-                            ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                            : 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.'
-                          : isModuleMode
-                            ? 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.'
-                            : 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.';
-                        if (archivingId === card.id) return;
-                        if (window.confirm(msg)) {
-                          handleDeliverVehicle(card.id);
-                        }
+                        confirmDeliverFromCard();
                       }}
                       onPointerDown={(e) => e.stopPropagation()}
                       className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-zinc-300/80 bg-zinc-100/90 font-semibold text-zinc-800 shadow-sm transition-colors hover:bg-zinc-200/90 dark:border-white/15 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-700/90 ${
@@ -9331,29 +9385,22 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   <span className="min-w-0 flex-1 truncate text-left text-[17.6px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[18.7px] portrait:text-[12.67px] portrait:sm:text-[13.46px]">
                     {statusConfig.label}
                   </span>
+                  {showFinalizadoNestedDeliver
+                    ? renderFinalizadoDeliverInsideStage(boardPanoramic || isSmartphone)
+                    : null}
                   <ChevronDown
                     className={`shrink-0 text-black opacity-90 dark:text-black ${boardPanoramic ? 'h-4 w-4 portrait:h-[10.8px] portrait:w-[10.8px]' : 'h-[18px] w-[18px] portrait:h-[12.96px] portrait:w-[12.96px]'}`}
                     strokeWidth={2.5}
                     aria-hidden
                   />
                 </button>
-                {can('canArchiveCard') && (showDeliverButton || showNotApprovedDeliverButton) ? (
+                {showStandaloneDeliverButton ? (
                   <button
                     type="button"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      const msg = showNotApprovedDeliverButton
-                        ? isModuleMode
-                          ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                          : 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.'
-                        : isModuleMode
-                          ? 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.'
-                          : 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.';
-                      if (archivingId === card.id) return;
-                      if (window.confirm(msg)) {
-                        handleDeliverVehicle(card.id);
-                      }
+                      confirmDeliverFromCard();
                     }}
                     onPointerDown={(e) => e.stopPropagation()}
                     className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 ${
