@@ -157,7 +157,7 @@ import { ModalPortal } from '../ui/ModalPortal';
 import { useModalPortalHost } from '../ui/ModalPortalHostContext';
 import { useBrowserBackLayer, markProgrammaticHistoryBack } from '../ui/BackNavigationContext';
 import { RdaNativeFormActions } from '../rdaNative';
-import { DeliverConfirmModal } from '../patio/DeliverConfirmModal';
+import { DeliverConfirmModal, buildDeliverConfirmCopy } from '../patio/DeliverConfirmModal';
 import {
   iosModalClose,
   iosModalInsetCard,
@@ -2130,7 +2130,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
   // Estado para arquivamento (Entregue)
   const [archivingId, setArchivingId] = useState<string | null>(null);
-  const [deliverConfirm, setDeliverConfirm] = useState<{ cardId: string; message: string } | null>(null);
+  const [deliverConfirm, setDeliverConfirm] = useState<{ cardId: string; title: string; message: string } | null>(null);
   const [removingGarantiaId, setRemovingGarantiaId] = useState<string | null>(null);
   /** Menu ⋯ do modal da OS do laboratório (etiqueta, ficha, garantia, excluir). */
   const [isLabOsToolsOpen, setIsLabOsToolsOpen] = useState(false);
@@ -8909,14 +8909,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
 
           const confirmDeliverFromCard = () => {
             if (archivingId === card.id) return;
-            const msg = showNotApprovedDeliverButton
-              ? isModuleMode
-                ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                : 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.'
-              : isModuleMode
-                ? 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.'
-                : 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.';
-            setDeliverConfirm({ cardId: card.id, message: msg });
+            const copy = buildDeliverConfirmCopy({
+              unit: isModuleMode ? 'peça' : 'veículo',
+              notApproved: showNotApprovedDeliverButton,
+            });
+            setDeliverConfirm({ cardId: card.id, ...copy });
           };
 
           const renderPatioDeliverInsideStage = (compact: boolean) => (
@@ -11374,22 +11371,22 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                 e.preventDefault();
                                 e.stopPropagation();
                                 if (archivingId === selectedCard.id) return;
-                                const notApproved = modalListNameLower.includes('não aprovado');
-                                const msg = notApproved
-                                  ? 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.'
-                                  : 'Confirmar entrega deste veículo? Ele será arquivado e irá para o histórico.';
-                                setDeliverConfirm({ cardId: selectedCard.id, message: msg });
+                                const copy = buildDeliverConfirmCopy({
+                                  unit: 'veículo',
+                                  notApproved: modalListNameLower.includes('não aprovado'),
+                                });
+                                setDeliverConfirm({ cardId: selectedCard.id, ...copy });
                               }}
                               onKeyDown={(e) => {
                                 if (e.key !== 'Enter' && e.key !== ' ') return;
                                 e.preventDefault();
                                 e.stopPropagation();
                                 if (archivingId === selectedCard.id) return;
-                                const notApproved = modalListNameLower.includes('não aprovado');
-                                const msg = notApproved
-                                  ? 'Confirmar entrega deste veículo não aprovado? Ele será arquivado e irá para o histórico.'
-                                  : 'Confirmar entrega deste veículo? Ele será arquivado e irá para o histórico.';
-                                setDeliverConfirm({ cardId: selectedCard.id, message: msg });
+                                const copy = buildDeliverConfirmCopy({
+                                  unit: 'veículo',
+                                  notApproved: modalListNameLower.includes('não aprovado'),
+                                });
+                                setDeliverConfirm({ cardId: selectedCard.id, ...copy });
                               }}
                               className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-600/50 bg-white/90 font-semibold text-emerald-700 shadow-sm ${
                                 patioOsStageCompact ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[10px]'
@@ -11505,22 +11502,22 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                   e.preventDefault();
                                   e.stopPropagation();
                                   if (archivingId === selectedCard.id) return;
-                                  const notApproved = modalListNameLower.includes('não aprovado');
-                                  const msg = notApproved
-                                    ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                                    : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
-                                  setDeliverConfirm({ cardId: selectedCard.id, message: msg });
+                                  const copy = buildDeliverConfirmCopy({
+                                    unit: 'peça',
+                                    notApproved: modalListNameLower.includes('não aprovado'),
+                                  });
+                                  setDeliverConfirm({ cardId: selectedCard.id, ...copy });
                                 }}
                                 onKeyDown={(e) => {
                                   if (e.key !== 'Enter' && e.key !== ' ') return;
                                   e.preventDefault();
                                   e.stopPropagation();
                                   if (archivingId === selectedCard.id) return;
-                                  const notApproved = modalListNameLower.includes('não aprovado');
-                                  const msg = notApproved
-                                    ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                                    : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
-                                  setDeliverConfirm({ cardId: selectedCard.id, message: msg });
+                                  const copy = buildDeliverConfirmCopy({
+                                    unit: 'peça',
+                                    notApproved: modalListNameLower.includes('não aprovado'),
+                                  });
+                                  setDeliverConfirm({ cardId: selectedCard.id, ...copy });
                                 }}
                                 className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/70 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
                                 aria-label="Entregue — arquivar OS"
@@ -13917,22 +13914,22 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                           e.preventDefault();
                                           e.stopPropagation();
                                           if (archivingId === selectedCard.id) return;
-                                          const notApproved = modalListNameLower.includes('não aprovado');
-                                          const msg = notApproved
-                                            ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                                            : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
-                                          setDeliverConfirm({ cardId: selectedCard.id, message: msg });
+                                          const copy = buildDeliverConfirmCopy({
+                                            unit: 'peça',
+                                            notApproved: modalListNameLower.includes('não aprovado'),
+                                          });
+                                          setDeliverConfirm({ cardId: selectedCard.id, ...copy });
                                         }}
                                         onKeyDown={(e) => {
                                           if (e.key !== 'Enter' && e.key !== ' ') return;
                                           e.preventDefault();
                                           e.stopPropagation();
                                           if (archivingId === selectedCard.id) return;
-                                          const notApproved = modalListNameLower.includes('não aprovado');
-                                          const msg = notApproved
-                                            ? 'Confirmar entrega desta peça não aprovada? Ele será arquivado e irá para o histórico.'
-                                            : 'Confirmar entrega desta peça? Ele será arquivado e irá para o histórico.';
-                                          setDeliverConfirm({ cardId: selectedCard.id, message: msg });
+                                          const copy = buildDeliverConfirmCopy({
+                                            unit: 'peça',
+                                            notApproved: modalListNameLower.includes('não aprovado'),
+                                          });
+                                          setDeliverConfirm({ cardId: selectedCard.id, ...copy });
                                         }}
                                         className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/70 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
                                         aria-label="Entregue — arquivar OS"
@@ -16038,6 +16035,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     </div>
     <DeliverConfirmModal
       open={deliverConfirm != null}
+      title={deliverConfirm?.title}
       message={deliverConfirm?.message ?? ''}
       titleId="patio-deliver-confirm-title"
       onCancel={() => setDeliverConfirm(null)}

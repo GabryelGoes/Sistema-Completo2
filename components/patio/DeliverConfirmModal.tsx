@@ -4,8 +4,29 @@ import { ModalPortal } from '../ui/ModalPortal';
 import { useDeviceTypeOptional } from '../ui/DeviceTypeContext';
 import { RdaNativeFormActions } from '../rdaNative';
 
+export type DeliverConfirmCopy = {
+  title: string;
+  message: string;
+};
+
+export function buildDeliverConfirmCopy(input: {
+  unit: 'veículo' | 'peça';
+  notApproved?: boolean;
+}): DeliverConfirmCopy {
+  const feminine = input.unit === 'peça';
+  const noun = feminine ? 'esta peça' : 'este veículo';
+  const title = input.notApproved
+    ? `Entregar ${noun} não aprovad${feminine ? 'a' : 'o'}?`
+    : `Entregar ${noun}?`;
+  const message = feminine
+    ? 'Ela será arquivada e irá para o histórico.'
+    : 'Ele será arquivado e irá para o histórico.';
+  return { title, message };
+}
+
 type DeliverConfirmModalProps = {
   open: boolean;
+  title?: string;
   message: string;
   titleId?: string;
   onCancel: () => void;
@@ -14,6 +35,7 @@ type DeliverConfirmModalProps = {
 
 export function DeliverConfirmModal({
   open,
+  title = 'Entregar?',
   message,
   titleId = 'deliver-confirm-title',
   onCancel,
@@ -23,6 +45,7 @@ export function DeliverConfirmModal({
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onConfirmRef = useRef(onConfirm);
   onConfirmRef.current = onConfirm;
+  const messageId = `${titleId}-message`;
 
   useEffect(() => {
     if (!open) return;
@@ -82,32 +105,32 @@ export function DeliverConfirmModal({
           onClick={onCancel}
         >
           <div
-            role="dialog"
+            role="alertdialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="rda-native-modal"
-            style={{ ['--rda-modal-width' as string]: '380px' }}
+            aria-describedby={messageId}
+            className="deliver-confirm-alert"
             onClick={(event) => event.stopPropagation()}
           >
-            <header className="rda-native-modal__header">
-              <h2 id={titleId} className="rda-native-modal__title">
-                Entregar
+            <div className="deliver-confirm-alert__top">
+              <h2 id={titleId} className="deliver-confirm-alert__title">
+                {title}
               </h2>
               <button type="button" className="rda-native-modal__close" onClick={onCancel} aria-label="Fechar">
                 <X className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
               </button>
-            </header>
-            <div className="rda-native-modal__body">
-              <p className="deliver-confirm-message">{message}</p>
             </div>
-            <footer className="rda-native-modal__footer">
+            <p id={messageId} className="deliver-confirm-alert__message">
+              {message}
+            </p>
+            <div className="deliver-confirm-alert__actions">
               <RdaNativeFormActions
                 onCancel={onCancel}
                 onSave={onConfirm}
                 cancelLabel="Cancelar"
                 saveLabel="Entregar"
               />
-            </footer>
+            </div>
           </div>
         </div>
       </ModalPortal>
@@ -118,16 +141,21 @@ export function DeliverConfirmModal({
     <ModalPortal onRequestClose={onCancel}>
       <div className="deliver-confirm-touch-overlay" role="presentation" onClick={onCancel}>
         <div
-          role="dialog"
+          role="alertdialog"
           aria-modal="true"
           aria-labelledby={titleId}
+          aria-describedby={messageId}
           className="deliver-confirm-touch"
           onClick={(event) => event.stopPropagation()}
         >
-          <h2 id={titleId} className="deliver-confirm-touch__title">
-            Entregar
-          </h2>
-          <p className="deliver-confirm-message">{message}</p>
+          <div className="deliver-confirm-touch__copy">
+            <h2 id={titleId} className="deliver-confirm-touch__title">
+              {title}
+            </h2>
+            <p id={messageId} className="deliver-confirm-message">
+              {message}
+            </p>
+          </div>
           <div className="deliver-confirm-touch__actions">
             <button type="button" className="deliver-confirm-touch__cancel" onClick={onCancel}>
               Cancelar
