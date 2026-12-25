@@ -704,14 +704,20 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         if (window.confirm(msg)) onDeliver?.(card);
       }}
       className={`inline-flex shrink-0 items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
-        compact ? 'gap-0.5 px-2 py-0.5 text-[9px]' : 'gap-1 min-w-[5.75rem] justify-center px-3.5 py-1 text-[10px]'
+        isPatioVariant
+          ? compact
+            ? 'gap-1 px-2.5 py-0.5 text-[11px]'
+            : 'min-w-[6.25rem] justify-center gap-1 px-3.5 py-0.5 text-[11px]'
+          : compact
+            ? 'gap-0.5 px-2 py-0.5 text-[9px]'
+            : 'gap-1 min-w-[5.75rem] justify-center px-3.5 py-1 text-[10px]'
       }`}
       aria-label="Entregar — arquivar OS"
     >
       {archivingId === card.id ? (
         <DynamicPill size="compact" />
       ) : (
-        <ArrowRight className="h-3 w-3" strokeWidth={2.5} aria-hidden />
+        <ArrowRight className={isPatioVariant ? 'h-3.5 w-3.5' : 'h-3 w-3'} strokeWidth={2.5} aria-hidden />
       )}
       {compact ? 'OK' : 'Entregar'}
     </span>
