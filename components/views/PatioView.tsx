@@ -8936,7 +8936,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 e.stopPropagation();
                 confirmDeliverFromCard();
               }}
-              className={`pointer-events-auto inline-flex shrink-0 cursor-pointer items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
+              className={`patio-deliver-btn pointer-events-auto inline-flex shrink-0 cursor-pointer items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
                 compact
                   ? 'gap-1 px-2.5 py-1 text-[11px]'
                   : 'min-w-[6.5rem] justify-center gap-1.5 px-4 py-1.5 text-[12px]'
@@ -9343,7 +9343,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                         confirmDeliverFromCard();
                       }}
                       onPointerDown={(e) => e.stopPropagation()}
-                      className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-zinc-300/80 bg-zinc-100/90 font-semibold text-zinc-800 shadow-sm transition-colors hover:bg-zinc-200/90 dark:border-white/15 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-700/90 ${
+                      className={`patio-deliver-btn inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-zinc-300/80 bg-zinc-100/90 font-semibold text-zinc-800 shadow-sm transition-colors hover:bg-zinc-200/90 dark:border-white/15 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-700/90 ${
                         boardPanoramic
                           ? 'min-h-[calc(40px*1.6146)] px-3 py-2 text-[11px]'
                           : 'min-h-[44px] px-3 py-2.5 text-[12px]'
@@ -9401,7 +9401,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       confirmDeliverFromCard();
                     }}
                     onPointerDown={(e) => e.stopPropagation()}
-                    className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 ${
+                    className={`patio-deliver-btn inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 dark:hover:bg-zinc-700 ${
                       boardPanoramic
                         ? 'min-h-[calc(50px*1.6146)] min-w-[6.75rem] px-4 text-[11px]'
                         : 'min-h-[57px] min-w-[7.25rem] px-5 text-[12px]'

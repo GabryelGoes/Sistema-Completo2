@@ -1039,6 +1039,33 @@ html[data-home-hub-open-guard='1'] [data-modal-portal] * {
   background: rgb(0 0 0 / 0.2);
 }
 
+/* Entregar no Pátio: cresce um pouco no hover para facilitar o clique, sem mudar o layout. */
+.patio-deliver-btn {
+  position: relative;
+  transform-origin: center;
+  transition: transform 140ms ease-out, background-color 120ms ease, filter 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .patio-deliver-btn:hover {
+    z-index: 2;
+    transform: scale(1.12);
+  }
+
+  .patio-deliver-btn:hover:active {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .patio-deliver-btn,
+  .patio-deliver-btn:hover,
+  .patio-deliver-btn:hover:active {
+    transition: none;
+    transform: none;
+  }
+}
+
 /** Rolagem das sugestões de peças/serviços no orçamento — fina e clara. */
 .budget-suggestion-scroll {
   scrollbar-width: thin;
