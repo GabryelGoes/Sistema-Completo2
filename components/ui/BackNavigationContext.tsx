@@ -63,20 +63,31 @@ export function BackNavigationProvider({ children }: { children: React.ReactNode
 
   const registerLayer = useCallback((onPop: () => void) => {
     stackRef.current.push(onPop);
-    window.history.pushState({ rdaAppLayer: stackRef.current.length }, '');
+    const depth = stackRef.current.length;
+    const current = window.history.state as { rdaAppLayer?: number } | null;
+    // StrictMode remonta o efeito antes do history.back() do cleanup anterior.
+    // Se a entrada desta profundidade ainda está no histórico, não empilha de novo.
+    if (current?.rdaAppLayer !== depth) {
+      window.history.pushState({ rdaAppLayer: depth }, '');
+    }
     return () => {
       const stack = stackRef.current;
       const idx = stack.lastIndexOf(onPop);
       if (idx === -1) return;
       const wasLast = idx === stack.length - 1;
       stack.splice(idx, 1);
-      if (wasLast) {
+      if (!wasLast) return;
+      // Adia o back para o remount do StrictMode poder reaproveitar a mesma entrada.
+      window.setTimeout(() => {
+        if (stackRef.current.length >= depth) return;
+        const state = window.history.state as { rdaAppLayer?: number } | null;
+        if (state?.rdaAppLayer !== depth) return;
         // Marca ANTES do history.back(): o App também escuta popstate e, se
         // rodar primeiro, não deve tratar isso como “voltar à Home”.
         suppressPopstateRef.current = true;
         markProgrammaticHistoryBack();
         window.history.back();
-      }
+      }, 0);
     };
   }, []);
 

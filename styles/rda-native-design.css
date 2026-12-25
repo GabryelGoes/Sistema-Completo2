@@ -70,20 +70,75 @@ html.dark {
 
 .rda-native-overlay--deliver-confirm {
   z-index: 420;
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
 }
 
-.deliver-confirm-message {
+.deliver-confirm-alert {
+  width: min(100%, 332px);
+  padding: var(--rda-modal-pad);
+  border-radius: var(--rda-radius-modal);
+  background: var(--rda-surface);
+  color: var(--rda-text);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 18px 48px -20px rgba(0, 0, 0, 0.38);
+  animation: rda-native-modal-in var(--rda-modal-open-ms) var(--rda-modal-ease) both;
+}
+
+html.dark .deliver-confirm-alert {
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 18px 48px -18px rgba(0, 0, 0, 0.62);
+}
+
+.rda-native-overlay--deliver-confirm[data-exiting='true'] .deliver-confirm-alert {
+  animation: rda-native-modal-out var(--rda-modal-close-ms) var(--rda-modal-ease) both;
+}
+
+.deliver-confirm-alert__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.deliver-confirm-alert__title {
   margin: 0;
+  min-width: 0;
+  font-family: var(--app-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--rda-text);
+}
+
+.deliver-confirm-alert__message {
+  margin: 10px 0 0;
   font-size: 13px;
   font-weight: 400;
+  letter-spacing: 0.004em;
   line-height: 1.45;
-  color: var(--rda-text);
+  color: var(--rda-text-secondary);
+}
+
+.deliver-confirm-alert__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
 }
 
 .rda-native-overlay--deliver-confirm .rda-native-btn:focus-visible,
 .rda-native-overlay--deliver-confirm .rda-native-modal__close:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--rda-focus-ring);
+}
+
+.rda-native-overlay--deliver-confirm .rda-native-btn:active:not(:disabled),
+.rda-native-overlay--deliver-confirm .rda-native-modal__close:active {
+  transform: scale(0.97);
 }
 
 .deliver-confirm-touch-overlay {
@@ -93,73 +148,129 @@ html.dark {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-  background: rgba(0, 0, 0, 0.4);
+  padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.36);
+  animation: rda-native-overlay-in var(--rda-modal-open-ms) var(--rda-modal-ease) both;
 }
 
 .deliver-confirm-touch {
-  width: min(100%, 340px);
-  border-radius: 16px;
-  background: var(--rda-surface);
+  width: min(100%, 300px);
+  overflow: hidden;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--rda-surface) 92%, transparent);
   color: var(--rda-text);
-  padding: 18px 16px 14px;
-  box-shadow: 0 18px 48px -20px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 18px 48px -18px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  animation: deliver-confirm-touch-in var(--rda-modal-open-ms) var(--rda-modal-ease) both;
+}
+
+.deliver-confirm-touch__copy {
+  padding: 20px 16px 16px;
+  text-align: center;
 }
 
 .deliver-confirm-touch__title {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 17px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
   color: var(--rda-text);
 }
 
 .deliver-confirm-touch .deliver-confirm-message {
-  margin-bottom: 16px;
-  font-size: 14px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.004em;
+  line-height: 1.4;
+  color: var(--rda-text-secondary);
 }
 
 .deliver-confirm-touch__actions {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 0.5px solid var(--rda-separator);
 }
 
 .deliver-confirm-touch__cancel,
 .deliver-confirm-touch__confirm {
-  flex: 1 1 0;
   min-height: 44px;
   border: 0;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 600;
+  border-radius: 0;
+  background: transparent;
+  color: var(--rda-action);
+  font-size: 17px;
+  line-height: 1.2;
   cursor: pointer;
+  transition: background-color 100ms ease, transform 100ms ease;
 }
 
 .deliver-confirm-touch__cancel {
-  background: var(--rda-input);
-  color: var(--rda-text);
+  border-right: 0.5px solid var(--rda-separator);
+  font-weight: 400;
 }
 
 .deliver-confirm-touch__confirm {
-  background: var(--rda-action);
-  color: #ffffff;
+  font-weight: 600;
+}
+
+.deliver-confirm-touch__cancel:active,
+.deliver-confirm-touch__confirm:active {
+  background: color-mix(in srgb, var(--rda-text) 8%, transparent);
 }
 
 .deliver-confirm-touch__cancel:focus-visible,
 .deliver-confirm-touch__confirm:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--rda-focus-ring);
+  box-shadow: inset 0 0 0 3px var(--rda-focus-ring);
 }
 
-.deliver-confirm-touch__cancel:active,
-.deliver-confirm-touch__confirm:active {
-  transform: scale(0.98);
+@keyframes deliver-confirm-touch-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deliver-confirm-touch__cancel:active,
-  .deliver-confirm-touch__confirm:active {
+  .deliver-confirm-alert,
+  .rda-native-overlay--deliver-confirm[data-exiting='true'] .deliver-confirm-alert,
+  .deliver-confirm-touch-overlay,
+  .deliver-confirm-touch {
+    animation: none;
+  }
+
+  .rda-native-overlay--deliver-confirm .rda-native-btn:active:not(:disabled),
+  .rda-native-overlay--deliver-confirm .rda-native-modal__close:active {
     transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .rda-native-overlay--deliver-confirm {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(0, 0, 0, 0.46);
+  }
+
+  .deliver-confirm-touch {
+    background: var(--rda-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .deliver-confirm-alert,
+  .deliver-confirm-touch {
+    box-shadow: none;
+    outline: 1px solid var(--rda-text);
   }
 }
 

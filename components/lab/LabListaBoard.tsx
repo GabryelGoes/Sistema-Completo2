@@ -22,7 +22,7 @@ import { MechanicIcon } from '../ui/MechanicIcon';
 import { technicianAccentTextClass } from '../patio/ArchivedHistoryListaBoard';
 
 import { DynamicPill } from '../ui/DynamicPill';
-import { DeliverConfirmModal } from '../patio/DeliverConfirmModal';
+import { DeliverConfirmModal, buildDeliverConfirmCopy } from '../patio/DeliverConfirmModal';
 export type LabListaUiLocation = 'oficina' | 'laboratorio';
 
 export type LabListaStageConfig = {
@@ -505,7 +505,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         } as React.CSSProperties)
       : undefined;
   const cascadeClass = cascadeActive ? 'animate-patio-board-card-in' : '';
-  const [pendingDeliver, setPendingDeliver] = useState<{ card: TrelloCard; message: string } | null>(null);
+  const [pendingDeliver, setPendingDeliver] = useState<{ card: TrelloCard; title: string; message: string } | null>(null);
   const [, bumpKinds] = useState(0);
   useEffect(() => {
     const onChange = () => bumpKinds((n) => n + 1);
@@ -670,18 +670,17 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
       card.idList === 'ORCAMENTO_NAO_APROVADO' ||
       listNameLower.includes('não aprovado') ||
       listNameLower.includes('nao aprovado');
-    const unit = isPatioVariant ? 'veículo' : 'peça';
-    const message = notApproved
-      ? `Confirmar entrega deste ${unit} não aprovado? Ele será arquivado e irá para o histórico.`
-      : isPatioVariant
-        ? 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.'
-        : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
-    setPendingDeliver({ card, message });
+    const copy = buildDeliverConfirmCopy({
+      unit: isPatioVariant ? 'veículo' : 'peça',
+      notApproved,
+    });
+    setPendingDeliver({ card, ...copy });
   };
 
   const deliverConfirmModal = (
     <DeliverConfirmModal
       open={pendingDeliver != null}
+      title={pendingDeliver?.title}
       message={pendingDeliver?.message ?? ''}
       titleId="lista-deliver-confirm-title"
       onCancel={() => setPendingDeliver(null)}
