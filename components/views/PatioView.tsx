@@ -5287,7 +5287,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
       setDeleteVehiclePassword('');
       setDeleteVehiclePasswordReadonly(true);
     } catch (e: any) {
-      setDeleteVehicleError(e?.message ?? 'Erro ao excluir.');
+      const message = typeof e?.message === 'string' ? e.message : '';
+      const wrongPassword = /senha incorreta/i.test(message) && !/sessão encerrada/i.test(message);
+      setDeleteVehicleError(wrongPassword ? 'Senha incorreta' : message || 'Erro ao excluir.');
       requestAnimationFrame(() => deleteVehiclePasswordInputRef.current?.focus({ preventScroll: true }));
     } finally {
       setDeleteVehicleSaving(false);
@@ -11088,7 +11090,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     <p className="patio-os-sec-subtitle mb-4 text-[14px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                       {isModuleMode
                         ? 'Esta peça será arquivada (OS cancelada). Use a mesma senha do login Gerência ou a senha em "Alterar senhas" (excluir veículos).'
-                        : 'Este veículo será arquivado (OS cancelada). Use a mesma senha do login Gerência ou a senha em "Alterar senhas" (excluir veículos).'}
+                        : 'Utilize a senha da Gerência para excluir o veículo da página Pátio'}
                     </p>
                     <form
                       className="patio-os-sec-form"
