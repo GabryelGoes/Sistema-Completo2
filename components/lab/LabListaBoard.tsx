@@ -711,7 +711,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         e.stopPropagation();
         requestDeliverConfirm(card, listNameLower);
       }}
-      className={`inline-flex shrink-0 items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
+      className={`patio-deliver-btn inline-flex shrink-0 items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
         isPatioVariant
           ? compact
             ? 'gap-1 px-2.5 py-0.5 text-[11px]'
