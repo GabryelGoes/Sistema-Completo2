@@ -8941,14 +8941,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
               }}
               className={`pointer-events-auto inline-flex shrink-0 cursor-pointer items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
                 compact
-                  ? 'gap-0.5 px-2 py-0.5 text-[9px]'
-                  : 'min-w-[5.75rem] justify-center gap-1 px-3.5 py-1 text-[10px]'
+                  ? 'gap-1 px-2.5 py-1 text-[11px]'
+                  : 'min-w-[6.5rem] justify-center gap-1.5 px-4 py-1.5 text-[12px]'
               }`}
             >
               {archivingId === card.id ? (
                 <DynamicPill size="compact" />
               ) : (
-                <ArrowRight className="h-3 w-3" strokeWidth={2.5} aria-hidden />
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
               )}
               Entregar
             </span>
