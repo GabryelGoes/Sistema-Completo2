@@ -22,6 +22,7 @@ import { MechanicIcon } from '../ui/MechanicIcon';
 import { technicianAccentTextClass } from '../patio/ArchivedHistoryListaBoard';
 
 import { DynamicPill } from '../ui/DynamicPill';
+import { DeliverConfirmModal } from '../patio/DeliverConfirmModal';
 export type LabListaUiLocation = 'oficina' | 'laboratorio';
 
 export type LabListaStageConfig = {
@@ -504,6 +505,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         } as React.CSSProperties)
       : undefined;
   const cascadeClass = cascadeActive ? 'animate-patio-board-card-in' : '';
+  const [pendingDeliver, setPendingDeliver] = useState<{ card: TrelloCard; message: string } | null>(null);
   const [, bumpKinds] = useState(0);
   useEffect(() => {
     const onChange = () => bumpKinds((n) => n + 1);
@@ -662,6 +664,35 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     onOpenCard(card);
   };
 
+  const requestDeliverConfirm = (card: TrelloCard, listNameLower: string) => {
+    if (archivingId === card.id) return;
+    const notApproved =
+      card.idList === 'ORCAMENTO_NAO_APROVADO' ||
+      listNameLower.includes('não aprovado') ||
+      listNameLower.includes('nao aprovado');
+    const unit = isPatioVariant ? 'veículo' : 'peça';
+    const message = notApproved
+      ? `Confirmar entrega deste ${unit} não aprovado? Ele será arquivado e irá para o histórico.`
+      : isPatioVariant
+        ? 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.'
+        : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
+    setPendingDeliver({ card, message });
+  };
+
+  const deliverConfirmModal = (
+    <DeliverConfirmModal
+      open={pendingDeliver != null}
+      message={pendingDeliver?.message ?? ''}
+      titleId="lista-deliver-confirm-title"
+      onCancel={() => setPendingDeliver(null)}
+      onConfirm={() => {
+        const card = pendingDeliver?.card;
+        setPendingDeliver(null);
+        if (card) onDeliver?.(card);
+      }}
+    />
+  );
+
   const renderDeliverAction = (
     card: TrelloCard,
     listNameLower: string,
@@ -673,35 +704,13 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (archivingId === card.id) return;
-        const notApproved =
-          card.idList === 'ORCAMENTO_NAO_APROVADO' ||
-          listNameLower.includes('não aprovado') ||
-          listNameLower.includes('nao aprovado');
-        const unit = isPatioVariant ? 'veículo' : 'peça';
-        const msg = notApproved
-          ? `Confirmar entrega deste ${unit} não aprovado? Ele será arquivado e irá para o histórico.`
-          : isPatioVariant
-            ? 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.'
-            : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
-        if (window.confirm(msg)) onDeliver?.(card);
+        requestDeliverConfirm(card, listNameLower);
       }}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
         e.stopPropagation();
-        if (archivingId === card.id) return;
-        const notApproved =
-          card.idList === 'ORCAMENTO_NAO_APROVADO' ||
-          listNameLower.includes('não aprovado') ||
-          listNameLower.includes('nao aprovado');
-        const unit = isPatioVariant ? 'veículo' : 'peça';
-        const msg = notApproved
-          ? `Confirmar entrega deste ${unit} não aprovado? Ele será arquivado e irá para o histórico.`
-          : isPatioVariant
-            ? 'Confirmar entrega deste veículo finalizado? Ele será arquivado e irá para o histórico.'
-            : `Confirmar entrega deste ${unit}? Ele será arquivado e irá para o histórico.`;
-        if (window.confirm(msg)) onDeliver?.(card);
+        requestDeliverConfirm(card, listNameLower);
       }}
       className={`inline-flex shrink-0 items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
         isPatioVariant
@@ -725,6 +734,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
 
   if (useCardLayout) {
     return (
+      <>
       <div
         data-lab-lista-scroll={fillHeight ? 'true' : undefined}
         data-lab-lista-cards="true"
@@ -1073,6 +1083,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
           })}
         </ul>
       </div>
+      {deliverConfirmModal}
+      </>
     );
   }
 
@@ -1096,6 +1108,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
       ];
 
   return (
+    <>
     <div
       data-lab-lista-scroll={fillHeight ? 'true' : undefined}
       className={`lab-lista-scroll${isPatioVariant ? '' : ' lab-lista-lab'} rounded-[1.35rem] border border-zinc-200/70 bg-white/70 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.18)] dark:border-white/[0.08] dark:bg-zinc-950/45 dark:shadow-none custom-scrollbar ${
@@ -1284,5 +1297,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         </tbody>
       </table>
     </div>
+    {deliverConfirmModal}
+    </>
   );
 };
