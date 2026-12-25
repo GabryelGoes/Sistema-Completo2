@@ -8892,16 +8892,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 listNameLower.includes('pronto pra retirada') ||
                 isNotApprovedStage));
           const showNotApprovedDeliverButton = isNotApprovedStage;
-          // Só no Pátio e só em Finalizado: Entregar volta para dentro do botão da etapa,
-          // no mesmo visual do Laboratório. Não Aprovado e o modo laboratório ficam como estão.
-          const showFinalizadoNestedDeliver =
+          // Pátio: Entregar fica dentro do botão da etapa em Finalizado e Não Aprovado.
+          // O modo laboratório permanece com o botão separado.
+          const showPatioNestedDeliver =
             !isModuleMode &&
             can('canArchiveCard') &&
-            !isNotApprovedStage &&
-            (card.idList === 'FINALIZADO' || listNameLower.includes('finalizado'));
+            (card.idList === 'FINALIZADO' ||
+              listNameLower.includes('finalizado') ||
+              isNotApprovedStage);
           const showStandaloneDeliverButton =
             can('canArchiveCard') &&
-            !showFinalizadoNestedDeliver &&
+            !showPatioNestedDeliver &&
             (showDeliverButton || showNotApprovedDeliverButton);
 
           const confirmDeliverFromCard = () => {
@@ -8918,13 +8919,18 @@ export const PatioView: React.FC<PatioViewProps> = ({
             }
           };
 
-          const renderFinalizadoDeliverInsideStage = (compact: boolean) => (
+          const renderPatioDeliverInsideStage = (stacked = false) => {
+            // No PC/tablet em paisagem o card e o quadro são reduzidos juntos
+            // (~46% no padrão). O botão nasce grande para continuar legível
+            // depois dessa escala.
+            const roomy = isDesktopLandscape;
+            return (
             <span
               role="button"
               tabIndex={0}
               title="Entregar"
               aria-label="Entregar"
-              data-patio-finalizado-deliver=""
+              data-patio-nested-deliver=""
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -8938,20 +8944,29 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 e.stopPropagation();
                 confirmDeliverFromCard();
               }}
-              className={`pointer-events-auto inline-flex shrink-0 cursor-pointer items-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
-                compact
-                  ? 'gap-0.5 px-2 py-0.5 text-[9px]'
-                  : 'min-w-[5.75rem] justify-center gap-1 px-3.5 py-1 text-[10px]'
+              className={`pointer-events-auto inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-300/80 bg-zinc-900/90 font-semibold text-white shadow-sm hover:bg-zinc-800 dark:border-white/15 dark:bg-zinc-800/90 ${
+                stacked ? 'w-full' : ''
+              } ${
+                roomy
+                  ? 'min-h-[72px] gap-2.5 px-5 py-2.5 text-[30px]'
+                  : isSmartphone
+                    ? 'min-h-[44px] gap-2 px-4 py-2 text-[16px]'
+                    : 'min-h-[46px] gap-2 px-4 py-2 text-[16px]'
               }`}
             >
               {archivingId === card.id ? (
                 <DynamicPill size="compact" />
               ) : (
-                <ArrowRight className="h-3 w-3" strokeWidth={2.5} aria-hidden />
+                <ArrowRight
+                  className={roomy ? 'h-[28px] w-[28px]' : 'h-5 w-5'}
+                  strokeWidth={2.5}
+                  aria-hidden
+                />
               )}
               Entregar
             </span>
-          );
+            );
+          };
 
           const isGarantia = card.garantiaTag === true;
           const fromPatio = isModuleMode && isLabModuleFromPatio(card.desc);
@@ -9308,31 +9323,34 @@ export const PatioView: React.FC<PatioViewProps> = ({
               {/* Em Trello/por mecânico: sem botão de alterar etapa (arraste/coluna ou ficha). */}
               {boardLayoutMode === 'trello' || boardLayoutMode === 'by_mechanic' ? (
                 boardLayoutMode === 'by_mechanic' ||
-                showFinalizadoNestedDeliver ||
+                showPatioNestedDeliver ||
                 showStandaloneDeliverButton ? (
                 <div
                   className={`relative w-full shrink-0 ${
                     boardPanoramic ? 'space-y-[calc(0.375rem*1.6146)]' : 'space-y-2'
                   }`}
                 >
-                  {boardLayoutMode === 'by_mechanic' || showFinalizadoNestedDeliver ? (
+                  {boardLayoutMode === 'by_mechanic' || showPatioNestedDeliver ? (
                     <div
                       className={`
-                        flex w-full items-center gap-2 rounded-2xl border-0 shadow-none pointer-events-none
+                        flex w-full rounded-2xl border-0 shadow-none pointer-events-none
+                        ${showPatioNestedDeliver ? 'flex-col items-stretch gap-1.5' : 'items-center gap-2'}
                         ${
                           boardPanoramic
                             ? 'min-h-[calc(40px*1.6146)] py-[calc(0.4rem*1.6146)] pl-3.5 pr-2.5 text-[13px]'
-                            : 'min-h-[44px] py-2 pl-5 pr-3'
+                            : showPatioNestedDeliver
+                              ? 'min-h-[44px] px-2.5 py-2'
+                              : 'min-h-[44px] py-2 pl-5 pr-3'
                         }
                         ${statusConfig.style}
                       `}
                       aria-label={`Etapa: ${statusConfig.label}`}
                     >
-                      <span className="min-w-0 flex-1 truncate text-left text-[15px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[16px] portrait:text-[12px]">
+                      <span className={`min-w-0 text-left text-[15px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[16px] portrait:text-[12px] ${showPatioNestedDeliver ? 'w-full' : 'flex-1 truncate'}`}>
                         {statusConfig.label}
                       </span>
-                      {showFinalizadoNestedDeliver
-                        ? renderFinalizadoDeliverInsideStage(boardPanoramic || isSmartphone)
+                      {showPatioNestedDeliver
+                        ? renderPatioDeliverInsideStage(true)
                         : null}
                     </div>
                   ) : null}
@@ -9372,27 +9390,30 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenMoveModal(card, e); }}
                   onPointerDown={(e) => e.stopPropagation()}
                   className={`
-                    flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-2xl border-0 shadow-none transition-[filter,transform] duration-200 ease-out
+                    flex min-w-0 flex-1 cursor-pointer rounded-2xl border-0 shadow-none transition-[filter,transform] duration-200 ease-out
+                    ${showPatioNestedDeliver ? 'flex-col items-stretch gap-1.5' : 'items-center gap-2'}
                     ${
                       boardPanoramic
                         ? 'min-h-[calc(50px*1.6146)] py-[calc(0.5rem*1.6146)] pl-3.5 pr-2.5 text-[13px]'
-                        : 'min-h-[57px] py-2.5 pl-5 pr-3'
+                        : showPatioNestedDeliver
+                          ? 'px-2.5 py-2'
+                          : 'min-h-[57px] py-2.5 pl-5 pr-3'
                     }
                     ${statusConfig.style}
                     hover:brightness-110 active:scale-[0.98]
                   `}
                 >
-                  <span className="min-w-0 flex-1 truncate text-left text-[17.6px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[18.7px] portrait:text-[12.67px] portrait:sm:text-[13.46px]">
-                    {statusConfig.label}
+                  <span className={`flex min-w-0 items-center gap-2 ${showPatioNestedDeliver ? 'w-full px-1' : 'flex-1'}`}>
+                    <span className={`min-w-0 flex-1 text-left text-[17.6px] font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black sm:text-[18.7px] portrait:text-[12.67px] portrait:sm:text-[13.46px] ${showPatioNestedDeliver ? 'whitespace-nowrap' : 'truncate'}`}>
+                      {statusConfig.label}
+                    </span>
+                    <ChevronDown
+                      className={`shrink-0 text-black opacity-90 dark:text-black ${boardPanoramic ? 'h-4 w-4 portrait:h-[10.8px] portrait:w-[10.8px]' : 'h-[18px] w-[18px] portrait:h-[12.96px] portrait:w-[12.96px]'}`}
+                      strokeWidth={2.5}
+                      aria-hidden
+                    />
                   </span>
-                  {showFinalizadoNestedDeliver
-                    ? renderFinalizadoDeliverInsideStage(boardPanoramic || isSmartphone)
-                    : null}
-                  <ChevronDown
-                    className={`shrink-0 text-black opacity-90 dark:text-black ${boardPanoramic ? 'h-4 w-4 portrait:h-[10.8px] portrait:w-[10.8px]' : 'h-[18px] w-[18px] portrait:h-[12.96px] portrait:w-[12.96px]'}`}
-                    strokeWidth={2.5}
-                    aria-hidden
-                  />
+                  {showPatioNestedDeliver ? renderPatioDeliverInsideStage(true) : null}
                 </button>
                 {showStandaloneDeliverButton ? (
                   <button
