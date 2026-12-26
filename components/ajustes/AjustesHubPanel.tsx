@@ -5,15 +5,16 @@ import {
   ExternalLink,
   KeyRound,
   LogOut,
-  Power,
-  Shield,
-  MonitorSmartphone,
   Package,
   Smartphone,
   Tag,
   User,
   Users,
   Wrench,
+  MonitorSmartphone,
+  Power,
+  Shield,
+  X,
 } from 'lucide-react';
 import { IosAccentIconSquircle } from '../ui/IosAccentIconSquircle';
 import { SYSTEM_NOTIFICATIONS_ICON } from '../../constants/systemNotificationsIcon';
@@ -62,6 +63,7 @@ export type AjustesHubPanelProps = {
   perfilIconSrc?: string | null;
   visibility: AjustesVisibility;
   onOpenItem: (id: AjustesItemId) => void;
+  onClose?: () => void;
 };
 
 function itemIcon(item: AjustesItemMeta, perfilIconSrc?: string | null) {
@@ -149,41 +151,26 @@ function AjustesRow({
 }) {
   const content = (
     <>
-      {itemIcon(item, perfilIconSrc)}
-      <span className="min-w-0 flex-1">
-        <span
-          className={`block text-[14px] font-medium leading-snug ${
-            item.danger ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-zinc-100'
-          }`}
-        >
+      <span className="ajustes-hub-row__icon">{itemIcon(item, perfilIconSrc)}</span>
+      <span className="ajustes-hub-row__copy">
+        <span className={`ajustes-hub-row__title${item.danger ? ' ajustes-hub-row__title--danger' : ''}`}>
           {title}
         </span>
-        <span className="mt-0.5 block text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">
-          {subtitle}
-        </span>
+        <span className="ajustes-hub-row__subtitle">{subtitle}</span>
       </span>
       {item.kind === 'external' ? (
-        <ExternalLink className="h-4 w-4 shrink-0 text-zinc-400" />
+        <ExternalLink className="ajustes-hub-row__chevron" />
       ) : (
-        <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />
+        <ChevronRight className="ajustes-hub-row__chevron" />
       )}
     </>
   );
 
-  const className = `ajustes-pc-row group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-    item.danger
-      ? 'hover:bg-red-500/10'
-      : 'hover:bg-zinc-100/90 dark:hover:bg-white/[0.05]'
-  } active:scale-[0.99]`;
+  const className = `ajustes-pc-row ajustes-hub-row${item.danger ? ' ajustes-hub-row--danger' : ''}`;
 
   if (item.kind === 'external' && item.externalHref) {
     return (
-      <a
-        href={item.externalHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={className}
-      >
+      <a href={item.externalHref} target="_blank" rel="noopener noreferrer" className={className}>
         {content}
       </a>
     );
@@ -196,6 +183,33 @@ function AjustesRow({
   );
 }
 
+function SearchField({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        Buscar configuração
+      </label>
+      <input
+        id={id}
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Buscar"
+        className="ajustes-hub-search"
+        autoComplete="off"
+      />
+    </>
+  );
+}
+
 export function AjustesHubPanel({
   desktopShell = false,
   perfilTitle,
@@ -203,6 +217,7 @@ export function AjustesHubPanel({
   perfilIconSrc,
   visibility,
   onOpenItem,
+  onClose,
 }: AjustesHubPanelProps) {
   const visibleCategories = useMemo(() => {
     return AJUSTES_CATEGORIES.filter((cat) =>
@@ -249,7 +264,7 @@ export function AjustesHubPanel({
       const title = item.id === 'perfil' ? perfilTitle : item.title;
       const subtitle = item.id === 'perfil' ? perfilSubtitle : item.subtitle;
       const hay = `${title} ${subtitle} ${item.section ?? ''} ${item.id}`.toLowerCase();
-      return hay.includes(q);
+      return hay.split(/[^a-z0-9à-ú]+/i).some((word) => word.startsWith(q));
     });
   }, [q, activeCategory, visibility, perfilTitle, perfilSubtitle]);
 
@@ -272,50 +287,47 @@ export function AjustesHubPanel({
 
   const categoryNav = (
     <nav
-      className={
-        useSplitLayout
-          ? 'ajustes-pc-nav flex w-[220px] shrink-0 flex-col gap-0.5 border-r border-zinc-200/80 bg-zinc-50/90 p-2 dark:border-white/[0.08] dark:bg-zinc-950/80'
-          : 'flex flex-col gap-0.5 p-2'
-      }
+      className={useSplitLayout ? 'ajustes-pc-nav ajustes-hub-nav' : 'ajustes-hub-nav ajustes-hub-nav--touch'}
       aria-label="Categorias de ajustes"
     >
-      {visibleCategories.map((cat) => {
-        const selected = !q && activeCategory?.id === cat.id;
-        return (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => {
-              setActiveCategoryId(cat.id);
-              setSearchQuery('');
-              if (!useSplitLayout) setMobileShowDetail(true);
-            }}
-            className={`ajustes-pc-nav-item flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
-              selected && useSplitLayout
-                ? 'bg-zinc-200/90 text-zinc-900 dark:bg-white/[0.1] dark:text-white'
-                : 'text-zinc-700 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-white/[0.06]'
-            }`}
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-zinc-200/80 bg-white dark:border-white/[0.1] dark:bg-zinc-900">
-              <img src={cat.iconSrc} alt="" className="h-full w-full object-cover" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold leading-snug">{cat.label}</span>
-              <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
-                {cat.hint}
-              </span>
-            </span>
-            {!useSplitLayout ? (
-              <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />
-            ) : null}
-          </button>
-        );
-      })}
+      {useSplitLayout ? <p className="ajustes-hub-nav__title">Ajustes</p> : null}
+      {useSplitLayout ? (
+        <SearchField id="ajustes-pc-search" value={searchQuery} onChange={setSearchQuery} />
+      ) : null}
+      {!q || useSplitLayout
+        ? visibleCategories.map((cat) => {
+            const selected = !q && activeCategory?.id === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  setActiveCategoryId(cat.id);
+                  setSearchQuery('');
+                  if (!useSplitLayout) setMobileShowDetail(true);
+                }}
+                className={`ajustes-pc-nav-item ajustes-hub-nav__item${
+                  selected && useSplitLayout ? ' is-selected' : ''
+                }`}
+                aria-current={selected && useSplitLayout ? 'page' : undefined}
+              >
+                <span className="ajustes-hub-nav__icon">
+                  <img src={cat.iconSrc} alt="" />
+                </span>
+                <span className="ajustes-hub-nav__copy">
+                  <span className="ajustes-hub-nav__label">{cat.label}</span>
+                  {!useSplitLayout ? <span className="ajustes-hub-nav__hint">{cat.hint}</span> : null}
+                </span>
+                {!useSplitLayout ? <ChevronRight className="ajustes-hub-row__chevron" /> : null}
+              </button>
+            );
+          })
+        : null}
     </nav>
   );
 
   const renderItemList = (items: AjustesItemMeta[]) => (
-    <div className="divide-y divide-zinc-200/70 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-zinc-900/60">
+    <div className="ajustes-hub-group">
       {items.map((item) => (
         <AjustesRow
           key={item.id}
@@ -329,100 +341,53 @@ export function AjustesHubPanel({
     </div>
   );
 
+  const detailTitle = q ? 'Busca' : activeCategory?.label ?? 'Ajustes';
+
   const detailPane = activeCategory || q ? (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="ajustes-hub-detail">
       {useSplitLayout ? (
-        <div className="ajustes-pc-chrome">
-          <p className="ajustes-pc-eyebrow">Rei do ABS · Administração</p>
-          <div className="flex items-start gap-3">
-            {!q && activeCategory ? (
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[11px] border border-zinc-200/80 bg-white dark:border-white/[0.1] dark:bg-zinc-900">
-                <img src={activeCategory.iconSrc} alt="" className="h-full w-full object-cover" />
-              </span>
-            ) : null}
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold text-zinc-900 dark:text-white">
-                {q ? 'Busca' : activeCategory?.label}
-              </p>
-              <p className="mt-0.5 text-[12px] text-zinc-500 dark:text-zinc-400">
-                {q
-                  ? `Resultados para “${searchQuery.trim()}”`
-                  : activeCategory?.hint}
-              </p>
-            </div>
-          </div>
-          <label className="sr-only" htmlFor="ajustes-pc-search">
-            Buscar configuração
-          </label>
-          <input
-            id="ajustes-pc-search"
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar configuração…"
-            className="ajustes-pc-search"
-            autoComplete="off"
-          />
-        </div>
-      ) : (
-        <div className="flex items-center gap-2 border-b border-zinc-200/80 px-3 py-2 dark:border-white/[0.08]">
-          <button
-            type="button"
-            onClick={() => setMobileShowDetail(false)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/[0.06]"
-            aria-label="Voltar às categorias"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          {activeCategory ? (
-            <>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-zinc-200/80 bg-white dark:border-white/[0.1] dark:bg-zinc-900">
-                <img src={activeCategory.iconSrc} alt="" className="h-full w-full object-cover" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-[15px] font-semibold text-zinc-900 dark:text-white">
-                  {activeCategory.label}
-                </p>
-                <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                  {activeCategory.hint}
-                </p>
-              </div>
-            </>
+        <div className="ajustes-hub-toolbar">
+          <h2 className="ajustes-hub-toolbar__title">{detailTitle}</h2>
+          {onClose ? (
+            <button type="button" className="ajustes-hub-close" aria-label="Fechar" onClick={onClose}>
+              <X className="h-3.5 w-3.5" strokeWidth={2.4} />
+            </button>
           ) : null}
         </div>
+      ) : (
+        <>
+          <div className="ajustes-hub-toolbar ajustes-hub-toolbar--touch">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileShowDetail(false);
+                setSearchQuery('');
+              }}
+              className="ajustes-hub-back"
+              aria-label="Voltar às categorias"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <h2 className="ajustes-hub-toolbar__title">{detailTitle}</h2>
+          </div>
+          <div className="ajustes-hub-touch-search">
+            <SearchField id="ajustes-touch-search-detail" value={searchQuery} onChange={setSearchQuery} />
+          </div>
+        </>
       )}
 
-      <div
-        className={
-          useSplitLayout
-            ? 'ajustes-pc-scroll'
-            : 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4'
-        }
-      >
+      <div className={useSplitLayout ? 'ajustes-pc-scroll ajustes-hub-scroll' : 'ajustes-hub-scroll'}>
         {itemGroups.length === 0 ? (
-          <div className="ajustes-pc-empty">
+          <div className="ajustes-pc-empty ajustes-hub-empty">
             {q
               ? `Nenhuma configuração encontrada para “${searchQuery.trim()}”.`
               : 'Nenhum item disponível nesta categoria.'}
           </div>
         ) : (
           itemGroups.map((group) => (
-            <section
-              key={group.section ?? 'default'}
-              className={`ajustes-pc-section ${useSplitLayout ? '' : 'mb-4 last:mb-0'}`}
-            >
-              {group.section ? (
-                <p className="ajustes-pc-section-title mb-1.5 px-0.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-                  {group.section}
-                </p>
-              ) : null}
-              {!q &&
-              group.section &&
-              activeCategory &&
-              group.section === activeCategory.label ? (
-                <p className="ajustes-pc-section-hint mb-2 px-0.5 text-[12px] text-zinc-500 dark:text-zinc-400">
-                  {activeCategory.hint}
-                </p>
+            <section key={group.section ?? 'default'} className="ajustes-pc-section ajustes-hub-section">
+              {group.section && (q || group.section !== detailTitle) ? (
+                <p className="ajustes-pc-section-title ajustes-hub-section__title">{group.section}</p>
               ) : null}
               {renderItemList(group.items)}
             </section>
@@ -431,28 +396,35 @@ export function AjustesHubPanel({
       </div>
     </div>
   ) : (
-    <div className="ajustes-pc-empty flex flex-1 items-center justify-center p-8 text-[13px] text-zinc-500">
-      Nenhuma categoria disponível para o seu perfil.
-    </div>
+    <div className="ajustes-pc-empty ajustes-hub-empty">Nenhuma categoria disponível para o seu perfil.</div>
   );
 
   const frame = useSplitLayout ? (
-    <div
-      className={ajustesPcShellClass(
-        true,
-        'ajustes-pc-frame mx-auto flex h-full min-h-0 w-full max-w-5xl overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-zinc-950'
-      )}
-    >
+    <div className={ajustesPcShellClass(true, 'ajustes-pc-frame ajustes-hub-frame')}>
       {categoryNav}
       {detailPane}
     </div>
   ) : (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white dark:border-white/[0.08] dark:bg-zinc-950">
-      {!mobileShowDetail ? categoryNav : detailPane}
+    <div className="ajustes-hub-frame ajustes-hub-frame--touch">
+      {!mobileShowDetail && !q ? (
+        <>
+          <div className="ajustes-hub-touch-search">
+            <SearchField
+              id="ajustes-touch-search"
+              value={searchQuery}
+              onChange={(value) => {
+                setSearchQuery(value);
+                if (value.trim()) setMobileShowDetail(true);
+              }}
+            />
+          </div>
+          {categoryNav}
+        </>
+      ) : (
+        detailPane
+      )}
     </div>
   );
 
-  return (
-    <AjustesPcLayoutProvider value={useSplitLayout}>{frame}</AjustesPcLayoutProvider>
-  );
+  return <AjustesPcLayoutProvider value={useSplitLayout}>{frame}</AjustesPcLayoutProvider>;
 }
