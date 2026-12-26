@@ -402,6 +402,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  const overlayPointerDownRef = useRef(false);
   const cardElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const busyIdsRef = useRef<Set<string>>(new Set());
   const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
@@ -584,8 +585,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     const btn = triggerRef.current;
     if (!btn || typeof window === 'undefined') return;
     const rect = btn.getBoundingClientRect();
-    const panelWidth = 400;
-    const maxHeight = Math.min(window.innerHeight * 0.78, 620);
+    const panelWidth = Math.min(384, window.innerWidth - 24);
+    const maxHeight = Math.min(window.innerHeight * 0.74, 560);
     let left = rect.right - panelWidth;
     left = Math.max(12, Math.min(left, window.innerWidth - panelWidth - 12));
     setDropdownStyle({
@@ -719,43 +720,21 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     }
   };
 
-  const panelShell = isDark
-    ? 'border-white/12 bg-zinc-950/88 text-white shadow-[0_28px_80px_-16px_rgba(0,0,0,0.7)]'
-    : 'border-black/8 bg-white/90 text-zinc-900 shadow-[0_28px_80px_-16px_rgba(0,0,0,0.28)]';
-
   const panelShellClass = isDesktopTopbar
-    ? `rounded-[22px] border backdrop-blur-2xl overflow-hidden flex flex-col ${panelShell}`
-    : `w-[min(420px,calc(100vw-24px))] rounded-[22px] border backdrop-blur-2xl overflow-hidden flex flex-col max-h-[78vh] ${panelShell}`;
-
-  const headerBorder = isDark ? 'border-white/10' : 'border-black/8';
-  const titleClass = isDark ? 'text-white' : 'text-zinc-900';
-  const mutedClass = isDark ? 'text-zinc-400' : 'text-zinc-500';
-  const chipBtn = isDark
-    ? 'border-white/10 bg-white/5 text-zinc-100 hover:bg-white/10'
-    : 'border-zinc-200/80 bg-white/70 text-zinc-800 hover:bg-white';
-  const sectionLabel = isDark ? 'text-zinc-400' : 'text-zinc-500';
-  const emptyClass = isDark ? 'text-zinc-400' : 'text-zinc-500';
+    ? 'notif-center-panel notif-center-panel--desktop'
+    : 'notif-center-panel notif-center-panel--touch';
 
   const panelContent = (
     <>
-      <div className={`flex items-center justify-between gap-3 border-b px-4 py-3.5 shrink-0 ${headerBorder}`}>
-        <div className="min-w-0">
-          <h3 className={`text-[16px] font-semibold tracking-tight ${titleClass}`}>Notificações</h3>
-          <p className={`mt-0.5 text-[12px] ${mutedClass}`}>
-            {minimizedCount > 0
-              ? `${minimizedCount} minimizada${minimizedCount === 1 ? '' : 's'} · mesmo visual dos banners`
-              : 'Mesmo visual dos banners do sistema'}
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5">
+      <div className="notif-center-header">
+        <h3 className="notif-center-title">Notificações</h3>
+        <div className="notif-center-actions">
           {unreadCount > 0 ? (
             <button
               type="button"
               onClick={handleMarkAllRead}
               disabled={markingAll}
-              className={`h-8 px-2.5 rounded-full border text-[12px] font-semibold tracking-tight backdrop-blur-xl transition-colors ${chipBtn} ${
-                markingAll ? 'opacity-70' : ''
-              }`}
+              className="notif-center-text-btn"
             >
               {markingAll ? (
                 <span className="inline-flex items-center gap-1.5">
@@ -772,44 +751,32 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               type="button"
               onClick={handleClearAll}
               disabled={clearing}
-              className={`h-8 w-8 rounded-full border backdrop-blur-xl grid place-items-center transition-colors ${chipBtn} ${
-                clearing ? 'opacity-70' : ''
-              }`}
+              className="notif-center-icon-btn"
               title="Limpar todas"
               aria-label="Limpar todas"
             >
-              {clearing ? <DynamicPill size="compact" /> : <Trash2 className="w-3.5 h-3.5" />}
+              {clearing ? <DynamicPill size="compact" /> : <Trash2 className="h-3.5 w-3.5" />}
             </button>
           ) : null}
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className={`h-8 w-8 rounded-full border backdrop-blur-xl grid place-items-center transition-colors ${chipBtn}`}
+            className="notif-center-icon-btn"
             aria-label="Fechar"
           >
-            <X className="w-4 h-4" />
+            <X className="h-3.5 w-3.5" strokeWidth={2.4} />
           </button>
         </div>
       </div>
 
       {typeof Notification !== 'undefined' && (notifPermission ?? Notification.permission) === 'default' ? (
-        <div className="px-4 pt-3">
-          <div
-            className={`rounded-[16px] border p-3 flex items-center justify-between gap-3 ${
-              isDark ? 'border-white/10 bg-white/5 text-zinc-200' : 'border-zinc-200/80 bg-white/70 text-zinc-700'
-            }`}
-          >
+        <div className="notif-center-permission">
+          <div className="notif-center-permission__card">
             <div className="min-w-0">
-              <p className={`text-[13px] font-semibold tracking-tight ${titleClass}`}>
-                Notificações no dispositivo
-              </p>
-              <p className={`mt-0.5 text-[12px] ${mutedClass}`}>Ative para alertas fora do app.</p>
+              <p className="notif-center-permission__title">Notificações no dispositivo</p>
+              <p className="notif-center-permission__hint">Ative para alertas fora do app.</p>
             </div>
-            <button
-              type="button"
-              onClick={requestNotificationPermission}
-              className="shrink-0 h-8 px-3 rounded-full bg-[#007AFF] text-white text-[12px] font-semibold tracking-tight shadow-sm active:scale-[0.98]"
-            >
+            <button type="button" onClick={requestNotificationPermission} className="notif-center-activate">
               Ativar
             </button>
           </div>
@@ -817,32 +784,24 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       ) : null}
 
       {typeof Notification !== 'undefined' && (notifPermission ?? Notification.permission) === 'denied' ? (
-        <div className="px-4 pt-3">
-          <div
-            className={`rounded-[16px] border p-3 text-[12px] ${
-              isDark
-                ? 'border-amber-500/20 bg-amber-500/10 text-amber-200'
-                : 'border-amber-300/50 bg-amber-50 text-amber-900'
-            }`}
-          >
+        <div className="notif-center-permission">
+          <div className="notif-center-permission__denied">
             Notificações no dispositivo desativadas. Ative nas configurações do site no navegador.
           </div>
         </div>
       ) : null}
 
-      {/* Padding extra para a sombra dos cards não ser cortada pelo overflow. */}
-      <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-4 space-y-3">
+      <div className="notif-center-list">
         {minimizedCount > 0 ? (
-          <div className="space-y-2">
-            <p className={`px-1 text-[11px] font-semibold uppercase tracking-[0.12em] ${sectionLabel}`}>
-              Minimizadas
-            </p>
+          <div className="notif-center-stack">
+            <p className="notif-center-section">Minimizadas</p>
             {minimizedBudgetBanners.map((item) => (
               <MacOsNotificationCard
                 key={`min-${item.id}`}
                 model={budgetBannerToCardModel(item)}
                 theme={theme}
                 compact
+                dense
                 busy={busyIds.has(`min-${item.id}`)}
                 cardRef={(el) => setCardRef(`min-${item.id}`, el)}
                 onActivate={() => {
@@ -858,20 +817,14 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         ) : null}
 
         {loading && notifications.length === 0 && minimizedCount === 0 ? (
-          <div className={`flex justify-center py-12 ${mutedClass}`}>
+          <div className="notif-center-empty">
             <DynamicPill size="compact" />
           </div>
         ) : notifications.length === 0 && minimizedCount === 0 ? (
-          <div className={`py-12 px-3 text-center text-[14px] ${emptyClass}`}>
-            Nenhuma notificação ainda.
-          </div>
+          <div className="notif-center-empty">Nenhuma notificação ainda.</div>
         ) : notifications.length > 0 ? (
-          <div className="space-y-2">
-            {minimizedCount > 0 ? (
-              <p className={`px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.12em] ${sectionLabel}`}>
-                Todas
-              </p>
-            ) : null}
+          <div className="notif-center-stack">
+            {minimizedCount > 0 ? <p className="notif-center-section">Todas</p> : null}
             {notifications.map((n) => {
               const model = notificationToCardModel(n, forTechnician);
               const isUnread = !n.read_at;
@@ -881,6 +834,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                   model={model}
                   theme={theme}
                   compact
+                  dense
                   busy={busyIds.has(n.id)}
                   cardRef={(el) => setCardRef(n.id, el)}
                   onActivate={() => {
@@ -957,11 +911,17 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 className="fixed inset-0 z-[99998]"
                 role="presentation"
                 aria-hidden
-                onClick={() => setOpen(false)}
+                onPointerDown={(e) => {
+                  overlayPointerDownRef.current = e.target === e.currentTarget;
+                }}
+                onClick={(e) => {
+                  if (!overlayPointerDownRef.current || e.target !== e.currentTarget) return;
+                  setOpen(false);
+                }}
               />
               <div
                 ref={modalRef}
-                style={{ ...dropdownStyle, WebkitBackdropFilter: 'blur(28px)' }}
+                style={dropdownStyle}
                 className={panelShellClass}
                 onClick={(e) => e.stopPropagation()}
                 role="dialog"
@@ -978,14 +938,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       {open && portalTarget && !isDesktopTopbar
         ? createPortal(
             <div
-              className="fixed inset-0 z-[999999] flex items-start justify-center bg-black/35 pt-20 backdrop-blur-[2px]"
+              className="notif-center-touch-overlay"
               role="presentation"
               onClick={() => setOpen(false)}
             >
               <div
                 ref={modalRef}
                 className={panelShellClass}
-                style={{ WebkitBackdropFilter: 'blur(28px)' }}
                 onClick={(e) => e.stopPropagation()}
                 role="dialog"
                 aria-modal="true"
