@@ -2100,7 +2100,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
   const [partSuggestionBoxPosition, setPartSuggestionBoxPosition] = useState<{ top: number; left: number; width: number } | null>(null);
   // Card em transição de COLUNA (Status)
   const [cardInTransition, setCardInTransition] = useState<BoardCard | null>(null);
-  const moveModalCurrentStageRef = useRef<HTMLElement | null>(null);
   /** Abre fechamento de técnicos por serviço antes de ir para FINALIZADO. */
   const [serviceTechClosing, setServiceTechClosing] = useState<BoardCard | null>(null);
   /** Veículo aguardando aprovação de itens antes de ir para Orçamento aprovado. */
@@ -3001,6 +3000,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
     isPatioPcModal && isDadosFichaExpanded && patioPortalsVisible,
     () => setIsDadosFichaExpanded(false)
   );
+  useBrowserBackLayer(!!cardInTransition && patioPortalsVisible, () => setCardInTransition(null));
 
   useEffect(() => {
     if (!selectedCard) setIsLabOsToolsOpen(false);
@@ -4852,24 +4852,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
     setCardInTransition(card);
   };
 
-  useLayoutEffect(() => {
-    if (!cardInTransition || !patioPortalsVisible) return;
-    const scrollCurrentStageIntoView = () => {
-      const el = moveModalCurrentStageRef.current;
-      if (!el) return;
-      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
-    };
-    const raf1 = window.requestAnimationFrame(() => {
-      scrollCurrentStageIntoView();
-      window.requestAnimationFrame(scrollCurrentStageIntoView);
-    });
-    const t = window.setTimeout(scrollCurrentStageIntoView, 80);
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.clearTimeout(t);
-    };
-  }, [cardInTransition?.id, cardInTransition?.idList, patioPortalsVisible]);
-
   const beginBudgetApprovalGateForCard = async (card: BoardCard) => {
     if (!canApproveBudgetItemsEffective) {
       alert(
@@ -5043,10 +5025,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
   };
   performStageChangeForCardRef.current = performStageChangeForCard;
 
-  const handleMoveCard = async (newListId: string) => {
+  const handleMoveCard = (newListId: string) => {
     if (!cardInTransition || !newListId) return;
-    await performStageChangeForCard(cardInTransition, newListId);
+    const card = cardInTransition;
     setCardInTransition(null);
+    void performStageChangeForCard(card, newListId);
   };
 
   const handleRemoveGarantia = async (cardOverride?: TrelloCard | null) => {
@@ -15434,13 +15417,15 @@ export const PatioView: React.FC<PatioViewProps> = ({
         <div
           className={patioOsSecModalPcClass(
             isPatioPcModal,
-            `${iosModalOverlay} patio-os-sec-overlay ${
+            `${iosModalOverlay} stage-move-overlay patio-os-sec-overlay ${
             isSmartphone
               ? 'items-end p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] sm:items-center'
               : 'p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6'
           } ${modalBackdropAnimClass(moveModalExiting)}`
           )}
           data-patio-os-sec-role={isPatioPcModal ? 'overlay' : undefined}
+          onClick={() => setCardInTransition(null)}
+          role="presentation"
         >
           <div
             className={patioOsSecModalPcClass(
@@ -15448,6 +15433,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
               `stage-move-modal patio-os-sec-shell ${modalSheetAnimClass(moveModalExiting)}`
             )}
             data-patio-os-sec-role={isPatioPcModal ? 'shell' : undefined}
+            onClick={(e) => e.stopPropagation()}
             data-patio-os-sec-exiting={moveModalExiting ? 'true' : undefined}
             role="dialog"
             aria-modal="true"
@@ -15467,26 +15453,14 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 onClick={() => setCardInTransition(null)}
                 className="stage-move-modal__close"
                 aria-label="Fechar"
-                disabled={isMoving}
               >
                 <X className="h-3.5 w-3.5" strokeWidth={2.4} />
               </button>
             </header>
 
-            <div className="stage-move-modal__body custom-scrollbar">
-              {isMoving && (
-                <p className="stage-move-modal__status">
-                  <DynamicPill size="compact" decorative />
-                  Atualizando etapa…
-                </p>
-              )}
+            <div className="stage-move-modal__body">
               {isExternalRepairStatus(moveCardDisplayed.idList) ? (
-                <div
-                  ref={(el) => {
-                    moveModalCurrentStageRef.current = el;
-                  }}
-                  className="stage-move-modal__group mb-3"
-                >
+                <div className="stage-move-modal__group mb-3">
                   <div className={`stage-move-modal__row stage-move-modal__row--current stage-move-modal__row--external ${EXTERNAL_REPAIR_STAGE.style}`}>
                     <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
                     <span className="stage-move-modal__current">
@@ -15504,15 +15478,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     <button
                       key={list.id}
                       type="button"
-                      ref={
-                        isCurrent
-                          ? (el) => {
-                              moveModalCurrentStageRef.current = el;
-                            }
-                          : undefined
-                      }
                       onClick={() => handleMoveCard(list.id)}
-                      disabled={isCurrent || isMoving}
+                      disabled={isCurrent}
                       className={`stage-move-modal__row${isCurrent ? ' stage-move-modal__row--current' : ` ${config.style}`}`}
                     >
                       <span className="stage-move-modal__name">{list.name}</span>
@@ -15537,8 +15504,11 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   <div className="stage-move-modal__group">
                     <button
                       type="button"
-                      onClick={() => void handleSendToExternalRepair(moveCardDisplayed.id)}
-                      disabled={isMoving}
+                      onClick={() => {
+                        const cardId = moveCardDisplayed.id;
+                        setCardInTransition(null);
+                        void handleSendToExternalRepair(cardId);
+                      }}
                       className={`stage-move-modal__row stage-move-modal__row--external ${EXTERNAL_REPAIR_STAGE.style}`}
                     >
                       <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
@@ -15550,17 +15520,6 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   </p>
                 </div>
               ) : null}
-            </div>
-
-            <div className="stage-move-modal__footer">
-              <button
-                type="button"
-                onClick={() => setCardInTransition(null)}
-                disabled={isMoving}
-                className="stage-move-modal__cancel"
-              >
-                Cancelar
-              </button>
             </div>
           </div>
         </div>

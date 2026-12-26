@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Check, ChevronRight, MapPin, Tag, Truck, User, X } from 'lucide-react';
 import {
   getServiceOrderById,
@@ -74,7 +74,6 @@ export function LabOsScanQuickModal({
   const [stageModalOpen, setStageModalOpen] = useState(false);
   const [savingStage, setSavingStage] = useState(false);
   const [labelPrint, setLabelPrint] = useState<LabOsLabelInput | null>(null);
-  const currentStageRef = useRef<HTMLElement | null>(null);
 
   const stageModalPresence = useModalExitPresence(stageModalOpen);
   const stageModalExiting = stageModalPresence.exiting;
@@ -121,20 +120,6 @@ export function LabOsScanQuickModal({
     };
   }, [serviceOrderId, scanToken]);
 
-  useEffect(() => {
-    if (!stageModalOpen) return;
-    const scrollCurrent = () => currentStageRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
-    const raf = window.requestAnimationFrame(() => {
-      scrollCurrent();
-      window.requestAnimationFrame(scrollCurrent);
-    });
-    const t = window.setTimeout(scrollCurrent, 80);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.clearTimeout(t);
-    };
-  }, [stageModalOpen, detail?.status]);
-
   const customerName = (detail?.customers?.name ?? '').trim() || 'Cliente';
   const vehicleName = (detail?.vehicle_model ?? '').trim() || '—';
   const moduleRef = (detail?.module_identification ?? '').trim();
@@ -156,8 +141,11 @@ export function LabOsScanQuickModal({
   const handleChangeStage = useCallback(
     async (next: ServiceOrderStatus) => {
       if (!detail || !serviceOrderId || next === detail.status || savingStage) return;
+      const previousStatus = detail.status;
       setSavingStage(true);
       setError(null);
+      setStageModalOpen(false);
+      setDetail((prev) => (prev ? { ...prev, status: next } : prev));
       try {
         const updated = await updateServiceOrderStatus(serviceOrderId, next, actorOptions);
         setDetail((prev) =>
@@ -169,8 +157,8 @@ export function LabOsScanQuickModal({
               }
             : prev
         );
-        setStageModalOpen(false);
       } catch (err: unknown) {
+        setDetail((prev) => (prev ? { ...prev, status: previousStatus } : prev));
         setError(err instanceof Error ? err.message : 'Falha ao alterar a etapa.');
       } finally {
         setSavingStage(false);
@@ -399,8 +387,8 @@ export function LabOsScanQuickModal({
       {stageModalPresence.mounted && detail ? (
         <ModalPortal>
           <div
-            className={`${iosModalOverlay} z-[255] p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 ${modalBackdropAnimClass(stageModalExiting)}`}
-            onClick={() => !savingStage && setStageModalOpen(false)}
+            className={`${iosModalOverlay} stage-move-overlay z-[255] p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 ${modalBackdropAnimClass(stageModalExiting)}`}
+            onClick={() => setStageModalOpen(false)}
             role="presentation"
           >
             <div
@@ -422,27 +410,14 @@ export function LabOsScanQuickModal({
                   onClick={() => setStageModalOpen(false)}
                   className="stage-move-modal__close"
                   aria-label="Fechar"
-                  disabled={savingStage}
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={2.4} />
                 </button>
               </header>
 
-              <div className="stage-move-modal__body custom-scrollbar">
-                {savingStage ? (
-                  <p className="stage-move-modal__status">
-                    <DynamicPill size="compact" decorative />
-                    Atualizando etapa…
-                  </p>
-                ) : null}
-
+              <div className="stage-move-modal__body">
                 {isExternalRepairStatus(statusId) ? (
-                  <div
-                    ref={(el) => {
-                      currentStageRef.current = el;
-                    }}
-                    className="stage-move-modal__group mb-3"
-                  >
+                  <div className="stage-move-modal__group mb-3">
                     <div className={`stage-move-modal__row stage-move-modal__row--current stage-move-modal__row--external ${EXTERNAL_REPAIR_STAGE.style}`}>
                       <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
                       <span className="stage-move-modal__current">
@@ -462,15 +437,8 @@ export function LabOsScanQuickModal({
                       <button
                         key={stage.id}
                         type="button"
-                        ref={
-                          isCurrent
-                            ? (el) => {
-                                currentStageRef.current = el;
-                              }
-                            : undefined
-                        }
                         onClick={() => void handleChangeStage(stage.id)}
-                        disabled={isCurrent || savingStage}
+                        disabled={isCurrent}
                         className={`stage-move-modal__row${isCurrent ? ' stage-move-modal__row--current' : ` ${style}`}`}
                       >
                         <span className="stage-move-modal__name">{stage.name}</span>
@@ -494,7 +462,6 @@ export function LabOsScanQuickModal({
                       <button
                         type="button"
                         onClick={() => void handleChangeStage(EXTERNAL_REPAIR_STAGE.id)}
-                        disabled={savingStage}
                         className={`stage-move-modal__row stage-move-modal__row--external ${EXTERNAL_REPAIR_STAGE.style}`}
                       >
                         <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
@@ -504,17 +471,6 @@ export function LabOsScanQuickModal({
                     <p className="stage-move-modal__hint">Envia a peça para a aba Conserto externo.</p>
                   </div>
                 ) : null}
-              </div>
-
-              <div className="stage-move-modal__footer">
-                <button
-                  type="button"
-                  onClick={() => setStageModalOpen(false)}
-                  disabled={savingStage}
-                  className="stage-move-modal__cancel"
-                >
-                  Cancelar
-                </button>
               </div>
             </div>
           </div>
