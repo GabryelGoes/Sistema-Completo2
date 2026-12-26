@@ -6,6 +6,7 @@ import './styles/apple-motion.css';
 import './lightModeContrast.css';
 import './styles/rda-native-design.css';
 import './styles/notification-center.css';
+import './styles/rda-intelligence-center.css';
 import './styles/budget-approval-modal.css';
 import './styles/budget-picker-modal.css';
 import './styles/patio-vehicle-modal-desktop.css';
