@@ -15445,50 +15445,37 @@ export const PatioView: React.FC<PatioViewProps> = ({
           <div
             className={patioOsSecModalPcClass(
               isPatioPcModal,
-              `relative flex w-full min-h-0 flex-col overflow-hidden patio-os-sec-shell ${iosVehicleModalShell} ${modalSheetAnimClass(moveModalExiting)} ${
-              isSmartphone
-                ? 'max-h-[min(68dvh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-5rem))] max-w-sm rounded-[1.5rem]'
-                : 'max-h-[min(90vh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1rem))] max-w-md'
-            }`
+              `stage-move-modal patio-os-sec-shell ${modalSheetAnimClass(moveModalExiting)}`
             )}
             data-patio-os-sec-role={isPatioPcModal ? 'shell' : undefined}
             data-patio-os-sec-exiting={moveModalExiting ? 'true' : undefined}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="patio-stage-move-title"
           >
-            <button
-              type="button"
-              onClick={() => setCardInTransition(null)}
-              className={iosModalClose}
-              aria-label="Fechar"
-              disabled={isMoving}
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            <div className="patio-os-sec-header shrink-0 border-b border-zinc-200/60 px-6 pb-5 pt-7 dark:border-white/[0.07] sm:px-8 sm:pt-8">
-              <div className="min-w-0 flex-1 pr-10">
-                <h2
-                  className={`patio-os-sec-title font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white ${
-                    isSmartphone ? 'text-[18px]' : 'text-[22px] sm:text-[24px]'
-                  }`}
-                >
+            <header className="stage-move-modal__header">
+              <div className="stage-move-modal__heading">
+                <h2 id="patio-stage-move-title" className="stage-move-modal__title">
                   Alterar etapa
                 </h2>
-                <p className="patio-os-sec-subtitle mt-1 flex flex-wrap items-center gap-1.5 text-[13px] text-zinc-500 dark:text-zinc-400">
-                  <span
-                    className={`font-vehicle min-w-0 truncate font-medium text-zinc-700 dark:text-zinc-200 ${vehicleModalSubtitleNameShadow}`}
-                  >
-                    {cardInTransitionTitleParts?.vehicle}
-                  </span>
-                  <span className="text-zinc-400 dark:text-zinc-500">—</span>
-                  <span>Toque na etapa de destino.</span>
-                </p>
+                {cardInTransitionTitleParts?.vehicle ? (
+                  <p className="stage-move-modal__meta font-vehicle">{cardInTransitionTitleParts.vehicle}</p>
+                ) : null}
               </div>
-            </div>
+              <button
+                type="button"
+                onClick={() => setCardInTransition(null)}
+                className="stage-move-modal__close"
+                aria-label="Fechar"
+                disabled={isMoving}
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={2.4} />
+              </button>
+            </header>
 
-            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F2F2F7] dark:bg-black/25 custom-scrollbar ${isSmartphone ? 'px-4 py-3.5' : 'px-6 py-5 sm:px-8'}`}>
-              <p className={iosLabel}>Etapas</p>
+            <div className="stage-move-modal__body custom-scrollbar">
               {isMoving && (
-                <p className="mb-3 flex items-center gap-2 text-[13px] font-medium text-[#007AFF] dark:text-[#64B5FF]">
+                <p className="stage-move-modal__status">
                   <DynamicPill size="compact" decorative />
                   Atualizando etapa…
                 </p>
@@ -15498,24 +15485,19 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   ref={(el) => {
                     moveModalCurrentStageRef.current = el;
                   }}
-                  className={`mb-3 flex items-center justify-between gap-3 rounded-[16px] border-0 px-4 py-3 shadow-none ${
-                    isSmartphone ? 'min-h-[44px]' : 'min-h-[54px] sm:min-h-[56px] sm:px-5 sm:py-3.5'
-                  } ${EXTERNAL_REPAIR_STAGE.style}`}
+                  className="stage-move-modal__group mb-3"
                 >
-                  <span
-                    className={`font-semibold uppercase leading-snug tracking-wide !text-white ${
-                      isSmartphone ? 'text-[13px]' : 'text-[16px] sm:text-[17px]'
-                    }`}
-                  >
-                    {EXTERNAL_REPAIR_STAGE.name}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/90">
-                    <Check className={`${isSmartphone ? 'h-4 w-4' : 'h-5 w-5'} shrink-0`} strokeWidth={2.5} />
-                    Atual
-                  </span>
+                  <div className="stage-move-modal__row stage-move-modal__row--current">
+                    <span className={`stage-move-modal__swatch ${EXTERNAL_REPAIR_STAGE.style}`} aria-hidden />
+                    <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
+                    <span className="stage-move-modal__current">
+                      <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                      Atual
+                    </span>
+                  </div>
                 </div>
               ) : null}
-              <div className={isSmartphone ? 'space-y-2' : 'space-y-2.5'}>
+              <div className="stage-move-modal__group">
                 {moveModalLists.map((list) => {
                   const config = getStatusConfig(list.name, list.id);
                   const isCurrent = !isExternalRepairStatus(moveCardDisplayed.idList) && list.id === moveCardDisplayed.idList;
@@ -15532,32 +15514,17 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       }
                       onClick={() => handleMoveCard(list.id)}
                       disabled={isCurrent || isMoving}
-                      className={`
-                        group flex w-full items-center justify-between gap-3 rounded-[16px] border-0 text-left shadow-none transition-all duration-200
-                        ${isSmartphone ? 'min-h-[44px] px-3.5 py-2.5' : 'min-h-[54px] px-4 py-3.5 sm:min-h-[56px] sm:px-5'}
-                        ${
-                          isCurrent
-                            ? `${iosModalInsetCard} cursor-not-allowed opacity-75`
-                            : `${config.style} hover:brightness-110 active:scale-[0.99] disabled:opacity-55`
-                        }
-                      `}
+                      className={`stage-move-modal__row${isCurrent ? ' stage-move-modal__row--current' : ''}`}
                     >
-                      <span
-                        className={`font-semibold uppercase leading-snug tracking-wide !text-black dark:!text-black ${
-                          isSmartphone ? 'text-[13px]' : 'text-[16px] sm:text-[17px]'
-                        }`}
-                      >
-                        {list.name}
-                      </span>
+                      <span className={`stage-move-modal__swatch ${config.style}`} aria-hidden />
+                      <span className="stage-move-modal__name">{list.name}</span>
                       {isCurrent ? (
-                        <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                          <Check className={`${isSmartphone ? 'h-4 w-4' : 'h-5 w-5'} shrink-0 text-[#007AFF] dark:text-[#64B5FF]`} strokeWidth={2.5} />
+                        <span className="stage-move-modal__current">
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
                           Atual
                         </span>
                       ) : (
-                        <ChevronRight
-                          className={`${isSmartphone ? 'h-4 w-4' : 'h-5 w-5'} shrink-0 opacity-80 transition-transform group-hover:translate-x-0.5 ${isMoving ? 'opacity-30' : ''}`}
-                        />
+                        <ChevronRight className="stage-move-modal__chevron" />
                       )}
                     </button>
                   );
@@ -15567,32 +15534,33 @@ export const PatioView: React.FC<PatioViewProps> = ({
               moveCardDisplayed &&
               !isExternalRepairStatus(moveCardDisplayed.idList) &&
               can('canEditFicha') ? (
-                <div className="mt-4 border-t border-zinc-200/70 pt-4 dark:border-white/[0.08]">
-                  <p className={iosLabel}>Conserto em terceiros</p>
-                  <button
-                    type="button"
-                    onClick={() => void handleSendToExternalRepair(moveCardDisplayed.id)}
-                    disabled={isMoving}
-                    className={`group flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[16px] border-0 px-4 py-3.5 text-left transition-[filter,transform] duration-200 sm:min-h-[56px] sm:px-5 ${EXTERNAL_REPAIR_STAGE.style} shadow-none hover:brightness-110 active:scale-[0.99] disabled:opacity-55`}
-                  >
-                    <span className="text-[16px] font-semibold uppercase leading-snug tracking-wide !text-white sm:text-[17px]">
-                      {EXTERNAL_REPAIR_STAGE.name}
-                    </span>
-                    <Truck className="h-5 w-5 shrink-0 text-white/90" strokeWidth={2.2} />
-                  </button>
-                  <p className="mt-2 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">
+                <div className="stage-move-modal__external">
+                  <p className="stage-move-modal__external-label">Conserto em terceiros</p>
+                  <div className="stage-move-modal__group">
+                    <button
+                      type="button"
+                      onClick={() => void handleSendToExternalRepair(moveCardDisplayed.id)}
+                      disabled={isMoving}
+                      className="stage-move-modal__row"
+                    >
+                      <span className={`stage-move-modal__swatch ${EXTERNAL_REPAIR_STAGE.style}`} aria-hidden />
+                      <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
+                      <Truck className="stage-move-modal__chevron" strokeWidth={2.2} />
+                    </button>
+                  </div>
+                  <p className="stage-move-modal__hint">
                     Exige dados salvos em Conserto externo no cadastro da peça.
                   </p>
                 </div>
               ) : null}
             </div>
 
-            <div className="shrink-0 border-t border-zinc-200/60 bg-white px-4 py-3 dark:border-white/[0.07] dark:bg-zinc-950/40 sm:px-6">
+            <div className="stage-move-modal__footer">
               <button
                 type="button"
                 onClick={() => setCardInTransition(null)}
                 disabled={isMoving}
-                className="w-full rounded-xl py-3.5 text-[15px] font-semibold text-zinc-500 transition-colors hover:bg-black/[0.04] hover:text-zinc-900 disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                className="stage-move-modal__cancel"
               >
                 Cancelar
               </button>
