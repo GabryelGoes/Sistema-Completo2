@@ -97,6 +97,7 @@ export function BoardCardZoomMenuSection({
   onTrelloColStepChange,
   gridColStepIndex,
   onGridColStepChange,
+  appearance = 'default',
 }: {
   scope: BoardCardZoomScope;
   modeLabel: string;
@@ -108,6 +109,7 @@ export function BoardCardZoomMenuSection({
   onTrelloColStepChange?: (nextIndex: number) => void;
   gridColStepIndex?: number;
   onGridColStepChange?: (nextIndex: number) => void;
+  appearance?: 'default' | 'patio';
 }) {
   const zoom = boardCardZoomValueFromStep(stepIndex);
   const atMin = stepIndex <= 0;
@@ -120,6 +122,102 @@ export function BoardCardZoomMenuSection({
 
   const trelloRem = showTrelloCols ? trelloColumnWidthRemFromStep(trelloColStepIndex!) : 0;
   const gridCols = showGridCols ? gridColumnCountFromStep(gridColStepIndex!) : 0;
+
+  if (appearance === 'patio') {
+    const step = (
+      label: string,
+      valueLabel: string,
+      atMinStep: boolean,
+      atMaxStep: boolean,
+      onDec: () => void,
+      onInc: () => void,
+      decAria: string,
+      incAria: string
+    ) => (
+      <div className="patio-header-tools__stepper">
+        <div className="patio-header-tools__stepper-copy">
+          <p className="patio-header-tools__stepper-label">{label}</p>
+          <p className="patio-header-tools__stepper-value">{valueLabel}</p>
+        </div>
+        <div className="patio-header-tools__steps">
+          <button
+            type="button"
+            role="menuitem"
+            disabled={atMinStep}
+            aria-label={decAria}
+            className="patio-header-tools__step"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!atMinStep) onDec();
+            }}
+          >
+            <ZoomOut className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={atMaxStep}
+            aria-label={incAria}
+            className="patio-header-tools__step"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!atMaxStep) onInc();
+            }}
+          >
+            <ZoomIn className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
+          </button>
+        </div>
+      </div>
+    );
+
+    return (
+      <div className="patio-header-tools__zoom">
+        <p className="patio-header-tools__label">Zoom</p>
+        <p className="patio-header-tools__zoom-note">
+          Modo {modeLabel}
+          {!trelloMode && scope === 'budgets' ? ' — compartilhado com Por veículo' : ' — salvo neste dispositivo'}
+        </p>
+        <div className="patio-header-tools__group">
+          {step(
+            'Tamanho dos cartões',
+            formatBoardCardZoomPercent(zoom),
+            atMin,
+            atMax,
+            () => onStepChange(stepIndex - 1),
+            () => onStepChange(stepIndex + 1),
+            'Diminuir cartões',
+            'Aumentar cartões'
+          )}
+          {showTrelloCols
+            ? step(
+                'Largura das colunas',
+                `${trelloRem} rem`,
+                trelloColStepIndex! <= 0,
+                trelloColStepIndex! >= BOARD_TRELLO_COLUMN_WIDTH_REMS.length - 1,
+                () => onTrelloColStepChange!(trelloColStepIndex! - 1),
+                () => onTrelloColStepChange!(trelloColStepIndex! + 1),
+                'Estreitar colunas',
+                'Alargar colunas'
+              )
+            : null}
+          {showGridCols
+            ? step(
+                'Colunas na grade',
+                String(gridCols),
+                gridColStepIndex! <= 0,
+                gridColStepIndex! >= BOARD_GRID_COLUMN_COUNTS.length - 1,
+                () => onGridColStepChange!(gridColStepIndex! - 1),
+                () => onGridColStepChange!(gridColStepIndex! + 1),
+                'Menos colunas',
+                'Mais colunas'
+              )
+            : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3 border-t border-zinc-100 px-3 pb-2.5 pt-2.5 dark:border-white/[0.07]">
