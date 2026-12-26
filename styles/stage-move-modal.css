@@ -2,6 +2,12 @@
  * Desktop: RDA Native, compacto. Toque: lista Apple com alvo de 44px.
  */
 
+.stage-move-overlay {
+  background: rgba(0, 0, 0, 0.22) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
 .stage-move-modal {
   position: relative;
   display: flex;
@@ -9,7 +15,7 @@
   width: min(100%, 360px);
   max-width: 360px;
   min-height: 0;
-  max-height: min(72dvh, calc(100dvh - 2rem));
+  max-height: calc(100dvh - 1.5rem);
   overflow: hidden;
   border-radius: 16px;
   background: var(--rda-surface, #fff);
@@ -77,8 +83,7 @@
 }
 
 .stage-move-modal__close:focus-visible,
-.stage-move-modal__row:focus-visible,
-.stage-move-modal__cancel:focus-visible {
+.stage-move-modal__row:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--rda-focus-ring, rgba(0, 122, 255, 0.28));
 }
@@ -86,9 +91,10 @@
 .stage-move-modal__body {
   min-height: 0;
   flex: 1 1 auto;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 12px;
+  padding: 10px 12px 12px;
 }
 
 .stage-move-modal__status {
@@ -104,7 +110,7 @@
 .stage-move-modal__group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .stage-move-modal__row {
@@ -180,7 +186,7 @@
 }
 
 .stage-move-modal__external {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .stage-move-modal__external-label {
@@ -198,35 +204,6 @@
   color: var(--rda-text-secondary, #777780);
 }
 
-.stage-move-modal__footer {
-  display: flex;
-  justify-content: flex-end;
-  flex-shrink: 0;
-  padding: 8px 12px 10px;
-  border-top: 1px solid var(--rda-separator, rgba(0, 0, 0, 0.06));
-}
-
-.stage-move-modal__cancel {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 108px;
-  height: 34px;
-  border: 0;
-  border-radius: var(--rda-radius-button, 8px);
-  background: var(--rda-input, #eaeaf0);
-  color: var(--rda-text, #1c1c1e);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.stage-move-modal__cancel:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.stage-move-modal__cancel:disabled,
 .stage-move-modal__close:disabled {
   opacity: 0.55;
   cursor: default;
@@ -237,7 +214,7 @@ html[data-device='desktop'] .patio-os-sec-modal--pc.patio-os-sec-v7.patio-os-sec
 html[data-device='desktop'] .patio-os-sec-modal--pc.patio-os-sec-v7.stage-move-modal[data-patio-os-sec-role='shell'] {
   width: min(100%, 340px);
   max-width: 340px;
-  max-height: min(72dvh, calc(100dvh - 2rem));
+  max-height: calc(100dvh - 2rem);
   border-radius: var(--rda-radius-modal, 17px);
   background: var(--rda-surface, #fff);
   box-shadow:
@@ -256,7 +233,7 @@ html[data-device='tablet'] .stage-move-modal,
 html[data-device='smartphone'] .stage-move-modal {
   width: min(100%, 360px);
   max-width: 360px;
-  max-height: min(68dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 4.5rem));
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.25rem);
   border-radius: 16px;
   background: color-mix(in srgb, var(--rda-surface, #fff) 94%, transparent);
   box-shadow: 0 18px 48px -18px rgba(0, 0, 0, 0.4);
@@ -266,7 +243,24 @@ html[data-device='smartphone'] .stage-move-modal {
 
 html[data-device='tablet'] .stage-move-modal__header,
 html[data-device='smartphone'] .stage-move-modal__header {
-  min-height: 48px;
+  min-height: 44px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+html[data-device='tablet'] .stage-move-modal__body,
+html[data-device='smartphone'] .stage-move-modal__body {
+  padding: 8px 12px 10px;
+}
+
+html[data-device='tablet'] .stage-move-modal__group,
+html[data-device='smartphone'] .stage-move-modal__group {
+  gap: 3px;
+}
+
+html[data-device='tablet'] .stage-move-modal__external,
+html[data-device='smartphone'] .stage-move-modal__external {
+  margin-top: 8px;
 }
 
 html[data-device='tablet'] .stage-move-modal__title,
@@ -292,30 +286,20 @@ html[data-device='smartphone'] .stage-move-modal__name {
   font-size: 15px;
 }
 
-html[data-device='tablet'] .stage-move-modal__footer,
-html[data-device='smartphone'] .stage-move-modal__footer {
-  justify-content: stretch;
-}
-
-html[data-device='tablet'] .stage-move-modal__cancel,
-html[data-device='smartphone'] .stage-move-modal__cancel {
-  width: 100%;
-  height: 44px;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--rda-action, #007aff);
-  font-size: 16px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .stage-move-modal__close:active:not(:disabled),
-  .stage-move-modal__row:active:not(:disabled),
-  .stage-move-modal__cancel:active:not(:disabled) {
+  .stage-move-modal__row:active:not(:disabled) {
     transform: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .stage-move-overlay {
+    background: rgba(0, 0, 0, 0.4) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
   html[data-device='tablet'] .stage-move-modal,
   html[data-device='smartphone'] .stage-move-modal {
     background: var(--rda-surface, #fff);
@@ -327,5 +311,12 @@ html[data-device='smartphone'] .stage-move-modal__cancel {
 @media (prefers-contrast: more) {
   .stage-move-modal {
     outline: 1px solid var(--rda-text, #1c1c1e);
+  }
+}
+
+@media (max-height: 740px) {
+  html[data-device='tablet'] .stage-move-modal__hint,
+  html[data-device='smartphone'] .stage-move-modal__hint {
+    display: none;
   }
 }
