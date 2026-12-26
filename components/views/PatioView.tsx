@@ -15487,8 +15487,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                   }}
                   className="stage-move-modal__group mb-3"
                 >
-                  <div className="stage-move-modal__row stage-move-modal__row--current">
-                    <span className={`stage-move-modal__swatch ${EXTERNAL_REPAIR_STAGE.style}`} aria-hidden />
+                  <div className={`stage-move-modal__row stage-move-modal__row--current stage-move-modal__row--external ${EXTERNAL_REPAIR_STAGE.style}`}>
                     <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
                     <span className="stage-move-modal__current">
                       <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -15514,9 +15513,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       }
                       onClick={() => handleMoveCard(list.id)}
                       disabled={isCurrent || isMoving}
-                      className={`stage-move-modal__row${isCurrent ? ' stage-move-modal__row--current' : ''}`}
+                      className={`stage-move-modal__row${isCurrent ? ' stage-move-modal__row--current' : ` ${config.style}`}`}
                     >
-                      <span className={`stage-move-modal__swatch ${config.style}`} aria-hidden />
                       <span className="stage-move-modal__name">{list.name}</span>
                       {isCurrent ? (
                         <span className="stage-move-modal__current">
@@ -15541,9 +15539,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
                       type="button"
                       onClick={() => void handleSendToExternalRepair(moveCardDisplayed.id)}
                       disabled={isMoving}
-                      className="stage-move-modal__row"
+                      className={`stage-move-modal__row stage-move-modal__row--external ${EXTERNAL_REPAIR_STAGE.style}`}
                     >
-                      <span className={`stage-move-modal__swatch ${EXTERNAL_REPAIR_STAGE.style}`} aria-hidden />
                       <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
                       <Truck className="stage-move-modal__chevron" strokeWidth={2.2} />
                     </button>
