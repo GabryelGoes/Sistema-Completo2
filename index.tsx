@@ -15,6 +15,7 @@ import './styles/patio-vehicle-modal-touch.css';
 import './styles/desktop-onmotor-shell.css';
 import './styles/estoque-desktop.css';
 import './styles/ajustes-desktop.css';
+import './styles/ajustes-hub.css';
 import './styles/ios-switch.css';
 import './styles/tv-panels-hub.css';
 import './styles/rda-native-lab-tv.css';
