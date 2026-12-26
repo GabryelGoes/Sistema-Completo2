@@ -443,8 +443,7 @@ export function LabOsScanQuickModal({
                     }}
                     className="stage-move-modal__group mb-3"
                   >
-                    <div className="stage-move-modal__row stage-move-modal__row--current">
-                      <span className={`stage-move-modal__swatch ${EXTERNAL_REPAIR_STAGE.style}`} aria-hidden />
+                    <div className={`stage-move-modal__row stage-move-modal__row--current stage-move-modal__row--external ${EXTERNAL_REPAIR_STAGE.style}`}>
                       <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
                       <span className="stage-move-modal__current">
                         <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -472,9 +471,8 @@ export function LabOsScanQuickModal({
                         }
                         onClick={() => void handleChangeStage(stage.id)}
                         disabled={isCurrent || savingStage}
-                        className={`stage-move-modal__row${isCurrent ? ' stage-move-modal__row--current' : ''}`}
+                        className={`stage-move-modal__row${isCurrent ? ' stage-move-modal__row--current' : ` ${style}`}`}
                       >
-                        <span className={`stage-move-modal__swatch ${style}`} aria-hidden />
                         <span className="stage-move-modal__name">{stage.name}</span>
                         {isCurrent ? (
                           <span className="stage-move-modal__current">
@@ -497,9 +495,8 @@ export function LabOsScanQuickModal({
                         type="button"
                         onClick={() => void handleChangeStage(EXTERNAL_REPAIR_STAGE.id)}
                         disabled={savingStage}
-                        className="stage-move-modal__row"
+                        className={`stage-move-modal__row stage-move-modal__row--external ${EXTERNAL_REPAIR_STAGE.style}`}
                       >
-                        <span className={`stage-move-modal__swatch ${EXTERNAL_REPAIR_STAGE.style}`} aria-hidden />
                         <span className="stage-move-modal__name">{EXTERNAL_REPAIR_STAGE.name}</span>
                         <Truck className="stage-move-modal__chevron" strokeWidth={2.2} />
                       </button>
