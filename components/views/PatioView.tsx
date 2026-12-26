@@ -2611,8 +2611,8 @@ export const PatioView: React.FC<PatioViewProps> = ({
     const rect = btn.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const menuWidth = Math.min(vw - 24, 17.75 * 16);
-    const estimatedMenuH = Math.min(vh * 0.7, 28 * 16);
+    const menuWidth = Math.min(vw - 24, 300);
+    const estimatedMenuH = Math.min(vh - 72, 34 * 16);
     let left = rect.right - menuWidth;
     left = Math.max(12, Math.min(left, vw - menuWidth - 12));
     const spaceBelow = vh - rect.bottom - 12;
@@ -7938,376 +7938,287 @@ export const PatioView: React.FC<PatioViewProps> = ({
   );
 
   const patioHeaderToolsMenuInner = (
-            <>
-            {isModuleMode && (
-              <div className="border-b border-zinc-100 px-3 pb-2 dark:border-white/[0.07]">
-                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">Bancada</p>
-                <div className="flex flex-col gap-1">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-zinc-800 transition-colors hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.08]"
-                    onClick={() => {
-                      setBenchQueueModalOpen(true);
-                      setIsPatioHeaderToolsOpen(false);
-                    }}
-                  >
-                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-0 bg-violet-100 dark:bg-violet-950/50">
-                      <ListOrdered className="h-5 w-5 text-violet-700 dark:text-violet-300" strokeWidth={2.2} aria-hidden />
-                      {benchQueueCount > 0 ? (
-                        <span className="absolute -right-1 -top-1 inline-flex min-h-[1.1rem] min-w-[1.1rem] items-center justify-center rounded-full bg-violet-600 px-1 text-[9px] font-bold text-white">
-                          {benchQueueCount > 99 ? '99+' : benchQueueCount}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold leading-snug">Fila da bancada</span>
-                      <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                        Peças aguardando vaga nos compartimentos 1–24
-                      </span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-zinc-800 transition-colors hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.08]"
-                    onClick={() => {
-                      setExternalRepairModalOpen(true);
-                      setIsPatioHeaderToolsOpen(false);
-                    }}
-                  >
-                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-0 bg-purple-100 dark:bg-purple-950/50">
-                      <Wrench className="h-5 w-5 text-purple-700 dark:text-purple-300" strokeWidth={2.2} aria-hidden />
-                      {externalRepairCards.length > 0 ? (
-                        <span className="absolute -right-1 -top-1 inline-flex min-h-[1.1rem] min-w-[1.1rem] items-center justify-center rounded-full bg-purple-600 px-1 text-[9px] font-bold text-white">
-                          {externalRepairCards.length > 99 ? '99+' : externalRepairCards.length}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold leading-snug">Conserto externo</span>
-                      <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                        Peças enviadas a terceiros
-                      </span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08] ${
-                      benchPanelOpen
-                        ? 'text-[#007AFF] dark:text-[#64B5FF]'
-                        : 'text-zinc-800 dark:text-zinc-100'
-                    }`}
-                    onClick={() => {
-                      handleBenchPanelToggle();
-                      setIsPatioHeaderToolsOpen(false);
-                    }}
-                  >
-                    <span
-                      className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-sm ${
-                        benchPanelOpen
-                          ? 'border-[#007AFF]/45 bg-[#007AFF]/15 dark:border-[#0A84FF]/45 dark:bg-[#0A84FF]/18'
-                          : 'border-zinc-200/80 bg-zinc-50 dark:border-white/[0.1] dark:bg-white/[0.06]'
-                      }`}
-                    >
-                      <ChevronDown
-                        className={`h-5 w-5 drop-shadow-sm transition-transform ${benchPanelOpen ? '' : '-rotate-90'}`}
-                        strokeWidth={2.2}
-                        aria-hidden
-                      />
-                      {!benchPanelOpen && (benchQueueCount > 0 || unassignedBenchCount > 0) ? (
-                        <span
-                          className={`absolute -right-1 -top-1 inline-flex min-h-[1.1rem] min-w-[1.1rem] items-center justify-center rounded-full px-1 text-[9px] font-bold text-white ${
-                            benchQueueCount > 0 ? 'bg-violet-600' : 'bg-amber-500'
-                          }`}
-                        >
-                          {(benchQueueCount > 0 ? benchQueueCount : unassignedBenchCount) > 99
-                            ? '99+'
-                            : benchQueueCount > 0
-                              ? benchQueueCount
-                              : unassignedBenchCount}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold leading-snug">Bancada do laboratório</span>
-                      <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                        {benchPanelOpen ? 'Ocultar painel dos compartimentos' : 'Mostrar painel dos compartimentos'}
-                      </span>
-                    </span>
-                    {benchPanelOpen ? (
-                      <Check className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#64B5FF]" strokeWidth={2.5} aria-hidden />
-                    ) : null}
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-zinc-800 transition-colors hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.08]"
-                    onClick={() => {
-                      setBenchFullscreenOpen(true);
-                      setIsPatioHeaderToolsOpen(false);
-                    }}
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-0 bg-violet-100 dark:bg-violet-950/50">
-                      <LayoutGrid className="h-5 w-5 text-[#A855F7] dark:text-violet-300" strokeWidth={2.2} aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold leading-snug">Visualizar bancada (tela cheia)</span>
-                      <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                        Abre o balcão ocupando toda a tela do laboratório
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )}
-            <div className="border-b border-zinc-100 px-3 pb-2 dark:border-white/[0.07]">
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">Visualização do quadro</p>
-              <div className="flex flex-col gap-1">
-                {(
-                  [
-                    ...(isModuleMode
-                      ? ([
-                          {
-                            mode: 'lista' as const,
-                            icon: List,
-                            title: 'Lista',
-                            desc: 'Tabela com localização e etapa clicáveis (padrão no Lab)',
-                          },
-                          {
-                            mode: 'standard' as const,
-                            icon: LayoutGrid,
-                            title: 'Padrão',
-                            desc: 'Grade na ordem das etapas do fluxo',
-                          },
-                        ] as const)
-                      : ([
-                          {
-                            mode: 'standard' as const,
-                            icon: LayoutGrid,
-                            title: 'Padrão',
-                            desc: desktopShell
-                              ? 'Grade na ordem das etapas do fluxo'
-                              : 'Grade na ordem das etapas (norma no tablet/celular)',
-                          },
-                          {
-                            mode: 'lista' as const,
-                            icon: List,
-                            title: 'Lista',
-                            desc: 'Cartões com placa, marca, técnico e etapa',
-                          },
-                        ] as const)),
-                    ...(desktopShell
-                      ? ([
-                          {
-                            mode: 'trello' as const,
-                            icon: Columns3,
-                            title: 'Estilo Trello',
-                            desc: 'Colunas por etapa — arraste o cartão para mudar a fase',
-                          },
-                          {
-                            mode: 'by_mechanic' as const,
-                            icon: Users,
-                            title: 'Por mecânico',
-                            desc: 'Colunas por técnico atribuído',
-                          },
-                        ] as const)
-                      : []),
-                    { mode: 'recent_first' as const, icon: SortDesc, title: 'Recentes primeiro', desc: 'Mesma grade, OS alteradas recentemente no topo' },
-                  ] as const
-                ).map(({ mode, icon: Icon, title, desc }) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    role="menuitem"
-                    className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08] ${
-                      boardLayoutMode === mode ? 'text-[#007AFF] dark:text-[#64B5FF]' : 'text-zinc-800 dark:text-zinc-100'
-                    }`}
-                    onClick={() => {
-                      setBoardLayoutModePersist(mode);
-                      setIsPatioHeaderToolsOpen(false);
-                    }}
-                  >
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-sm ${
-                        boardLayoutMode === mode
-                          ? 'border-[#007AFF]/45 bg-[#007AFF]/15 dark:border-[#0A84FF]/45 dark:bg-[#0A84FF]/18'
-                          : 'border-zinc-200/80 bg-zinc-50 dark:border-white/[0.1] dark:bg-white/[0.06]'
-                      }`}
-                    >
-                      <Icon className="h-5 w-5 drop-shadow-sm" strokeWidth={2.1} aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold leading-snug">{title}</span>
-                      <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">{desc}</span>
-                    </span>
-                    {boardLayoutMode === mode ? (
-                      <Check className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#64B5FF]" strokeWidth={2.5} aria-hidden />
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {boardLayoutMode === 'lista' ? (
-              <div className="border-b border-zinc-100 px-3 pb-2 dark:border-white/[0.07]">
-                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
-                  Ordem da lista
-                </p>
-                <div className="flex flex-col gap-1">
-                  {(
-                    [
-                      {
-                        mode: 'oldest_first' as const,
-                        icon: SortAsc,
-                        title: 'Mais antigo → mais novo',
-                        desc: 'Peças que entraram primeiro no topo',
-                      },
-                      {
-                        mode: 'by_stage' as const,
-                        icon: ListOrdered,
-                        title: 'Por etapas',
-                        desc: 'Garantia primeiro, depois a ordem do fluxo',
-                      },
-                      {
-                        mode: 'newest_first' as const,
-                        icon: SortDesc,
-                        title: 'Mais novo → mais antigo',
-                        desc: 'Peças mais recentes no topo',
-                      },
-                    ] as const
-                  ).map(({ mode, icon: Icon, title, desc }) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      role="menuitem"
-                      className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-zinc-100/90 dark:hover:bg-white/[0.08] ${
-                        labListaSortMode === mode
-                          ? 'text-[#007AFF] dark:text-[#64B5FF]'
-                          : 'text-zinc-800 dark:text-zinc-100'
-                      }`}
-                      onClick={() => {
-                        setLabListaSortModePersist(mode);
-                        setIsPatioHeaderToolsOpen(false);
-                      }}
-                    >
-                      <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-sm ${
-                          labListaSortMode === mode
-                            ? 'border-[#007AFF]/45 bg-[#007AFF]/15 dark:border-[#0A84FF]/45 dark:bg-[#0A84FF]/18'
-                            : 'border-zinc-200/80 bg-zinc-50 dark:border-white/[0.1] dark:bg-white/[0.06]'
-                        }`}
-                      >
-                        <Icon className="h-5 w-5 drop-shadow-sm" strokeWidth={2.1} aria-hidden />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-semibold leading-snug">{title}</span>
-                        <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                          {desc}
-                        </span>
-                      </span>
-                      {labListaSortMode === mode ? (
-                        <Check className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#64B5FF]" strokeWidth={2.5} aria-hidden />
-                      ) : null}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            {!isModuleMode ? (
-              <div className="border-b border-zinc-100 px-3 py-2 dark:border-white/[0.07]">
-                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">Buscar placa</p>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-zinc-800 transition-colors hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.08]"
-                  onClick={() => {
-                    setPatioPlateSearchMessage(null);
-                    setPatioPlateSearchInPatioCards([]);
-                    setPatioPlateSearchApiInfo(null);
-                    setIsPatioPlateSearchModalOpen(true);
-                    setIsPatioHeaderToolsOpen(false);
-                  }}
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-0 bg-zinc-100 dark:bg-white/[0.06]">
-                    <Search className="h-5 w-5 text-[#007AFF] dark:text-[#64B5FF]" strokeWidth={2} aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-semibold leading-snug">Consulta completa por placa</span>
-                    <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                      Inclui dados PlacaFipe se o veículo não estiver no pátio
-                    </span>
-                  </span>
-                </button>
-              </div>
-            ) : (
-              <div className="border-b border-zinc-100 px-3 py-2 dark:border-white/[0.07]">
-                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">Atualizar lista</p>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-zinc-800 transition-colors hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.08]"
-                  onClick={() => {
-                    void fetchData(false);
-                    setIsPatioHeaderToolsOpen(false);
-                  }}
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-0 bg-zinc-100 dark:bg-white/[0.06]">
-                    <RefreshCw className="h-5 w-5 text-[#007AFF] dark:text-[#64B5FF]" strokeWidth={2} aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-semibold leading-snug">Recarregar laboratório</span>
-                    <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                      Buscar novamente os módulos na oficina
-                    </span>
-                  </span>
-                </button>
-              </div>
-            )}
-            <div className="px-3 pt-2">
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">Histórico</p>
+    <>
+      {isModuleMode ? (
+        <section className="patio-header-tools__section">
+          <p className="patio-header-tools__label">Bancada</p>
+          <div className="patio-header-tools__group">
+            <button
+              type="button"
+              role="menuitem"
+              className="patio-header-tools__row"
+              onClick={() => {
+                setBenchQueueModalOpen(true);
+                setIsPatioHeaderToolsOpen(false);
+              }}
+            >
+              <span className="patio-header-tools__icon">
+                <ListOrdered strokeWidth={2.1} aria-hidden />
+              </span>
+              <span className="patio-header-tools__copy">
+                <span className="patio-header-tools__name">Fila da bancada</span>
+                <span className="patio-header-tools__hint">Peças aguardando vaga nos compartimentos</span>
+              </span>
+              {benchQueueCount > 0 ? (
+                <span className="patio-header-tools__badge">{benchQueueCount > 99 ? '99+' : benchQueueCount}</span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="patio-header-tools__row"
+              onClick={() => {
+                setExternalRepairModalOpen(true);
+                setIsPatioHeaderToolsOpen(false);
+              }}
+            >
+              <span className="patio-header-tools__icon">
+                <Wrench strokeWidth={2.1} aria-hidden />
+              </span>
+              <span className="patio-header-tools__copy">
+                <span className="patio-header-tools__name">Conserto externo</span>
+                <span className="patio-header-tools__hint">Peças enviadas a terceiros</span>
+              </span>
+              {externalRepairCards.length > 0 ? (
+                <span className="patio-header-tools__badge">
+                  {externalRepairCards.length > 99 ? '99+' : externalRepairCards.length}
+                </span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={benchPanelOpen}
+              className="patio-header-tools__row"
+              onClick={() => {
+                handleBenchPanelToggle();
+                setIsPatioHeaderToolsOpen(false);
+              }}
+            >
+              <span className="patio-header-tools__icon">
+                <LayoutGrid strokeWidth={2.1} aria-hidden />
+              </span>
+              <span className="patio-header-tools__copy">
+                <span className="patio-header-tools__name">Bancada do laboratório</span>
+                <span className="patio-header-tools__hint">
+                  {benchPanelOpen ? 'Ocultar painel dos compartimentos' : 'Mostrar painel dos compartimentos'}
+                </span>
+              </span>
+              {!benchPanelOpen && (benchQueueCount > 0 || unassignedBenchCount > 0) ? (
+                <span className="patio-header-tools__badge">
+                  {(benchQueueCount > 0 ? benchQueueCount : unassignedBenchCount) > 99
+                    ? '99+'
+                    : benchQueueCount > 0
+                      ? benchQueueCount
+                      : unassignedBenchCount}
+                </span>
+              ) : null}
+              {benchPanelOpen ? <Check className="patio-header-tools__check" strokeWidth={2.5} aria-hidden /> : null}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="patio-header-tools__row"
+              onClick={() => {
+                setBenchFullscreenOpen(true);
+                setIsPatioHeaderToolsOpen(false);
+              }}
+            >
+              <span className="patio-header-tools__icon">
+                <LayoutGrid strokeWidth={2.1} aria-hidden />
+              </span>
+              <span className="patio-header-tools__copy">
+                <span className="patio-header-tools__name">Bancada em tela cheia</span>
+                <span className="patio-header-tools__hint">Ocupa toda a tela do laboratório</span>
+              </span>
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="patio-header-tools__section">
+        <p className="patio-header-tools__label">Visualização do quadro</p>
+        <div className="patio-header-tools__group" role="group" aria-label="Visualização do quadro">
+          {(
+            [
+              ...(isModuleMode
+                ? ([
+                    { mode: 'lista' as const, icon: List, title: 'Lista', desc: 'Tabela com localização e etapa' },
+                    { mode: 'standard' as const, icon: LayoutGrid, title: 'Padrão', desc: 'Grade na ordem das etapas' },
+                  ] as const)
+                : ([
+                    { mode: 'standard' as const, icon: LayoutGrid, title: 'Padrão', desc: 'Grade na ordem das etapas' },
+                    { mode: 'lista' as const, icon: List, title: 'Lista', desc: 'Cartões com placa, técnico e etapa' },
+                  ] as const)),
+              ...(desktopShell
+                ? ([
+                    { mode: 'trello' as const, icon: Columns3, title: 'Estilo Trello', desc: 'Colunas por etapa' },
+                    { mode: 'by_mechanic' as const, icon: Users, title: 'Por mecânico', desc: 'Colunas por técnico' },
+                  ] as const)
+                : []),
+              { mode: 'recent_first' as const, icon: SortDesc, title: 'Recentes primeiro', desc: 'OS alteradas recentemente no topo' },
+            ] as const
+          ).map(({ mode, icon: Icon, title, desc }) => {
+            const selected = boardLayoutMode === mode;
+            return (
               <button
+                key={mode}
                 type="button"
-                role="menuitem"
-                className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-zinc-800 transition-colors hover:bg-zinc-100/90 dark:text-zinc-100 dark:hover:bg-white/[0.08]"
+                role="menuitemradio"
+                aria-checked={selected}
+                className="patio-header-tools__row"
                 onClick={() => {
-                  setIsHistoryOpen(true);
+                  setBoardLayoutModePersist(mode);
                   setIsPatioHeaderToolsOpen(false);
                 }}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-0 bg-zinc-100 dark:bg-white/[0.06]">
-                  <History className="h-5 w-5 text-[#007AFF] dark:text-[#64B5FF]" strokeWidth={2} aria-hidden />
+                <span className="patio-header-tools__icon">
+                  <Icon strokeWidth={2.1} aria-hidden />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-semibold leading-snug">OS arquivadas</span>
-                  <span className="mt-0.5 block text-[11px] font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                    Consultar entregas e veículos já finalizados
-                  </span>
+                <span className="patio-header-tools__copy">
+                  <span className="patio-header-tools__name">{title}</span>
+                  <span className="patio-header-tools__hint">{desc}</span>
                 </span>
+                {selected ? <Check className="patio-header-tools__check" strokeWidth={2.5} aria-hidden /> : null}
               </button>
-            </div>
-            <BoardCardZoomMenuSection
-              scope={patioZoomScope}
-              modeLabel={
-                boardLayoutMode === 'lista'
-                  ? 'Lista'
-                  : boardLayoutMode === 'trello'
-                    ? 'Estilo Trello'
-                    : boardLayoutMode === 'by_mechanic'
-                      ? 'Por mecânico'
-                      : boardLayoutMode === 'recent_first'
-                        ? 'Recentes primeiro'
-                        : 'Padrão'
-              }
-              stepIndex={cardZoomStep}
-              onStepChange={handlePatioCardZoomStepChange}
-              trelloMode={isTrelloLikeBoardMode(boardLayoutMode)}
-              trelloColStepIndex={trelloColStep}
-              onTrelloColStepChange={handlePatioTrelloColStepChange}
-              gridColStepIndex={gridColStep}
-              onGridColStepChange={handlePatioGridColStepChange}
-            />
-            </>
+            );
+          })}
+        </div>
+      </section>
+
+      {boardLayoutMode === 'lista' ? (
+        <section className="patio-header-tools__section">
+          <p className="patio-header-tools__label">Ordem da lista</p>
+          <div className="patio-header-tools__group" role="group" aria-label="Ordem da lista">
+            {(
+              [
+                { mode: 'oldest_first' as const, icon: SortAsc, title: 'Mais antigo primeiro', desc: 'Entradas mais antigas no topo' },
+                { mode: 'by_stage' as const, icon: ListOrdered, title: 'Por etapas', desc: 'Garantia primeiro, depois o fluxo' },
+                { mode: 'newest_first' as const, icon: SortDesc, title: 'Mais novo primeiro', desc: 'Entradas mais recentes no topo' },
+              ] as const
+            ).map(({ mode, icon: Icon, title, desc }) => {
+              const selected = labListaSortMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={selected}
+                  className="patio-header-tools__row"
+                  onClick={() => {
+                    setLabListaSortModePersist(mode);
+                    setIsPatioHeaderToolsOpen(false);
+                  }}
+                >
+                  <span className="patio-header-tools__icon">
+                    <Icon strokeWidth={2.1} aria-hidden />
+                  </span>
+                  <span className="patio-header-tools__copy">
+                    <span className="patio-header-tools__name">{title}</span>
+                    <span className="patio-header-tools__hint">{desc}</span>
+                  </span>
+                  {selected ? <Check className="patio-header-tools__check" strokeWidth={2.5} aria-hidden /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="patio-header-tools__section">
+        <p className="patio-header-tools__label">{isModuleMode ? 'Lista' : 'Busca'}</p>
+        <div className="patio-header-tools__group">
+          {!isModuleMode ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="patio-header-tools__row"
+              onClick={() => {
+                setPatioPlateSearchMessage(null);
+                setPatioPlateSearchInPatioCards([]);
+                setPatioPlateSearchApiInfo(null);
+                setIsPatioPlateSearchModalOpen(true);
+                setIsPatioHeaderToolsOpen(false);
+              }}
+            >
+              <span className="patio-header-tools__icon">
+                <Search strokeWidth={2.1} aria-hidden />
+              </span>
+              <span className="patio-header-tools__copy">
+                <span className="patio-header-tools__name">Consulta por placa</span>
+                <span className="patio-header-tools__hint">Inclui PlacaFipe se o veículo não estiver no pátio</span>
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              role="menuitem"
+              className="patio-header-tools__row"
+              onClick={() => {
+                void fetchData(false);
+                setIsPatioHeaderToolsOpen(false);
+              }}
+            >
+              <span className="patio-header-tools__icon">
+                <RefreshCw strokeWidth={2.1} aria-hidden />
+              </span>
+              <span className="patio-header-tools__copy">
+                <span className="patio-header-tools__name">Recarregar laboratório</span>
+                <span className="patio-header-tools__hint">Buscar novamente os módulos na oficina</span>
+              </span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      <section className="patio-header-tools__section">
+        <p className="patio-header-tools__label">Histórico</p>
+        <div className="patio-header-tools__group">
+          <button
+            type="button"
+            role="menuitem"
+            className="patio-header-tools__row"
+            onClick={() => {
+              setIsHistoryOpen(true);
+              setIsPatioHeaderToolsOpen(false);
+            }}
+          >
+            <span className="patio-header-tools__icon">
+              <History strokeWidth={2.1} aria-hidden />
+            </span>
+            <span className="patio-header-tools__copy">
+              <span className="patio-header-tools__name">OS arquivadas</span>
+              <span className="patio-header-tools__hint">
+                {isModuleMode ? 'Módulos já finalizados' : 'Entregas e veículos já finalizados'}
+              </span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <BoardCardZoomMenuSection
+        appearance="patio"
+        scope={patioZoomScope}
+        modeLabel={
+          boardLayoutMode === 'lista'
+            ? 'Lista'
+            : boardLayoutMode === 'trello'
+              ? 'Estilo Trello'
+              : boardLayoutMode === 'by_mechanic'
+                ? 'Por mecânico'
+                : boardLayoutMode === 'recent_first'
+                  ? 'Recentes primeiro'
+                  : 'Padrão'
+        }
+        stepIndex={cardZoomStep}
+        onStepChange={handlePatioCardZoomStepChange}
+        trelloMode={isTrelloLikeBoardMode(boardLayoutMode)}
+        trelloColStepIndex={trelloColStep}
+        onTrelloColStepChange={handlePatioTrelloColStepChange}
+        gridColStepIndex={gridColStep}
+        onGridColStepChange={handlePatioGridColStepChange}
+      />
+    </>
   );
 
   const patioHeaderToolsMenu =
@@ -8315,7 +8226,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       ? createPortal(
           !desktopShell ? (
             <div
-              className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[6px] animate-in fade-in duration-150"
+              className="patio-header-tools-overlay"
               role="presentation"
               onClick={() => setIsPatioHeaderToolsOpen(false)}
             >
@@ -8323,22 +8234,32 @@ export const PatioView: React.FC<PatioViewProps> = ({
                 ref={patioHeaderToolsPopoverRef}
                 role="menu"
                 aria-label="Mais opções"
-                className="patio-mais-modal-scroll max-h-[min(72vh,calc(100dvh-5rem))] w-full max-w-[22rem] overflow-y-auto overscroll-contain rounded-[1.35rem] border border-zinc-200/90 bg-white py-2 text-zinc-900 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.45)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100"
+                className="patio-header-tools"
                 onClick={(e) => e.stopPropagation()}
               >
-                {patioHeaderToolsMenuInner}
+                <header className="patio-header-tools__header">
+                  <h2 className="patio-header-tools__title">Mais opções</h2>
+                  <button
+                    type="button"
+                    className="patio-header-tools__close"
+                    aria-label="Fechar"
+                    onClick={() => setIsPatioHeaderToolsOpen(false)}
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  </button>
+                </header>
+                <div className="patio-header-tools__scroll">{patioHeaderToolsMenuInner}</div>
               </div>
             </div>
           ) : (
             <div
               ref={patioHeaderToolsPopoverRef}
               role="menu"
+              aria-label="Mais opções"
               style={patioToolsPopoverStyle}
-              className={`max-h-[min(70vh,calc(100dvh-5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200/90 bg-white py-2 text-zinc-900 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.12] dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[0_16px_48px_-12px_rgba(0,0,0,0.55)]${
-                isModuleMode ? ' rda-native-lab-tools' : ''
-              }`}
+              className="patio-header-tools patio-header-tools--desktop"
             >
-              {patioHeaderToolsMenuInner}
+              <div className="patio-header-tools__scroll">{patioHeaderToolsMenuInner}</div>
             </div>
           ),
           document.body
