@@ -909,6 +909,41 @@ html[data-device='desktop'] .rda-native-reception .grid {
   gap: var(--rda-gap-field);
 }
 
+/* Esqueleto do cadastro: mesmas medidas dos controles reais no PC. */
+html[data-device='desktop'] .rda-native-reception .reception-skeleton-field {
+  height: var(--rda-field-height);
+  min-height: var(--rda-field-height);
+  border-radius: var(--rda-radius-field);
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-skeleton-textarea {
+  min-height: 88px;
+  border-radius: var(--rda-radius-field);
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-skeleton-btn {
+  min-height: var(--rda-field-height);
+  border-radius: var(--rda-radius-button);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-skeleton-diag-action {
+  width: auto;
+  min-width: var(--rda-button-width);
+  height: var(--rda-button-height);
+  min-height: var(--rda-button-height);
+  border-radius: var(--rda-radius-button);
+}
+
+html[data-device='desktop'] .rda-native-reception .reception-skeleton-submit {
+  height: var(--rda-button-height);
+  min-width: 0;
+  padding: 0 16px;
+  border-radius: var(--rda-radius-button);
+  font-size: 13px;
+}
+
 @keyframes rda-native-overlay-in {
   from {
     opacity: 0;

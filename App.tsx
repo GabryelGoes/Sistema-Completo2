@@ -29,6 +29,7 @@ import {
   LazyReportsView,
 } from './components/views/lazyViews';
 import { ViewLoadingFallback } from './components/ui/ViewLoadingFallback';
+import { ReceptionSkeleton } from './components/skeletons/ReceptionSkeleton';
 import { usePatioBudgetsHubNotifier } from './hooks/usePatioBudgetsHubNotifier';
 import { LoginView, getStoredAuth, setStoredAuth, clearStoredAuth } from './components/views/LoginView';
 import { useOrientation } from './components/views/useOrientation';
@@ -134,8 +135,18 @@ const LazyTvPatioModal = lazyWithRetry(() =>
   import('./components/TvPatioModal').then((m) => ({ default: m.TvPatioModal }))
 );
 
-function LazyTabBoundary({ label, children }: { label: string; children: React.ReactNode }) {
-  return <Suspense fallback={<ViewLoadingFallback label={label} />}>{children}</Suspense>;
+function LazyTabBoundary({
+  label,
+  fallback,
+  children,
+}: {
+  label: string;
+  fallback?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={fallback ?? <ViewLoadingFallback label={label} />}>{children}</Suspense>
+  );
 }
 
 export default function App() {
@@ -1737,6 +1748,7 @@ export default function App() {
     (customer: Customer, appointmentId: string) => {
       setPrefillData(customer);
       setReceptionForcedMode('vehicle');
+      setReceptionUiMode('vehicle');
       setReturnTabAfterReception('agenda');
       setAgendaIntakeSourceAppointmentId(appointmentId);
       if (isLimitedSystemUser) {
@@ -1992,6 +2004,7 @@ export default function App() {
         ? 'module'
         : 'vehicle';
     setReceptionForcedMode(inferredMode);
+    setReceptionUiMode(inferredMode);
     setReturnTabAfterReception(inferredMode === 'module' ? 'laboratorio' : 'patio');
     if (authSession?.role === 'user' && !hasFullAccess) {
       setUserTab('reception');
@@ -2025,6 +2038,7 @@ export default function App() {
       setAgendaIntakeSourceAppointmentId(null);
       setPrefillData(null);
       setReceptionForcedMode(mode);
+      setReceptionUiMode(mode);
       setReceptionInitialModuleStatus(
         mode === 'module' && initialModuleStatus ? initialModuleStatus : null
       );
@@ -2530,7 +2544,10 @@ export default function App() {
             visitedTabs={visitedUserTabs}
             className="flex-1 min-h-0 w-full flex flex-col overflow-y-auto p-0"
           >
-            <LazyTabBoundary label="Recepção">
+            <LazyTabBoundary
+              label="Recepção"
+              fallback={<ReceptionSkeleton mode={receptionForcedMode} hidePageChrome={isDesktopShell} />}
+            >
               <LazyReceptionView
               initialData={prefillData}
               onDataLoaded={() => setPrefillData(null)}
@@ -2964,7 +2981,10 @@ export default function App() {
           visitedTabs={visitedTabs}
           className="flex-1 min-h-0 w-full flex flex-col overflow-y-auto p-0"
         >
-          <LazyTabBoundary label="Recepção">
+          <LazyTabBoundary
+            label="Recepção"
+            fallback={<ReceptionSkeleton mode={receptionForcedMode} hidePageChrome={isDesktopShell} />}
+          >
             <LazyReceptionView
             initialData={prefillData}
             onDataLoaded={() => setPrefillData(null)}
