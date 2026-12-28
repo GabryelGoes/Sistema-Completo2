@@ -96,19 +96,10 @@ html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab
   font-size: 13px;
 }
 
-html[data-device='desktop'][data-desktop-shell='true'] .rda-native-lab-home .lab-lista-scroll button[aria-label^='Localização'] {
-  min-height: var(--rda-field-height);
-  border: 0;
-  border-radius: var(--rda-radius-field);
-  background: var(--rda-input);
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
 /*
  * Lista do Laboratório no modo escuro: o painel da lista fica preto
  * (preto do tema escuro do sistema) e as linhas passam a cinza escuro
- * para continuar legíveis. Modo claro e lista do Pátio não mudam.
+ * para continuar legíveis. O modo claro fica em `lab-lista.css`.
  */
 html.dark .lab-lista-lab.lab-lista-scroll {
   background: #000000;

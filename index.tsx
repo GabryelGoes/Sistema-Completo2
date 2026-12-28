@@ -21,6 +21,7 @@ import './styles/patio-header-tools.css';
 import './styles/ios-switch.css';
 import './styles/tv-panels-hub.css';
 import './styles/rda-native-lab-tv.css';
+import './styles/lab-lista.css';
 import './styles/reminders-modal.css';
 import './styles/loading-spinner.css';
 import App from './App';
