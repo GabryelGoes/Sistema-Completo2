@@ -49,6 +49,8 @@ type LabListaBoardProps = {
   stageBusyId: string | null;
   onOpenCard: (card: TrelloCard) => void;
   onChangeStage: (card: TrelloCard, stageId: string) => void;
+  /** Quando informado, a etapa abre a janela "Alterar etapa" da OS no lugar do menu da lista. */
+  onOpenStageModal?: (card: TrelloCard, e: React.MouseEvent) => void;
   onChangeLocation: (card: TrelloCard, target: LabListaUiLocation) => void;
   /** Preenche a altura do pai e rola a tabela por dentro (lista do lab). */
   fillHeight?: boolean;
@@ -468,6 +470,33 @@ function ListaSuggestionPicker({
   );
 }
 
+type ListaStageControlProps = React.ComponentProps<typeof ListaSuggestionPicker> & {
+  onOpenModal?: (e: React.MouseEvent) => void;
+};
+
+/** Botão de etapa da linha: abre a janela da OS ou, sem ela, o menu de sugestões da lista. */
+function ListaStageControl({ onOpenModal, ...picker }: ListaStageControlProps) {
+  if (!onOpenModal) return <ListaSuggestionPicker {...picker} />;
+  return (
+    <button
+      type="button"
+      disabled={picker.busy}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onOpenModal(e);
+      }}
+      className={picker.triggerClassName}
+      aria-haspopup="dialog"
+      aria-label={picker.ariaLabel}
+    >
+      {picker.triggerLabel}
+      {picker.trailingAction}
+      <ChevronDown className="h-4 w-4 shrink-0 opacity-70" strokeWidth={2.4} aria-hidden />
+    </button>
+  );
+}
+
 export const LabListaBoard: React.FC<LabListaBoardProps> = ({
   variant = 'lab',
   cards,
@@ -478,6 +507,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
   stageBusyId,
   onOpenCard,
   onChangeStage,
+  onOpenStageModal,
   onChangeLocation,
   fillHeight = false,
   canDeliver = false,
@@ -851,7 +881,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                           </span>
                         </button>
                       </div>
-                      <ListaSuggestionPicker
+                      <ListaStageControl
+                        onOpenModal={onOpenStageModal ? (e) => onOpenStageModal(card, e) : undefined}
                         busy={m.busyStage}
                         currentId={card.idList}
                         ariaLabel={`Etapa: ${m.statusConfig.label}`}
@@ -986,7 +1017,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                         onPick={(location) => onChangeLocation(card, location)}
                       />
                     </div>
-                    <ListaSuggestionPicker
+                    <ListaStageControl
+                      onOpenModal={onOpenStageModal ? (e) => onOpenStageModal(card, e) : undefined}
                       busy={m.busyStage}
                       currentId={card.idList}
                       ariaLabel={`Etapa: ${m.statusConfig.label}`}
@@ -1197,7 +1229,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                   </>
                 )}
                 <td className="relative py-3.5 pl-2 pr-3 text-right sm:pr-4">
-                  <ListaSuggestionPicker
+                  <ListaStageControl
+                    onOpenModal={onOpenStageModal ? (e) => onOpenStageModal(card, e) : undefined}
                     busy={m.busyStage}
                     currentId={card.idList}
                     ariaLabel={`Etapa: ${m.statusConfig.label}`}

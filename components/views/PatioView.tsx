@@ -9379,6 +9379,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                     onChangeStage={(card, stageId) => {
                       void performStageChangeForCard(card, stageId);
                     }}
+                    onOpenStageModal={isModuleMode ? handleOpenMoveModal : undefined}
                     onChangeLocation={(card, target) => {
                       if (!isModuleMode) return;
                       void handleListaLocationChange(card, target);
