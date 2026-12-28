@@ -22,8 +22,10 @@ import { MechanicIcon } from '../ui/MechanicIcon';
 import { technicianAccentTextClass } from '../patio/ArchivedHistoryListaBoard';
 
 import { DynamicPill } from '../ui/DynamicPill';
+import { LabLocationPicker, type LabListaUiLocation } from './LabLocationPicker';
 import { DeliverConfirmModal, buildDeliverConfirmCopy } from '../patio/DeliverConfirmModal';
-export type LabListaUiLocation = 'oficina' | 'laboratorio';
+
+export type { LabListaUiLocation };
 
 export type LabListaStageConfig = {
   style: string;
@@ -235,8 +237,6 @@ type SuggestionOption = {
   id: string;
   label: string;
   style?: string;
-  /** Conteúdo custom (ex.: ícone) no lugar do texto puro. */
-  labelNode?: React.ReactNode;
 };
 
 function ListaSuggestionPicker({
@@ -249,7 +249,6 @@ function ListaSuggestionPicker({
   optionRoundedClass = 'rounded-xl',
   onPick,
   trailingAction,
-  hideChevron = false,
   menuMinWidth = 0,
 }: {
   triggerClassName: string;
@@ -262,8 +261,6 @@ function ListaSuggestionPicker({
   onPick: (id: string) => void;
   /** Ação aninhada no gatilho (ex.: Entregue em Pronto pra entrega). */
   trailingAction?: React.ReactNode;
-  /** Gatilhos só com ícone (ex.: Localização). */
-  hideChevron?: boolean;
   /** Largura mínima do menu (útil quando o gatilho é só ícone). */
   menuMinWidth?: number;
 }) {
@@ -328,7 +325,9 @@ function ListaSuggestionPicker({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeMenu(true);
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      closeMenu(true);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -365,13 +364,11 @@ function ListaSuggestionPicker({
       >
         {triggerLabel}
         {trailingAction}
-        {!hideChevron ? (
-          <ChevronDown
-            className={`h-4 w-4 shrink-0 opacity-70 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-            strokeWidth={2.4}
-            aria-hidden
-          />
-        ) : null}
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 opacity-70 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          strokeWidth={2.4}
+          aria-hidden
+        />
       </button>
       {open && typeof document !== 'undefined'
         ? createPortal(
@@ -444,7 +441,7 @@ function ListaSuggestionPicker({
                           }`}
                         >
                           <span className="min-w-0 flex-1 truncate uppercase tracking-wide">
-                            {opt.labelNode ?? opt.label}
+                            {opt.label}
                           </span>
                           {active || picking ? (
                             <Check
@@ -513,68 +510,6 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     return () => window.removeEventListener(LAB_PRODUCT_KINDS_CHANGED_EVENT, onChange);
   }, []);
 
-  const locationIconClass = useCardLayout
-    ? 'h-5 w-5 shrink-0 overflow-hidden rounded-[0.4rem] shadow-[0_3px_10px_-6px_rgba(0,0,0,0.35)]'
-    : 'h-8 w-8 shrink-0 overflow-hidden rounded-[0.6rem] shadow-[0_4px_12px_-6px_rgba(0,0,0,0.35)]';
-  const locationLabel = (id: LabListaUiLocation | null) =>
-    id === 'oficina' ? 'Pátio' : id === 'laboratorio' ? 'Laboratório' : 'Definir';
-  const locationTriggerNode = (id: LabListaUiLocation | null) => {
-    if (id === 'oficina' || id === 'laboratorio') {
-      const src = id === 'oficina' ? '/icons/patio-ios.png' : '/icons/laboratorio-ios.png';
-      return (
-        <span className={`inline-flex min-w-0 flex-1 items-center ${useCardLayout ? 'gap-1.5' : 'gap-2.5'}`}>
-          <span className={locationIconClass}>
-            <img src={src} alt="" className="h-full w-full object-cover" />
-          </span>
-          <span
-            className={`min-w-0 truncate font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white ${
-              useCardLayout ? 'text-[12px]' : 'whitespace-nowrap text-[13px]'
-            }`}
-          >
-            {locationLabel(id)}
-          </span>
-        </span>
-      );
-    }
-    return (
-      <span
-        className={`min-w-0 flex-1 font-semibold tracking-wide text-zinc-400 ${
-          useCardLayout ? 'truncate text-[11px]' : 'whitespace-nowrap text-[12px]'
-        }`}
-      >
-        Definir
-      </span>
-    );
-  };
-  const locationOptions: SuggestionOption[] = [
-    {
-      id: 'oficina',
-      label: 'Pátio',
-      style: 'border border-zinc-200/80 bg-white text-zinc-900 dark:border-white/[0.12] dark:bg-zinc-900 dark:text-white',
-      labelNode: (
-        <span className="inline-flex min-w-0 items-center gap-2.5">
-          <span className={locationIconClass}>
-            <img src="/icons/patio-ios.png" alt="" className="h-full w-full object-cover" />
-          </span>
-          <span className="whitespace-nowrap">Pátio</span>
-        </span>
-      ),
-    },
-    {
-      id: 'laboratorio',
-      label: 'Laboratório',
-      style: 'border border-zinc-200/80 bg-white text-zinc-900 dark:border-white/[0.12] dark:bg-zinc-900 dark:text-white',
-      labelNode: (
-        <span className="inline-flex min-w-0 items-center gap-2.5">
-          <span className={locationIconClass}>
-            <img src="/icons/laboratorio-ios.png" alt="" className="h-full w-full object-cover" />
-          </span>
-          <span className="whitespace-nowrap">Laboratório</span>
-        </span>
-      ),
-    },
-  ];
-
   const buildRowModel = (card: TrelloCard, rowIndex: number) => {
     const titleParts = parsePatioCardTitle(card.name);
     const vehicle = titleParts.vehicle || '—';
@@ -605,6 +540,10 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
     const loc = resolveLabLocation(card);
     const uiLoc = uiLocationFromKind(loc.kind);
     const compLabel = formatBenchComp(card.benchSlot);
+    const partSummary =
+      [partLabel !== '—' ? partLabel : null, compLabel ? `Comp. ${compLabel}` : moduleId]
+        .filter(Boolean)
+        .join(' · ') || vehicle;
     const busyLoc = locationBusyId === card.id;
     const busyStage = stageBusyId === card.id;
     const isNewEntry = shouldShowLabListaNewBadge(card.createdAt, card.idList);
@@ -641,6 +580,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
       statusConfig,
       uiLoc,
       compLabel,
+      partSummary,
       busyLoc,
       busyStage,
       isNewEntry,
@@ -718,15 +658,15 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
             : 'min-w-[6.25rem] justify-center gap-1 px-3.5 py-0.5 text-[11px]'
           : compact
             ? 'gap-0.5 px-2 py-0.5 text-[9px]'
-            : 'gap-1 min-w-[5.75rem] justify-center px-3.5 py-1 text-[10px]'
+            : 'gap-0.5 justify-center px-1.5 py-1 text-[10px]'
       }`}
       aria-label="Entregar — arquivar OS"
     >
       {archivingId === card.id ? (
         <DynamicPill size="compact" />
-      ) : (
-        <ArrowRight className={isPatioVariant ? 'h-3.5 w-3.5' : 'h-3 w-3'} strokeWidth={2.5} aria-hidden />
-      )}
+      ) : isPatioVariant ? (
+        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+      ) : null}
       {compact ? 'OK' : 'Entregar'}
     </span>
   );
@@ -1022,7 +962,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                     className={`flex flex-col justify-center gap-1.5 ${
                       isSmartphone
                         ? 'w-full'
-                        : 'w-[15.25rem] shrink-0 self-stretch'
+                        : 'w-[13.5rem] shrink-0 self-stretch'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-1.5">
@@ -1039,16 +979,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                         className="h-5 w-px shrink-0 bg-zinc-300 dark:bg-white/25"
                         aria-hidden
                       />
-                      <ListaSuggestionPicker
+                      <LabLocationPicker
+                        location={m.uiLoc}
                         busy={m.busyLoc}
-                        currentId={m.uiLoc}
-                        ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
-                        optionRoundedClass="rounded-xl"
-                        menuMinWidth={180}
-                        options={locationOptions}
-                        triggerClassName="inline-flex min-h-[2rem] min-w-0 flex-1 items-center gap-1 rounded-xl border-0 bg-zinc-100/95 px-1.5 py-1 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.1] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.14] dark:active:bg-white/[0.18]"
-                        triggerLabel={locationTriggerNode(m.uiLoc)}
-                        onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
+                        partSummary={m.partSummary}
+                        onPick={(location) => onChangeLocation(card, location)}
                       />
                     </div>
                     <ListaSuggestionPicker
@@ -1056,7 +991,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       currentId={card.idList}
                       ariaLabel={`Etapa: ${m.statusConfig.label}`}
                       optionRoundedClass="rounded-2xl"
-                      menuMinWidth={200}
+                      menuMinWidth={248}
                       options={stageOptions.map((s) => ({
                         id: s.id,
                         label: s.name,
@@ -1103,7 +1038,7 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
         { key: 'origem', label: 'Origem', className: 'w-[8.5rem]' },
         { key: 'veiculo', label: 'Veículo / Cliente', className: 'min-w-[13rem]' },
         { key: 'local', label: 'Localização', className: 'min-w-[13.75rem] w-[13.75rem]' },
-        { key: 'etapa', label: 'Etapa', className: 'min-w-[18.5rem] pl-2 pr-3 text-right sm:pr-4' },
+        { key: 'etapa', label: 'Etapa', className: 'w-[18rem] pl-2 pr-3 sm:pl-2 sm:pr-4' },
       ];
 
   return (
@@ -1143,6 +1078,8 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                 role="link"
                 tabIndex={0}
                 data-apple-board-card={card.id}
+                data-stripe={m.isStripeRow ? 'true' : undefined}
+                data-new={m.isNewEntry ? 'true' : undefined}
                 style={cascadeStyleForIndex(rowIndex)}
                 onClick={(e) => openCardUnlessControl(e, card)}
                 onKeyDown={(e) => {
@@ -1250,16 +1187,11 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                       </div>
                     </td>
                     <td className={`relative ${cellPad}`}>
-                      <ListaSuggestionPicker
+                      <LabLocationPicker
+                        location={m.uiLoc}
                         busy={m.busyLoc}
-                        currentId={m.uiLoc}
-                        ariaLabel={`Localização: ${locationLabel(m.uiLoc)}`}
-                        optionRoundedClass="rounded-xl"
-                        menuMinWidth={200}
-                        options={locationOptions}
-                        triggerClassName="inline-flex w-full min-h-[2.75rem] items-center gap-2 rounded-[0.9rem] border-0 bg-zinc-100/90 px-2.5 py-1.5 text-left shadow-[inset_0_0.5px_0_rgba(255,255,255,0.85),0_8px_18px_-14px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-zinc-100 active:scale-[0.97] active:bg-zinc-200/80 disabled:opacity-55 dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.14),0_10px_24px_-14px_rgba(0,0,0,0.65)] dark:hover:bg-white/[0.13] dark:active:bg-white/[0.16]"
-                        triggerLabel={locationTriggerNode(m.uiLoc)}
-                        onPick={(id) => onChangeLocation(card, id as LabListaUiLocation)}
+                        partSummary={m.partSummary}
+                        onPick={(location) => onChangeLocation(card, location)}
                       />
                     </td>
                   </>
@@ -1270,15 +1202,23 @@ export const LabListaBoard: React.FC<LabListaBoardProps> = ({
                     currentId={card.idList}
                     ariaLabel={`Etapa: ${m.statusConfig.label}`}
                     optionRoundedClass="rounded-2xl"
-                    menuMinWidth={220}
+                    menuMinWidth={isPatioVariant ? 220 : 256}
                     options={stageOptions.map((s) => ({
                       id: s.id,
                       label: s.name,
                       style: s.style,
                     }))}
-                    triggerClassName={`ml-auto inline-flex w-full min-h-[2.65rem] min-w-[17.5rem] min-w-0 items-center gap-2 rounded-2xl border-0 px-3.5 py-2 text-left shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
+                    triggerClassName={`ml-auto inline-flex items-center border-0 text-left shadow-sm ${
+                      isPatioVariant
+                        ? 'w-full min-h-[2.65rem] min-w-[17.5rem] gap-2 rounded-2xl px-3.5 py-2'
+                        : 'w-[16.5rem] min-h-[2.25rem] gap-1.5 rounded-[10px] px-2.5 py-1.5'
+                    } transition hover:brightness-110 active:scale-[0.98] disabled:opacity-55 ${m.statusConfig.style}`}
                     triggerLabel={
-                      <span className="min-w-0 flex-1 whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.04em] !text-inherit">
+                      <span
+                        className={`min-w-0 flex-1 whitespace-nowrap font-semibold uppercase !text-inherit ${
+                          isPatioVariant ? 'text-[13px] tracking-[0.04em]' : 'text-[11px] tracking-[0.01em]'
+                        }`}
+                      >
                         {m.statusConfig.label}
                       </span>
                     }
