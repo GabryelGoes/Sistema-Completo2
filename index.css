@@ -1046,14 +1046,24 @@ html[data-home-hub-open-guard='1'] [data-modal-portal] * {
   transition: transform 140ms ease-out, background-color 120ms ease, filter 120ms ease;
 }
 
+/* Dentro do botão da etapa: cresce para a esquerda para não cobrir a seta. */
+.patio-deliver-btn.rounded-full {
+  transform-origin: 80% center;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .patio-deliver-btn:hover {
     z-index: 2;
+    transform: scale(1.2);
+  }
+
+  /* Largura total do cartão: acima disso o overflow do cartão corta as laterais. */
+  .patio-deliver-btn--full:hover {
     transform: scale(1.12);
   }
 
   .patio-deliver-btn:hover:active {
-    transform: scale(1.04);
+    transform: scale(1.1);
   }
 }
 
