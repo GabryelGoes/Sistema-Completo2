@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useState, useRef, useCallback, useMe
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
-import { RefreshCw, AlertCircle, ChevronDown, ChevronRight, ChevronLeft, User, X, Check, CheckCircle2, Circle, Plus, FileText, Calendar, Clock, Paperclip, ExternalLink, Trash2, DollarSign, Hash, Minus, Pencil, Save, Eye, History, CarFront, Search, Copy, ArrowRight, Camera, Image as ImageIcon, FolderOpen, Upload, FilePlus, ArchiveRestore, Printer, Smartphone, Mail, MapPin, Share2, Sparkles, Tag, Link2, Wrench, Gauge, MoreHorizontal, LayoutGrid, Columns3, Users, SortDesc, SortAsc, ListOrdered, List, Truck, RotateCw, RotateCcw, ClipboardList, LogOut, LogIn } from 'lucide-react';
+import { RefreshCw, AlertCircle, ChevronDown, ChevronRight, ChevronLeft, User, X, Check, Circle, Plus, FileText, Calendar, Clock, Paperclip, ExternalLink, Trash2, DollarSign, Hash, Minus, Pencil, Save, Eye, History, CarFront, Search, Copy, ArrowRight, Camera, Image as ImageIcon, FolderOpen, Upload, FilePlus, ArchiveRestore, Printer, Smartphone, Mail, MapPin, Share2, Sparkles, Tag, Link2, Wrench, Gauge, MoreHorizontal, LayoutGrid, Columns3, Users, SortDesc, SortAsc, ListOrdered, List, Truck, RotateCw, RotateCcw, ClipboardList, LogOut, LogIn } from 'lucide-react';
 import { PdfViewerModal } from '../PdfViewerModal';
 import { MechanicIcon } from '../ui/MechanicIcon';
 import { ReminderIcon } from '../ui/ReminderIcon';
@@ -7191,6 +7191,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
       await updateServiceOrderStatus(cardId, 'CANCELLED', actorOptions);
       setCards((prev) => prev.filter((c) => c.id !== cardId));
       setAbsentCards((prev) => prev.filter((c) => c.id !== cardId));
+      if (selectedCardRef.current?.id === cardId) closePatioPrimaryOverlays();
     } catch (error: any) {
       alert(error?.message ?? "Erro ao arquivar.");
     } finally {
@@ -10168,13 +10169,65 @@ export const PatioView: React.FC<PatioViewProps> = ({
         const modalListName = resolveCardStageLabel(selectedCard);
         const modalStatusConfig = getStatusConfig(modalListName, modalStageStatus);
         const modalListNameLower = modalListName.toLowerCase();
+        const modalNotApproved =
+          modalStageStatus === 'ORCAMENTO_NAO_APROVADO' ||
+          modalListNameLower.includes('não aprovado') ||
+          modalListNameLower.includes('nao aprovado');
+        // Mesmas etapas em que o card do quadro mostra "Entregar".
         const modalShowDeliver =
-          isModuleMode &&
           can('canArchiveCard') &&
-          (modalStageStatus === 'PRONTO_PRA_RETIRADA' ||
-            modalListNameLower.includes('pronto pra entrega') ||
-            modalListNameLower.includes('pronto pra retirada') ||
-            modalListNameLower.includes('não aprovado'));
+          (modalNotApproved ||
+            (isModuleMode
+              ? modalStageStatus === 'PRONTO_PRA_RETIRADA' ||
+                modalListNameLower.includes('pronto pra entrega') ||
+                modalListNameLower.includes('pronto pra retirada')
+              : modalStageStatus === 'FINALIZADO' || modalListNameLower.includes('finalizado')));
+        const confirmDeliverFromModal = () => {
+          if (archivingId === selectedCard.id) return;
+          setDeliverConfirm({
+            cardId: selectedCard.id,
+            ...buildDeliverConfirmCopy({
+              unit: isModuleMode ? 'peça' : 'veículo',
+              notApproved: modalNotApproved,
+            }),
+          });
+        };
+        /** Fica dentro do botão da etapa; por isso é span com role de botão. */
+        const renderModalDeliver = (size: 'desktop' | 'touch' | 'compact') =>
+          modalShowDeliver ? (
+            <span
+              role="button"
+              tabIndex={0}
+              title="Entregar"
+              aria-label="Entregar"
+              data-os-page-deliver=""
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                confirmDeliverFromModal();
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                e.stopPropagation();
+                confirmDeliverFromModal();
+              }}
+              className={`patio-deliver-btn inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent bg-zinc-900/90 font-semibold normal-case tracking-normal text-white shadow-sm hover:bg-zinc-800 dark:bg-zinc-800/90 ${
+                size === 'desktop'
+                  ? 'min-w-[6.5rem] gap-1.5 px-4 py-1.5 text-[12px]'
+                  : size === 'touch'
+                    ? 'gap-1 px-3 py-1.5 text-[12px]'
+                    : 'gap-1 px-2.5 py-1 text-[11px]'
+              }`}
+            >
+              {archivingId === selectedCard.id ? (
+                <DynamicPill size="compact" />
+              ) : (
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+              )}
+              Entregar
+            </span>
+          ) : null;
         const modalFromPatio = isModuleMode && isLabModuleFromPatio(selectedCard.desc);
         const modalHasLabUndelivered =
           !isModuleMode &&
@@ -11267,44 +11320,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               {modalListName}
                             </span>
                           </span>
-                          {modalShowDeliver ? (
-                            <span
-                              role="button"
-                              tabIndex={0}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                if (archivingId === selectedCard.id) return;
-                                const copy = buildDeliverConfirmCopy({
-                                  unit: 'veículo',
-                                  notApproved: modalListNameLower.includes('não aprovado'),
-                                });
-                                setDeliverConfirm({ cardId: selectedCard.id, ...copy });
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key !== 'Enter' && e.key !== ' ') return;
-                                e.preventDefault();
-                                e.stopPropagation();
-                                if (archivingId === selectedCard.id) return;
-                                const copy = buildDeliverConfirmCopy({
-                                  unit: 'veículo',
-                                  notApproved: modalListNameLower.includes('não aprovado'),
-                                });
-                                setDeliverConfirm({ cardId: selectedCard.id, ...copy });
-                              }}
-                              className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-600/50 bg-white/90 font-semibold text-emerald-700 shadow-sm ${
-                                patioOsStageCompact ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[10px]'
-                              }`}
-                              aria-label="Entregue — arquivar OS"
-                            >
-                              {archivingId === selectedCard.id ? (
-                                <DynamicPill size="compact" />
-                              ) : (
-                                <CheckCircle2 className="h-3 w-3" aria-hidden />
-                              )}
-                              Entregue
-                            </span>
-                          ) : null}
+                          {renderModalDeliver(patioOsStageCompact ? 'compact' : 'touch')}
                           <span
                             className={`inline-flex shrink-0 items-center gap-0.5 rounded-full font-bold ${
                               patioOsStageCompact ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1.5 text-[11px]'
@@ -11398,42 +11414,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                             className={`${patioVehicleVm.stagePill} ${isExternalRepairStatus(modalStageStatus) ? '!text-white' : '!text-black dark:!text-black'} ${modalStatusConfig.style}`}
                           >
                             {modalListName}
-                            {modalShowDeliver ? (
-                              <span
-                                role="button"
-                                tabIndex={0}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  if (archivingId === selectedCard.id) return;
-                                  const copy = buildDeliverConfirmCopy({
-                                    unit: 'peça',
-                                    notApproved: modalListNameLower.includes('não aprovado'),
-                                  });
-                                  setDeliverConfirm({ cardId: selectedCard.id, ...copy });
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key !== 'Enter' && e.key !== ' ') return;
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  if (archivingId === selectedCard.id) return;
-                                  const copy = buildDeliverConfirmCopy({
-                                    unit: 'peça',
-                                    notApproved: modalListNameLower.includes('não aprovado'),
-                                  });
-                                  setDeliverConfirm({ cardId: selectedCard.id, ...copy });
-                                }}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/70 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
-                                aria-label="Entregue — arquivar OS"
-                              >
-                                {archivingId === selectedCard.id ? (
-                                  <DynamicPill size="compact" />
-                                ) : (
-                                  <CheckCircle2 className="h-3 w-3" aria-hidden />
-                                )}
-                                Entregue
-                              </span>
-                            ) : null}
+                            {renderModalDeliver('touch')}
                             <ChevronDown
                               className={`h-4 w-4 shrink-0 opacity-90 ${isExternalRepairStatus(modalStageStatus) ? 'text-white' : 'text-black dark:text-black'}`}
                               aria-hidden
@@ -11932,7 +11913,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
                               }}
                               title="Alterar etapa"
                               aria-label={`Alterar etapa: ${modalListName}`}
-                              className={`patio-vm-card patio-vm-meta-card group relative order-5 col-start-2 flex w-full min-h-[3rem] cursor-pointer items-center overflow-hidden rounded-[16px] border-2 text-left shadow-[0_6px_24px_-10px_rgba(0,0,0,0.14)] transition-all duration-200 hover:brightness-110 active:scale-[0.99] ${
+                              className={`patio-vm-card patio-vm-meta-card group relative order-5 ${
+                                modalShowDeliver && patioVehicleVm.mode === 'mobile' ? 'col-span-2' : 'col-start-2'
+                              } flex w-full min-h-[3rem] cursor-pointer items-center overflow-hidden rounded-[16px] border-2 text-left shadow-[0_6px_24px_-10px_rgba(0,0,0,0.14)] transition-all duration-200 hover:brightness-110 active:scale-[0.99] ${
                                 isExternalRepairStatus(modalStageStatus) ? '!text-white' : '!text-black dark:!text-black'
                               } ${modalStatusConfig.style}`}
                             >
@@ -11950,6 +11933,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                 >
                                   {modalListName}
                                 </p>
+                                {renderModalDeliver('compact')}
                                 <ChevronDown
                                   className={`shrink-0 opacity-90 ${
                                     patioVehicleVm.mode === 'mobile' ? 'h-3.5 w-3.5' : 'h-4 w-4'
@@ -13810,42 +13794,7 @@ export const PatioView: React.FC<PatioViewProps> = ({
                                     <span className={`min-w-0 flex-1 text-left text-[15px] font-bold uppercase leading-snug xl:text-[16px] ${isExternalRepairStatus(modalStageStatus) ? '!text-white' : '!text-black dark:!text-black'}`}>
                                       {modalListName}
                                     </span>
-                                    {modalShowDeliver ? (
-                                      <span
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={(e) => {
-                                          e.preventDefault();
-                                          e.stopPropagation();
-                                          if (archivingId === selectedCard.id) return;
-                                          const copy = buildDeliverConfirmCopy({
-                                            unit: 'peça',
-                                            notApproved: modalListNameLower.includes('não aprovado'),
-                                          });
-                                          setDeliverConfirm({ cardId: selectedCard.id, ...copy });
-                                        }}
-                                        onKeyDown={(e) => {
-                                          if (e.key !== 'Enter' && e.key !== ' ') return;
-                                          e.preventDefault();
-                                          e.stopPropagation();
-                                          if (archivingId === selectedCard.id) return;
-                                          const copy = buildDeliverConfirmCopy({
-                                            unit: 'peça',
-                                            notApproved: modalListNameLower.includes('não aprovado'),
-                                          });
-                                          setDeliverConfirm({ cardId: selectedCard.id, ...copy });
-                                        }}
-                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/70 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
-                                        aria-label="Entregue — arquivar OS"
-                                      >
-                                        {archivingId === selectedCard.id ? (
-                                          <DynamicPill size="compact" />
-                                        ) : (
-                                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-                                        )}
-                                        Entregue
-                                      </span>
-                                    ) : null}
+                                    {renderModalDeliver('desktop')}
                                     <ChevronDown
                                       className={`h-5 w-5 shrink-0 opacity-90 ${isExternalRepairStatus(modalStageStatus) ? 'text-white' : 'text-black dark:text-black'}`}
                                     />
