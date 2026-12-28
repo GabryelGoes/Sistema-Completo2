@@ -10215,7 +10215,9 @@ export const PatioView: React.FC<PatioViewProps> = ({
               }}
               className={`patio-deliver-btn inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent bg-zinc-900/90 font-semibold normal-case tracking-normal text-white shadow-sm hover:bg-zinc-800 dark:bg-zinc-800/90 ${
                 size === 'desktop'
-                  ? 'min-w-[6.5rem] gap-1.5 px-4 py-1.5 text-[12px]'
+                  ? isModuleMode
+                    ? 'min-w-[6.5rem] gap-1.5 px-4 py-1.5 text-[12px]'
+                    : 'gap-1 px-2.5 py-0.5 text-[11px]'
                   : size === 'touch'
                     ? 'gap-1 px-3 py-1.5 text-[12px]'
                     : 'gap-1 px-2.5 py-1 text-[11px]'
