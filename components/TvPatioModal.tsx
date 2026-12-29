@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Trash2, Plus, ImagePlus, Sparkles, ChevronRight, Eye, ListVideo, Pencil, ChevronUp, ChevronDown, Save, Pin, Bell, Volume2, Clock, CloudUpload, Film, HardDrive } from 'lucide-react';
+import { Trash2, Plus, ImagePlus, ChevronUp, ChevronDown, Save, Pin, Bell, Volume2, ChevronDown as ChevronDownIcon } from 'lucide-react';
 import type { TvMediaObjectFit, TvMediaItem, TvScope, TvSlide, TvSlideType } from '../services/apiService';
 import {
   getTvManage,
@@ -19,11 +19,10 @@ import {
 } from '../services/apiService';
 import type { TvChimeAlert, TvChimeKind, TvChimeScheduleConfig } from '../utils/tvChimeSchedule';
 import { defaultTvChimeSchedule, normalizeTimeHHmm } from '../utils/tvChimeSchedule';
-import { playTvChimePreSound, playTvChimeSound } from '../utils/tvChimeAudio';
+import { playTvChimeSound } from '../utils/tvChimeAudio';
 import { useTvChimeSchedule, type TvChimeFirePayload } from '../hooks/useTvChimeSchedule';
 import { TvChimeBannerCard } from './TvChimeBannerCard';
 import { TvPatioPreview } from './TvPatioPreview';
-import { tvHub } from './tv/tvHubTheme';
 import { useTvLiveBoardRotation } from '../hooks/useTvLiveBoardRotation';
 import { mapServiceOrdersToTvBoard, type TvBoardItem } from '../utils/tvBoardPreview';
 import { ModalPortal } from './ui/ModalPortal';
@@ -34,45 +33,28 @@ import {
   desktopShellViewportOverlayClass,
   touchModuleOverlayBelowTopbarClass,
 } from '../utils/desktopShellOverlay';
-import { isTvImageFile, isTvVideoFile, TV_VIDEO_ACCEPT } from '../utils/tvMediaFile';
-import {
-  isLocalVideoMediaUrl,
-  localVideoMediaFileName,
-  selectPcVideoForTvSlide,
-} from '../utils/tvLocalVideoAdmin';
+import { isTvImageFile, isTvVideoFile } from '../utils/tvMediaFile';
+import { selectPcVideoForTvSlide } from '../utils/tvLocalVideoAdmin';
 import { mediaPlaylistForSave, normalizeMediaPlaylist } from '../utils/tvSlideVideo';
 import type { TvVideoLayoutMode } from '../utils/tvVideoSettings';
 import { DEFAULT_TV_VIDEO_SETTINGS } from '../utils/tvVideoSettings';
-
 import { DynamicPill } from './ui/DynamicPill';
-function videoUrlLabel(url: string): string {
-  if (isLocalVideoMediaUrl(url)) return localVideoMediaFileName(url);
-  try {
-    const name = new URL(url).pathname.split('/').pop();
-    return name || url;
-  } catch {
-    return url.length > 48 ? `${url.slice(0, 45)}…` : url;
-  }
-}
+import { AnchoredHelp } from './ui/AnchoredHelp';
+import { TvAdminSwitch } from './tv/TvAdminSwitch';
+import { TvVideoMediaBlock } from './tv/TvVideoMediaBlock';
 
-function addVideoToPlaylist(playlist: string[], url: string): string[] {
-  const trimmed = url.trim();
-  if (!trimmed || playlist.includes(trimmed)) return playlist;
-  return [...playlist, trimmed];
-}
-
-const SLIDE_TYPES: { value: TvSlideType; label: string; hint: string }[] = [
-  { value: 'notice', label: 'Aviso', hint: 'Texto em destaque' },
-  { value: 'alert', label: 'Alerta', hint: 'Urgente, vermelho' },
-  { value: 'image', label: 'Imagem', hint: 'Arquivo ou URL' },
-  { value: 'video', label: 'Vídeo', hint: 'Arquivo ou URL / YouTube' },
-  { value: 'goal', label: 'Meta', hint: 'Barra no slide' },
+const SLIDE_TYPES: { value: TvSlideType; label: string }[] = [
+  { value: 'notice', label: 'Aviso' },
+  { value: 'alert', label: 'Alerta' },
+  { value: 'image', label: 'Imagem' },
+  { value: 'video', label: 'Vídeo' },
+  { value: 'goal', label: 'Meta' },
 ];
 
-const MEDIA_FIT_OPTIONS: { value: TvMediaObjectFit; label: string; hint: string }[] = [
-  { value: 'cover', label: 'Preencher', hint: 'Corta bordas, sem distorcer' },
-  { value: 'contain', label: 'Inteira', hint: 'Proporção original, faixas pretas' },
-  { value: 'fill', label: 'Esticar', hint: 'Ocupa tudo (pode distorcer)' },
+const MEDIA_FIT_OPTIONS: { value: TvMediaObjectFit; label: string }[] = [
+  { value: 'cover', label: 'Preencher' },
+  { value: 'contain', label: 'Inteira' },
+  { value: 'fill', label: 'Esticar' },
 ];
 
 const CHIME_WEEKDAY_OPTS: { v: number; short: string }[] = [
@@ -85,225 +67,21 @@ const CHIME_WEEKDAY_OPTS: { v: number; short: string }[] = [
   { v: 6, short: 'Sáb' },
 ];
 
-const tvMediaTokens = tvHub(false);
-const tvMediaLabel = tvMediaTokens.mediaLabel;
-const tvMediaPress = tvMediaTokens.chipPress;
+const SLIDE_TYPE_LABEL: Record<TvSlideType, string> = {
+  notice: 'Aviso',
+  alert: 'Alerta',
+  image: 'Imagem',
+  video: 'Vídeo',
+  goal: 'Meta',
+};
 
-function formatMediaDate(iso: string): string {
-  if (!iso) return '';
-  try {
-    return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
-  } catch {
-    return '';
-  }
+function addVideoToPlaylist(playlist: string[], url: string): string[] {
+  const trimmed = url.trim();
+  if (!trimmed || playlist.includes(trimmed)) return playlist;
+  return [...playlist, trimmed];
 }
 
-interface TvVideoMediaBlockProps {
-  playlist: string[];
-  onPlaylistChange: (urls: string[]) => void;
-  onPickPcVideo: () => void;
-  cloudFileInputId: string;
-  onCloudFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  uploading: boolean;
-  uploadFeedback: { tone: 'error' | 'success'; text: string } | null;
-  videos: TvMediaItem[];
-  libraryLoading: boolean;
-  onDeleteVideo: (item: TvMediaItem) => void;
-  deletingId: string | null;
-}
 
-function TvVideoMediaBlock({
-  playlist,
-  onPlaylistChange,
-  onPickPcVideo,
-  cloudFileInputId,
-  onCloudFileChange,
-  uploading,
-  uploadFeedback,
-  videos,
-  libraryLoading,
-  onDeleteVideo,
-  deletingId,
-}: TvVideoMediaBlockProps) {
-  const [linkDraft, setLinkDraft] = useState('');
-
-  const removeAt = (index: number) => onPlaylistChange(playlist.filter((_, i) => i !== index));
-  const move = (index: number, dir: -1 | 1) => {
-    const next = index + dir;
-    if (next < 0 || next >= playlist.length) return;
-    const copy = [...playlist];
-    [copy[index], copy[next]] = [copy[next], copy[index]];
-    onPlaylistChange(copy);
-  };
-
-  return (
-    <div className="space-y-3">
-      <div className="rounded-2xl border border-[#007AFF]/25 bg-blue-50/60 dark:bg-blue-950/40 px-3 py-2.5">
-        <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Vídeos na rotação desta página</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
-          Adicione quantos vídeos quiser no mesmo slide. Na TV: páginas do pátio → slide de vídeo (1º arquivo) →
-          páginas do pátio → mesmo slide (2º arquivo) → e assim por diante, alternando a cada volta.
-        </p>
-      </div>
-
-      {playlist.length > 0 ? (
-        <ul className="space-y-2">
-          {playlist.map((url, index) => (
-            <li
-              key={`${url}-${index}`}
-              className="flex items-center gap-2 rounded-2xl border border-zinc-200/90 dark:border-white/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-2"
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-[11px] font-black text-white">
-                {index + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">{videoUrlLabel(url)}</p>
-                {isLocalVideoMediaUrl(url) && (
-                  <p className="truncate text-[10px] text-emerald-700 dark:text-emerald-400">Pasta do PC · {localVideoMediaFileName(url)}</p>
-                )}
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => move(index, -1)}
-                  disabled={index === 0}
-                  className={`rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-white/[0.08] ${tvMediaPress}`}
-                  title="Subir"
-                >
-                  <ChevronUp className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => move(index, 1)}
-                  disabled={index === playlist.length - 1}
-                  className={`rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-white/[0.08] ${tvMediaPress}`}
-                  title="Descer"
-                >
-                  <ChevronDown className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeAt(index)}
-                  className={`rounded-lg p-1.5 text-red-500 hover:bg-red-50 ${tvMediaPress}`}
-                  title="Remover"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 dark:bg-zinc-900/60 px-3 py-4 text-center text-[12px] text-zinc-500 dark:text-zinc-400">
-          Nenhum vídeo na rotação. Adicione pelo botão abaixo ou pela nuvem.
-        </p>
-      )}
-
-      <button
-        type="button"
-        onClick={onPickPcVideo}
-        disabled={uploading}
-        className={`flex w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-emerald-500/50 bg-emerald-50/70 py-8 text-[15px] font-semibold text-emerald-900 hover:border-emerald-600 hover:bg-emerald-50 ${tvMediaPress} ${
-          uploading ? 'opacity-50' : ''
-        }`}
-      >
-        <span className="inline-flex items-center gap-2">
-          {uploading ? <DynamicPill /> : <HardDrive className="w-5 h-5" />}
-          {uploading ? 'Configurando vídeo…' : 'Adicionar vídeo do computador'}
-        </span>
-        <span className="text-[11px] font-normal text-emerald-800/85">Um clique por vídeo · sem limite de tamanho</span>
-      </button>
-
-      {uploadFeedback && (
-        <p
-          className={`rounded-2xl px-3 py-2 text-[12px] font-medium ${
-            uploadFeedback.tone === 'error'
-              ? 'bg-red-50 text-red-700 border border-red-200'
-              : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-          }`}
-        >
-          {uploadFeedback.text}
-        </p>
-      )}
-
-      <details className="rounded-2xl border border-zinc-200/80 dark:border-white/[0.1] bg-zinc-50/80 dark:bg-zinc-900/60 p-3">
-        <summary className="cursor-pointer text-[12px] font-semibold text-zinc-700 dark:text-zinc-300">
-          Ou enviar vídeo curto na nuvem (até {TV_SHORT_VIDEO_MAX_MB} MB)
-        </summary>
-        <div className="mt-3 space-y-3">
-          <label
-            htmlFor={cloudFileInputId}
-            className={`flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#007AFF]/40 bg-blue-50/50 py-5 text-[14px] font-medium text-[#007AFF] ${tvMediaPress} ${
-              uploading ? 'pointer-events-none opacity-50' : 'cursor-pointer'
-            }`}
-          >
-            {uploading ? <DynamicPill /> : <CloudUpload className="w-5 h-5" />}
-            Enviar para a nuvem
-          </label>
-          <input
-            id={cloudFileInputId}
-            type="file"
-            accept={TV_VIDEO_ACCEPT}
-            className="sr-only"
-            disabled={uploading}
-            onChange={onCloudFileChange}
-          />
-          {libraryLoading ? (
-            <p className="text-[12px] text-zinc-500 dark:text-zinc-400">Carregando biblioteca…</p>
-          ) : videos.length > 0 ? (
-            <ul className="max-h-36 space-y-1.5 overflow-y-auto">
-              {videos.map((v) => (
-                <li key={v.id} className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onPlaylistChange(addVideoToPlaylist(playlist, v.mediaUrl))}
-                    className={`min-w-0 flex-1 truncate rounded-xl border border-zinc-200/80 bg-white px-2.5 py-2 text-left text-[12px] font-medium text-zinc-800 dark:border-white/[0.1] dark:bg-zinc-900 dark:text-zinc-200 ${tvMediaPress}`}
-                  >
-                    + {v.title || v.fileName}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteVideo(v)}
-                    disabled={deletingId === v.id}
-                    className={`shrink-0 rounded-lg p-2 text-red-500 hover:bg-red-50 disabled:opacity-40 ${tvMediaPress}`}
-                    title="Excluir da biblioteca"
-                  >
-                    {deletingId === v.id ? <DynamicPill size="compact" /> : <Trash2 className="h-4 w-4" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      </details>
-
-      <details className="rounded-2xl border border-zinc-200/80 dark:border-white/[0.1] bg-zinc-50/80 dark:bg-zinc-900/60 p-3">
-        <summary className="cursor-pointer text-[12px] font-semibold text-zinc-700 dark:text-zinc-300">
-          Ou link da internet (YouTube, etc.)
-        </summary>
-        <div className="mt-3 flex gap-2">
-          <input
-            value={linkDraft}
-            onChange={(e) => setLinkDraft(e.target.value)}
-            className="min-w-0 flex-1 rounded-2xl border border-zinc-200/90 dark:border-white/[0.12] bg-white dark:bg-zinc-900 px-4 py-3 text-[14px]"
-            placeholder="https://..."
-          />
-          <button
-            type="button"
-            onClick={() => {
-              if (!linkDraft.trim()) return;
-              onPlaylistChange(addVideoToPlaylist(playlist, linkDraft));
-              setLinkDraft('');
-            }}
-            className={`shrink-0 rounded-2xl bg-zinc-900 px-4 py-3 text-[13px] font-bold text-white ${tvMediaPress}`}
-          >
-            Adicionar
-          </button>
-        </div>
-      </details>
-    </div>
-  );
-}
 
 function newTvChimeAlertId(): string {
   return typeof globalThis.crypto?.randomUUID === 'function'
@@ -626,11 +404,6 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       draftSlide,
       librarySlide,
     ]
-  );
-
-  const currentTypeMeta = useMemo(
-    () => SLIDE_TYPES.find((t) => t.value === newType),
-    [newType]
   );
 
   const onChimeFire = useCallback((payload: TvChimeFirePayload) => {
@@ -1197,12 +970,6 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     }
   };
 
-  const hub = tvHub(isDesktopShell);
-  const iosCard = hub.card;
-  const tvPatioShellBg = hub.shellBg;
-  const iosInput = hub.input;
-  const iosLabel = hub.label;
-  const sectionPad = hub.sectionPad;
 
   const livePreviewSlide =
     previewTab === 'live'
@@ -1216,6 +983,13 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     liveBoardFrame && liveBoard.totalPages > 0
       ? `PÁGINA ${liveBoard.page + 1} · ${liveBoard.totalPages}`
       : null;
+
+  const setScope = (scope: TvScope) => {
+    setTvScope(scope);
+    setPreviewTab('live');
+    setEditingSlideId(null);
+    setEditForm(null);
+  };
 
   return (
     <ModalPortal manageBackLayer onRequestClose={onClose}>
@@ -1250,101 +1024,70 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         </div>
       )}
       <div
-        className={`${isDesktopShell ? 'rda-native-tv-admin ' : ''}${hub.shellMotion} relative flex min-h-0 flex-1 flex-col overflow-hidden text-zinc-900 dark:text-zinc-100 max-lg:portrait:overflow-y-auto max-lg:portrait:overflow-x-hidden max-lg:landscape:flex-col lg:grid lg:min-h-0 ${
-          isDesktopShell ? 'h-full w-full max-w-none' : 'h-full w-full max-w-none'
-        } ${
+        className={`${isDesktopShell ? 'rda-native-tv-admin ' : ''}tv-admin tv-hub-shell-in relative flex min-h-0 flex-1 flex-col overflow-hidden max-lg:portrait:overflow-y-auto max-lg:portrait:overflow-x-hidden max-lg:landscape:flex-col lg:grid lg:min-h-0 h-full w-full max-w-none ${
           dataReady
             ? isDesktopShell
               ? 'lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,40%)]'
               : 'lg:grid-cols-[minmax(0,1fr)_min(420px,100%)]'
             : 'lg:grid-cols-1'
-        } lg:grid-rows-[auto_minmax(0,1fr)] ${tvPatioShellBg} rounded-none border-0 shadow-none`}
+        } lg:grid-rows-[auto_minmax(0,1fr)]`}
       >
-        {/* Título/fechar: ModuleTopbar no tablet/mobile. */}
-
-        {/* Cabeçalho: em portrait fica no topo; em telas largas, canto superior esquerdo do grid */}
-        <header
-          className={`${hub.chrome} shrink-0 px-6 sm:px-8 max-lg:landscape:order-2 lg:col-start-1 lg:row-start-1 lg:pr-12 ${
-            isDesktopShell ? 'pt-4 pb-4' : 'pt-4 pb-4'
-          }`}
-        >
-          <div
-            className={`${hub.segmentTrack} max-w-md`}
-            role="group"
-            aria-label="Escopo da TV"
-          >
+        <header className="tv-admin-header shrink-0 px-4 py-3 max-lg:landscape:order-2 lg:col-start-1 lg:row-start-1 sm:px-5">
+          <div className="tv-admin-segment" role="group" aria-label="Escopo da TV">
             <button
               type="button"
-              onClick={() => {
-                setTvScope('patio');
-                setPreviewTab('live');
-                setEditingSlideId(null);
-                setEditForm(null);
-              }}
-              className={hub.segmentItem(tvScope === 'patio')}
+              onClick={() => setScope('patio')}
+              className="tv-admin-segment__btn apple-press"
               aria-pressed={tvScope === 'patio'}
             >
-              TV Pátio
+              Pátio
             </button>
             <button
               type="button"
-              onClick={() => {
-                setTvScope('laboratorio');
-                setPreviewTab('live');
-                setEditingSlideId(null);
-                setEditForm(null);
-              }}
-              className={hub.segmentItem(tvScope === 'laboratorio', 'lab')}
+              onClick={() => setScope('laboratorio')}
+              className="tv-admin-segment__btn tv-admin-segment__btn--lab apple-press"
               aria-pressed={tvScope === 'laboratorio'}
             >
-              TV Laboratório
+              Laboratório
             </button>
           </div>
         </header>
 
-        {/* Preview — em portrait: logo abaixo do cabeçalho; em lg: coluna direita */}
         {dataReady && (
           <div
-            className={`flex max-lg:landscape:order-1 shrink-0 flex-col border-b border-zinc-200/60 dark:border-white/[0.08] bg-transparent lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-b-0 lg:border-l lg:border-t-0 lg:border-zinc-200/50 dark:lg:border-white/[0.08] ${
-              isDesktopShell ? 'px-4 py-4' : 'px-5 py-8 lg:py-10'
+            className={`flex max-lg:landscape:order-1 shrink-0 flex-col border-b border-[var(--rda-separator)] bg-transparent lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-b-0 lg:border-l ${
+              isDesktopShell ? 'px-4 py-4' : 'px-4 py-5'
             }`}
           >
-            <div className="portrait:order-2 lg:order-1 max-lg:portrait:mt-9">
-              <div className={`flex items-center gap-2 ${isDesktopShell ? 'mb-2' : 'mb-4 max-lg:portrait:mb-5'}`}>
-                <Eye className="h-4 w-4 text-[#007AFF]" />
-                <span className={hub.eyebrow}>Preview ao vivo</span>
+            <div className="portrait:order-2 lg:order-1">
+              <div className="tv-admin-preview-head">
+                <h2>Preview</h2>
                 {previewTab === 'live' && liveBoard.queueLength > 0 ? (
-                  <span className="ml-auto rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  <span className="tv-admin-page-pill">
                     {liveBoard.page + 1}/{liveBoard.totalPages}
                     {boardLoading ? ' · …' : ''}
                   </span>
                 ) : null}
               </div>
 
-              <div
-                className={`grid grid-cols-3 gap-1 ${hub.segmentTrack} ${isDesktopShell ? 'mb-3' : 'mb-5'}`}
-                role="tablist"
-                aria-label="Modo do preview"
-              >
+              <div className="tv-admin-preview-tabs" role="tablist" aria-label="Modo do preview" style={{ marginBottom: 12 }}>
                 <button
                   type="button"
                   role="tab"
                   aria-selected={previewTab === 'live'}
                   onClick={() => setPreviewTab('live')}
-                  className={hub.previewSegmentItem(previewTab === 'live')}
+                  className="tv-admin-preview-tabs__btn apple-press"
                 >
-                  <Eye className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">Ao vivo</span>
+                  Ao vivo
                 </button>
                 <button
                   type="button"
                   role="tab"
                   aria-selected={previewTab === 'draft'}
                   onClick={() => setPreviewTab('draft')}
-                  className={hub.previewSegmentItem(previewTab === 'draft')}
+                  className="tv-admin-preview-tabs__btn apple-press"
                 >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">Rascunho</span>
+                  Rascunho
                 </button>
                 <button
                   type="button"
@@ -1352,10 +1095,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   aria-selected={previewTab === 'library'}
                   onClick={() => setPreviewTab('library')}
                   disabled={slides.length === 0}
-                  className={`${hub.previewSegmentItem(previewTab === 'library')} disabled:opacity-35`}
+                  className="tv-admin-preview-tabs__btn apple-press"
                 >
-                  <ListVideo className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">Na fila</span>
+                  Na fila
                 </button>
               </div>
 
@@ -1363,11 +1105,13 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                 <select
                   value={libraryPreviewId ?? ''}
                   onChange={(e) => setLibraryPreviewId(e.target.value || null)}
-                  className={`${iosInput} mb-4 text-[13px]`}
+                  className="tv-admin-select"
+                  style={{ marginBottom: 12 }}
+                  aria-label="Slide da fila"
                 >
                   {slides.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.title || s.slideType} ({s.isActive === false ? 'pausado' : 'ativo'})
+                      {s.title || SLIDE_TYPE_LABEL[s.slideType]} · {s.isActive === false ? 'pausado' : 'ativo'}
                     </option>
                   ))}
                 </select>
@@ -1407,36 +1151,20 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                 }
               />
             </div>
-
-            <p className={`portrait:order-3 px-1 text-center lg:order-3 ${hub.caption} ${isDesktopShell ? 'mt-3' : 'mt-5'}`}>
-              {previewTab === 'live'
-                ? tvScope === 'laboratorio'
-                  ? 'Espelha a TV do Laboratório: páginas de peças/módulos + slides da rotação.'
-                  : 'Espelha a TV do Pátio: páginas de veículos + slides da rotação.'
-                : previewTab === 'library'
-                  ? 'Mostra o slide selecionado na fila. Ao adicionar mídia à rotação, ele aparece aqui.'
-                  : 'Rascunho do novo slide antes de adicionar à rotação.'}
-            </p>
           </div>
         )}
 
-        {/* Coluna principal (cards) — em portrait fica após o preview */}
         <div
           className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain max-lg:portrait:flex-none max-lg:portrait:overflow-visible max-lg:landscape:order-3 lg:col-start-1 lg:row-start-2 ${
-            isDesktopShell ? 'px-4 pb-4 lg:pr-6' : 'px-6 pb-8 sm:px-8 lg:pr-12'
+            isDesktopShell ? 'px-4 pb-4 lg:pr-5' : 'px-4 pb-8 sm:px-5'
           }`}
-          style={undefined}
         >
-          <div className={`${hub.stack} ${hub.panelMotion}`}>
+          <div className="tv-admin-stack tv-hub-panel-in">
             {!dataReady &&
               (error ? (
-                <div className={`${iosCard} ${isDesktopShell ? 'p-4' : 'p-6 sm:p-8'} ${hub.stackTight} text-center`}>
-                  <p className="text-[14px] text-red-600">{error}</p>
-                  <button
-                    type="button"
-                    onClick={() => void load()}
-                    className={hub.btnPrimary}
-                  >
+                <div className="tv-admin-card tv-admin-card--status">
+                  <p className="tv-admin-error">{error}</p>
+                  <button type="button" onClick={() => void load()} className="tv-admin-btn tv-admin-btn--primary apple-press">
                     Tentar novamente
                   </button>
                 </div>
@@ -1445,41 +1173,29 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
               ))}
             {dataReady && (
               <>
-                {/* Meta semanal */}
-                <section className={`${iosCard} ${sectionPad}`}>
-                  <p className={iosLabel}>Meta semanal · barra superior na TV</p>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 p-3 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/50">
-                    <div>
-                      <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Exibir barra na TV</p>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Liga/desliga a faixa de meta (apenas nas páginas de veículos).</p>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={showWeeklyBar}
-                      onClick={() => setShowWeeklyBar((v) => !v)}
-                      className={`relative h-8 w-[51px] shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 ${
-                        showWeeklyBar ? 'bg-[#34C759]' : 'bg-zinc-300'
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-0.5 left-0.5 block h-7 w-7 rounded-full bg-white dark:bg-zinc-900 shadow-md transition-transform duration-200 ease-out ${
-                          showWeeklyBar ? 'translate-x-[22px]' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
+                <section className="tv-admin-card">
+                  <div className="tv-admin-card__head">
+                    <h2 className="tv-admin-card__title">Meta semanal</h2>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="tv-admin-row">
+                    <p className="tv-admin-row__label">Barra na TV</p>
+                    <TvAdminSwitch
+                      checked={showWeeklyBar}
+                      onChange={() => setShowWeeklyBar((v) => !v)}
+                      label="Exibir barra de meta na TV"
+                    />
+                  </div>
+                  <div className="tv-admin-grid-3" style={{ marginTop: 12 }}>
                     <div>
-                      <label className="text-[12px] text-zinc-500 dark:text-zinc-400 mb-1.5 block">Rótulo</label>
+                      <label className="tv-admin-label">Rótulo</label>
                       <input
                         value={weeklyLabel}
                         onChange={(e) => setWeeklyLabel(e.target.value)}
-                        className={iosInput}
+                        className="tv-admin-input"
                       />
                     </div>
                     <div>
-                      <label className="text-[12px] text-zinc-500 dark:text-zinc-400 mb-1.5 block">Atual (R$)</label>
+                      <label className="tv-admin-label">Atual (R$)</label>
                       <input
                         type="text"
                         inputMode="numeric"
@@ -1489,12 +1205,12 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                           const d = e.target.value.replace(/\D/g, '');
                           setWeeklyCurrentStr(d === '' ? '' : String(Number(d)));
                         }}
-                        className={iosInput}
+                        className="tv-admin-input"
                         placeholder="0"
                       />
                     </div>
                     <div>
-                      <label className="text-[12px] text-zinc-500 dark:text-zinc-400 mb-1.5 block">Meta (R$)</label>
+                      <label className="tv-admin-label">Meta (R$)</label>
                       <input
                         type="text"
                         inputMode="numeric"
@@ -1504,7 +1220,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                           const d = e.target.value.replace(/\D/g, '');
                           setWeeklyTargetStr(d === '' ? '' : String(Number(d)));
                         }}
-                        className={iosInput}
+                        className="tv-admin-input"
                         placeholder="0"
                       />
                     </div>
@@ -1513,62 +1229,43 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                     type="button"
                     onClick={() => void saveWeekly()}
                     disabled={loading}
-                    className={hub.btnLink}
+                    className="tv-admin-btn tv-admin-btn--primary apple-press"
+                    style={{ marginTop: 12 }}
                   >
-                    Salvar meta semanal
+                    Salvar meta
                   </button>
                 </section>
 
-                {/* Avisos por horário (rotina da oficina) — detalhe minimizado por defeito */}
-                <section className={`${iosCard} ${sectionPad}`}>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:justify-between sm:gap-4">
+                <section className="tv-admin-card">
+                  <div className="tv-admin-row" style={{ background: 'transparent', padding: 0 }}>
                     <button
                       type="button"
                       onClick={() => setChimeSectionExpanded((v) => !v)}
-                      className={`flex min-w-0 flex-1 items-start gap-3 rounded-2xl border border-transparent p-1 text-left hover:border-zinc-200/80 hover:bg-zinc-50/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/35 dark:hover:border-white/[0.14] dark:hover:bg-white/[0.05] sm:items-center sm:py-0.5 ${hub.chipPress}`}
+                      className="tv-admin-collapse apple-press"
                       aria-expanded={chimeSectionExpanded}
                       aria-controls="tv-chime-settings-panel"
                       id="tv-chime-settings-summary"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#007AFF]/25 bg-[#007AFF]/10">
-                        <Clock className="h-5 w-5 text-[#007AFF]" strokeWidth={2.2} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className={iosLabel}>Rotina inteligente · horários</p>
-                        <h3 className="text-[16px] font-semibold text-zinc-900 dark:text-zinc-100">Avisos programados na TV</h3>
-                        <p className="mt-1 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">
-                          {chimeSectionExpanded
-                            ? 'Toque de novo para minimizar as opções abaixo.'
-                            : `${enabledChimeAlerts.length} aviso(s) ativo(s) · rotina ${
-                                chimeConfig.masterEnabled ? 'ligada' : 'desligada'
-                              } · toque para expandir`}
+                      <div className="tv-admin-collapse__text">
+                        <h2>Avisos programados</h2>
+                        <p>
+                          {enabledChimeAlerts.length} ativo{enabledChimeAlerts.length === 1 ? '' : 's'} · rotina{' '}
+                          {chimeConfig.masterEnabled ? 'ligada' : 'desligada'}
                         </p>
                       </div>
-                      <ChevronDown
-                        className={`mt-1 h-5 w-5 shrink-0 text-zinc-400 transition-transform duration-200 sm:mt-0 ${
-                          chimeSectionExpanded ? 'rotate-180' : ''
-                        }`}
-                        aria-hidden
-                      />
+                      <ChevronDownIcon aria-hidden />
                     </button>
-                    <div className="flex shrink-0 flex-row items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 dark:border-white/[0.1] bg-zinc-50/90 dark:bg-zinc-900/50 px-3 py-2.5 sm:min-w-[9.5rem] sm:flex-col sm:items-end sm:justify-center sm:py-3">
-                      <span className="text-[12px] font-semibold text-zinc-700 dark:text-zinc-300">Ativar rotina</span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={chimeConfig.masterEnabled}
+                    <div className="tv-admin-row__aside">
+                      <AnchoredHelp
+                        label="Como funcionam os avisos"
+                        text="No horário, a TV mostra uma faixa e pode tocar um som. Os horários seguem o relógio do aparelho da TV. O aviso antecipado sai alguns minutos antes."
+                      />
+                      <TvAdminSwitch
+                        checked={chimeConfig.masterEnabled}
                         disabled={chimeSaving}
-                        onClick={() => void toggleChimeMasterEnabled()}
-                        className={`relative h-8 w-[51px] shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 disabled:opacity-50 ${
-                          chimeConfig.masterEnabled ? 'bg-[#34C759]' : 'bg-zinc-300'
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 left-0.5 block h-7 w-7 rounded-full bg-white dark:bg-zinc-900 shadow-md transition-transform duration-200 ease-out ${
-                            chimeConfig.masterEnabled ? 'translate-x-[22px]' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
+                        onChange={() => void toggleChimeMasterEnabled()}
+                        label="Ativar rotina de avisos"
+                      />
                     </div>
                   </div>
 
@@ -1577,490 +1274,449 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                       id="tv-chime-settings-panel"
                       role="region"
                       aria-labelledby="tv-chime-settings-summary"
-                      className="mt-4 border-t border-zinc-200/70 dark:border-white/[0.1] pt-4"
+                      className="tv-admin-stack"
+                      style={{ marginTop: 12 }}
                     >
-                      <p className="mb-5 max-w-prose text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-                        Almoço, saída ou eventos personalizados: faixa no painel + som opcional. Os horários seguem o{' '}
-                        <span className="font-semibold text-zinc-700 dark:text-zinc-300">relógio local do aparelho</span> que exibe a TV.
-                        A configuração é salva na oficina e enviada na playlist pública (
-                        <span className="font-mono text-[11px]">chimeSchedule</span>) para o painel Patio-View.
-                      </p>
-
-                  <div className="mb-5 grid gap-4 rounded-2xl border border-zinc-200/70 dark:border-white/[0.1] bg-zinc-50/60 dark:bg-zinc-900/40 p-4 sm:grid-cols-2">
-                    <div>
-                      <label className={`${iosLabel} flex items-center gap-1.5`}>
-                        <Volume2 className="h-3.5 w-3.5" aria-hidden />
-                        Volume do alerta
-                      </label>
-                      <input
-                        type="range"
-                        min={0.05}
-                        max={1}
-                        step={0.05}
-                        value={chimeConfig.soundVolume}
-                        onChange={(e) =>
-                          setChimeConfig((c) => ({ ...c, soundVolume: Number(e.target.value) }))
-                        }
-                        className="mt-2 w-full accent-[#007AFF]"
-                      />
-                      <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">{Math.round(chimeConfig.soundVolume * 100)}%</p>
-                    </div>
-                    <div>
-                      <label className={iosLabel}>Tom do bip</label>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {(
-                          [
-                            { id: 'chime' as const, label: 'Sino suave' },
-                            { id: 'bell' as const, label: 'Campainha' },
-                            { id: 'digital' as const, label: 'Digital' },
-                          ] as const
-                        ).map((p) => (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => setChimeConfig((c) => ({ ...c, soundPreset: p.id }))}
-                            className={hub.softChip(chimeConfig.soundPreset === p.id)}
-                          >
-                            {p.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className={iosLabel}>Duração da faixa (s)</label>
-                      <input
-                        type="number"
-                        min={8}
-                        max={120}
-                        value={chimeConfig.bannerSeconds}
-                        onChange={(e) =>
-                          setChimeConfig((c) => ({
-                            ...c,
-                            bannerSeconds: Math.min(120, Math.max(8, Number(e.target.value) || 8)),
-                          }))
-                        }
-                        className={iosInput}
-                      />
-                    </div>
-                    <div>
-                      <label className={iosLabel}>Antecedência (min)</label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={60}
-                        value={chimeConfig.preNotifyMinutes}
-                        onChange={(e) =>
-                          setChimeConfig((c) => ({
-                            ...c,
-                            preNotifyMinutes: Math.min(60, Math.max(0, Number(e.target.value) || 0)),
-                          }))
-                        }
-                        className={iosInput}
-                      />
-                      <label className="mt-2 flex cursor-pointer items-center gap-2 text-[12px] text-zinc-600 dark:text-zinc-400">
-                        <input
-                          type="checkbox"
-                          checked={chimeConfig.preNotifyPlaySound}
-                          onChange={(e) =>
-                            setChimeConfig((c) => ({ ...c, preNotifyPlaySound: e.target.checked }))
-                          }
-                          className="h-4 w-4 rounded border-zinc-300 text-[#007AFF] focus:ring-[#007AFF]/40"
-                        />
-                        Bip discreto no aviso antecipado
-                      </label>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-200/80 dark:border-white/[0.1] bg-white/80 dark:bg-zinc-900/70 px-3 py-2.5 text-[13px] text-zinc-700 dark:text-zinc-300 shadow-sm">
-                        <input
-                          type="checkbox"
-                          checked={chimeConfig.weekendsQuiet}
-                          onChange={(e) =>
-                            setChimeConfig((c) => ({ ...c, weekendsQuiet: e.target.checked }))
-                          }
-                          className="h-4 w-4 rounded border-zinc-300 text-[#007AFF] focus:ring-[#007AFF]/40"
-                        />
-                        Silenciar sábados e domingos (expediente apenas em dias úteis)
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="mb-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void playTvChimeSound(chimeConfig.soundPreset, chimeConfig.soundVolume)}
-                      className={hub.btnSoft}
-                    >
-                      <Bell className="h-4 w-4 text-[#007AFF]" />
-                      Testar som agora
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setChimeConfig(defaultTvChimeSchedule())}
-                      className={hub.btnSoftMuted}
-                    >
-                      Restaurar modelo (almoço + saída)
-                    </button>
-                  </div>
-
-                  <div className="space-y-3">
-                    {chimeConfig.alerts.map((a, idx) => (
-                      <div
-                        key={a.id}
-                        className="rounded-2xl border-0 bg-white/90 dark:bg-zinc-900/80 p-4 shadow-none"
-                      >
-                        <div className="mb-3 flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-400">
-                            Aviso {idx + 1}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
+                      <div className="tv-admin-grid-2">
+                        <div>
+                          <label className="tv-admin-label">
+                            <Volume2 className="inline h-3.5 w-3.5" aria-hidden /> Volume
+                          </label>
+                          <input
+                            type="range"
+                            min={0.05}
+                            max={1}
+                            step={0.05}
+                            value={chimeConfig.soundVolume}
+                            onChange={(e) =>
+                              setChimeConfig((c) => ({ ...c, soundVolume: Number(e.target.value) }))
+                            }
+                            className="tv-admin-range"
+                          />
+                          <p className="tv-admin-label" style={{ marginTop: 4 }}>
+                            {Math.round(chimeConfig.soundVolume * 100)}%
+                          </p>
+                        </div>
+                        <div>
+                          <label className="tv-admin-label">Tom</label>
+                          <div className="tv-admin-weekdays">
+                            {(
+                              [
+                                { id: 'chime' as const, label: 'Sino' },
+                                { id: 'bell' as const, label: 'Campainha' },
+                                { id: 'digital' as const, label: 'Digital' },
+                              ] as const
+                            ).map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => setChimeConfig((c) => ({ ...c, soundPreset: p.id }))}
+                                className={`tv-admin-chip apple-press${chimeConfig.soundPreset === p.id ? ' is-on' : ''}`}
+                              >
+                                {p.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <label className="tv-admin-label">Duração da faixa (s)</label>
+                          <input
+                            type="number"
+                            min={8}
+                            max={120}
+                            value={chimeConfig.bannerSeconds}
+                            onChange={(e) =>
                               setChimeConfig((c) => ({
                                 ...c,
-                                alerts: c.alerts.filter((x) => x.id !== a.id),
+                                bannerSeconds: Math.min(120, Math.max(8, Number(e.target.value) || 8)),
                               }))
                             }
-                            className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
-                            aria-label="Remover aviso"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                            className="tv-admin-input"
+                          />
                         </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <div>
-                            <label className={iosLabel}>Nome</label>
-                            <input
-                              value={a.label}
-                              onChange={(e) => {
-                                const v = e.target.value;
-                                setChimeConfig((c) => ({
-                                  ...c,
-                                  alerts: c.alerts.map((x) => (x.id === a.id ? { ...x, label: v } : x)),
-                                }));
-                              }}
-                              className={iosInput}
-                              placeholder="Almoço"
-                            />
-                          </div>
-                          <div>
-                            <label className={iosLabel}>Horário</label>
-                            <input
-                              type="time"
-                              value={a.time}
-                              onChange={(e) => {
-                                const v = normalizeTimeHHmm(e.target.value);
-                                setChimeConfig((c) => ({
-                                  ...c,
-                                  alerts: c.alerts.map((x) => (x.id === a.id ? { ...x, time: v } : x)),
-                                }));
-                              }}
-                              className={iosInput}
-                            />
-                          </div>
-                          <div className="sm:col-span-2">
-                            <label className={iosLabel}>Mensagem na faixa</label>
-                            <textarea
-                              value={a.message}
-                              onChange={(e) => {
-                                const v = e.target.value.slice(0, 280);
-                                setChimeConfig((c) => ({
-                                  ...c,
-                                  alerts: c.alerts.map((x) => (x.id === a.id ? { ...x, message: v } : x)),
-                                }));
-                              }}
-                              rows={2}
-                              className={`${iosInput} resize-none min-h-[72px]`}
-                            />
-                          </div>
+                        <div>
+                          <label className="tv-admin-label">Antecedência (min)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={60}
+                            value={chimeConfig.preNotifyMinutes}
+                            onChange={(e) =>
+                              setChimeConfig((c) => ({
+                                ...c,
+                                preNotifyMinutes: Math.min(60, Math.max(0, Number(e.target.value) || 0)),
+                              }))
+                            }
+                            className="tv-admin-input"
+                          />
                         </div>
-                        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-3">
-                          <label className="flex cursor-pointer items-center gap-2 text-[12px] text-zinc-600 dark:text-zinc-400">
-                            <input
-                              type="checkbox"
-                              checked={a.enabled}
-                              onChange={(e) =>
-                                setChimeConfig((c) => ({
-                                  ...c,
-                                  alerts: c.alerts.map((x) =>
-                                    x.id === a.id ? { ...x, enabled: e.target.checked } : x
-                                  ),
-                                }))
-                              }
-                              className="h-4 w-4 rounded border-zinc-300 text-[#007AFF]"
-                            />
-                            Ativo
-                          </label>
-                          <label className="flex cursor-pointer items-center gap-2 text-[12px] text-zinc-600 dark:text-zinc-400">
-                            <input
-                              type="checkbox"
-                              checked={a.playSound}
-                              onChange={(e) =>
-                                setChimeConfig((c) => ({
-                                  ...c,
-                                  alerts: c.alerts.map((x) =>
-                                    x.id === a.id ? { ...x, playSound: e.target.checked } : x
-                                  ),
-                                }))
-                              }
-                              className="h-4 w-4 rounded border-zinc-300 text-[#007AFF]"
-                            />
-                            Som no horário
-                          </label>
-                        </div>
-                        <div className="mt-3">
-                          <p className={`${iosLabel} mb-2`}>Dias da semana</p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {CHIME_WEEKDAY_OPTS.map((d) => {
-                              const allDays = a.weekdays.length === 0;
-                              const active = allDays || a.weekdays.includes(d.v);
-                              return (
-                                <button
-                                  key={d.v}
-                                  type="button"
-                                  onClick={() =>
+                      </div>
+
+                      <div className="tv-admin-row">
+                        <p className="tv-admin-row__label">Som no aviso antecipado</p>
+                        <TvAdminSwitch
+                          checked={chimeConfig.preNotifyPlaySound}
+                          onChange={() =>
+                            setChimeConfig((c) => ({ ...c, preNotifyPlaySound: !c.preNotifyPlaySound }))
+                          }
+                          label="Som no aviso antecipado"
+                        />
+                      </div>
+
+                      <div className="tv-admin-row">
+                        <p className="tv-admin-row__label">Silenciar fins de semana</p>
+                        <TvAdminSwitch
+                          checked={chimeConfig.weekendsQuiet}
+                          onChange={() =>
+                            setChimeConfig((c) => ({ ...c, weekendsQuiet: !c.weekendsQuiet }))
+                          }
+                          label="Silenciar fins de semana"
+                        />
+                      </div>
+
+                      <div className="tv-admin-actions">
+                        <button
+                          type="button"
+                          onClick={() => void playTvChimeSound(chimeConfig.soundPreset, chimeConfig.soundVolume)}
+                          className="tv-admin-btn apple-press"
+                        >
+                          <Bell />
+                          Testar som
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setChimeConfig(defaultTvChimeSchedule())}
+                          className="tv-admin-btn apple-press"
+                        >
+                          Restaurar modelo
+                        </button>
+                      </div>
+
+                      <div className="tv-admin-stack tv-admin-stack--tight">
+                        {chimeConfig.alerts.map((a, idx) => (
+                          <div key={a.id} className="tv-admin-alert">
+                            <div className="tv-admin-alert__top">
+                              <span>Aviso {idx + 1}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setChimeConfig((c) => ({
+                                    ...c,
+                                    alerts: c.alerts.filter((x) => x.id !== a.id),
+                                  }))
+                                }
+                                className="tv-admin-icon-btn tv-admin-icon-btn--danger apple-press"
+                                aria-label="Remover aviso"
+                              >
+                                <Trash2 />
+                              </button>
+                            </div>
+                            <div className="tv-admin-grid-2">
+                              <div>
+                                <label className="tv-admin-label">Nome</label>
+                                <input
+                                  value={a.label}
+                                  onChange={(e) => {
+                                    const v = e.target.value;
                                     setChimeConfig((c) => ({
                                       ...c,
-                                      alerts: c.alerts.map((x) => {
-                                        if (x.id !== a.id) return x;
-                                        let next = [...x.weekdays];
-                                        if (next.length === 0) next = [0, 1, 2, 3, 4, 5, 6];
-                                        if (next.includes(d.v)) next = next.filter((n) => n !== d.v);
-                                        else next = [...next, d.v].sort((p, q) => p - q);
-                                        return { ...x, weekdays: next };
-                                      }),
-                                    }))
-                                  }
-                                  className={hub.weekdayChip(active)}
-                                >
-                                  {d.short}
-                                </button>
-                              );
-                            })}
+                                      alerts: c.alerts.map((x) => (x.id === a.id ? { ...x, label: v } : x)),
+                                    }));
+                                  }}
+                                  className="tv-admin-input"
+                                  placeholder="Almoço"
+                                />
+                              </div>
+                              <div>
+                                <label className="tv-admin-label">Horário</label>
+                                <input
+                                  type="time"
+                                  lang="pt-BR"
+                                  value={a.time}
+                                  onChange={(e) => {
+                                    const v = normalizeTimeHHmm(e.target.value);
+                                    setChimeConfig((c) => ({
+                                      ...c,
+                                      alerts: c.alerts.map((x) => (x.id === a.id ? { ...x, time: v } : x)),
+                                    }));
+                                  }}
+                                  className="tv-admin-input"
+                                />
+                              </div>
+                              <div className="sm:col-span-2" style={{ gridColumn: '1 / -1' }}>
+                                <label className="tv-admin-label">Mensagem</label>
+                                <textarea
+                                  value={a.message}
+                                  onChange={(e) => {
+                                    const v = e.target.value.slice(0, 280);
+                                    setChimeConfig((c) => ({
+                                      ...c,
+                                      alerts: c.alerts.map((x) => (x.id === a.id ? { ...x, message: v } : x)),
+                                    }));
+                                  }}
+                                  rows={2}
+                                  className="tv-admin-textarea"
+                                />
+                              </div>
+                            </div>
+                            <div className="tv-admin-row">
+                              <p className="tv-admin-row__label">Ativo</p>
+                              <TvAdminSwitch
+                                checked={a.enabled}
+                                onChange={() =>
+                                  setChimeConfig((c) => ({
+                                    ...c,
+                                    alerts: c.alerts.map((x) =>
+                                      x.id === a.id ? { ...x, enabled: !x.enabled } : x
+                                    ),
+                                  }))
+                                }
+                                label={`Aviso ${idx + 1} ativo`}
+                              />
+                            </div>
+                            <div className="tv-admin-row">
+                              <p className="tv-admin-row__label">Som no horário</p>
+                              <TvAdminSwitch
+                                checked={a.playSound}
+                                onChange={() =>
+                                  setChimeConfig((c) => ({
+                                    ...c,
+                                    alerts: c.alerts.map((x) =>
+                                      x.id === a.id ? { ...x, playSound: !x.playSound } : x
+                                    ),
+                                  }))
+                                }
+                                label={`Som do aviso ${idx + 1}`}
+                              />
+                            </div>
+                            <div>
+                              <p className="tv-admin-label">Dias</p>
+                              <div className="tv-admin-weekdays">
+                                {CHIME_WEEKDAY_OPTS.map((d) => {
+                                  const allDays = a.weekdays.length === 0;
+                                  const active = allDays || a.weekdays.includes(d.v);
+                                  return (
+                                    <button
+                                      key={d.v}
+                                      type="button"
+                                      onClick={() =>
+                                        setChimeConfig((c) => ({
+                                          ...c,
+                                          alerts: c.alerts.map((x) => {
+                                            if (x.id !== a.id) return x;
+                                            let next = [...x.weekdays];
+                                            if (next.length === 0) next = [0, 1, 2, 3, 4, 5, 6];
+                                            if (next.includes(d.v)) next = next.filter((n) => n !== d.v);
+                                            else next = [...next, d.v].sort((p, q) => p - q);
+                                            return { ...x, weekdays: next };
+                                          }),
+                                        }))
+                                      }
+                                      className={`tv-admin-weekday apple-press${active ? ' is-on' : ''}`}
+                                    >
+                                      {d.short}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              <button
+                                type="button"
+                                className="tv-admin-linkish apple-press"
+                                onClick={() =>
+                                  setChimeConfig((c) => ({
+                                    ...c,
+                                    alerts: c.alerts.map((x) =>
+                                      x.id === a.id ? { ...x, weekdays: [1, 2, 3, 4, 5] } : x
+                                    ),
+                                  }))
+                                }
+                              >
+                                Seg–sex
+                              </button>
+                              <button
+                                type="button"
+                                className="tv-admin-linkish apple-press"
+                                onClick={() =>
+                                  setChimeConfig((c) => ({
+                                    ...c,
+                                    alerts: c.alerts.map((x) =>
+                                      x.id === a.id ? { ...x, weekdays: [] } : x
+                                    ),
+                                  }))
+                                }
+                              >
+                                Todos os dias
+                              </button>
+                            </div>
                           </div>
-                          <button
-                            type="button"
-                            className={hub.btnTextLink}
-                            onClick={() =>
-                              setChimeConfig((c) => ({
-                                ...c,
-                                alerts: c.alerts.map((x) =>
-                                  x.id === a.id ? { ...x, weekdays: [1, 2, 3, 4, 5] } : x
-                                ),
-                              }))
-                            }
-                          >
-                            Só seg–sex
-                          </button>
-                          <button
-                            type="button"
-                            className={`${hub.btnTextLink} ml-3`}
-                            onClick={() =>
-                              setChimeConfig((c) => ({
-                                ...c,
-                                alerts: c.alerts.map((x) =>
-                                  x.id === a.id ? { ...x, weekdays: [] } : x
-                                ),
-                              }))
-                            }
-                          >
-                            Todos os dias
-                          </button>
-                        </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setChimeConfig((c) => ({
-                        ...c,
-                        alerts: [
-                          ...c.alerts,
-                          {
-                            id: newTvChimeAlertId(),
-                            label: 'Novo aviso',
-                            time: '09:00',
-                            enabled: true,
-                            playSound: true,
-                            weekdays: [1, 2, 3, 4, 5],
-                            kind: 'custom',
-                            message: 'Mensagem para a equipe.',
-                          } satisfies TvChimeAlert,
-                        ],
-                      }))
-                    }
-                    className={hub.btnDashedAdd}
-                  >
-                    <Plus className="h-4 w-4 text-[#007AFF]" />
-                    Adicionar horário
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setChimeConfig((c) => ({
+                            ...c,
+                            alerts: [
+                              ...c.alerts,
+                              {
+                                id: newTvChimeAlertId(),
+                                label: 'Novo aviso',
+                                time: '09:00',
+                                enabled: true,
+                                playSound: true,
+                                weekdays: [1, 2, 3, 4, 5],
+                                kind: 'custom',
+                                message: 'Mensagem para a equipe.',
+                              } satisfies TvChimeAlert,
+                            ],
+                          }))
+                        }
+                        className="tv-admin-btn tv-admin-btn--dashed apple-press"
+                      >
+                        <Plus />
+                        Adicionar horário
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => void saveChime()}
-                    disabled={chimeSaving || loading}
-                    className={hub.btnPrimaryBlock}
-                  >
-                    {chimeSaving ? (
-                      <span className="inline-flex items-center justify-center gap-2">
-                        <DynamicPill decorative />
-                        Salvando…
-                      </span>
-                    ) : (
-                      'Salvar horários da TV'
-                    )}
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => void saveChime()}
+                        disabled={chimeSaving || loading}
+                        className="tv-admin-btn tv-admin-btn--primary apple-press"
+                      >
+                        {chimeSaving ? (
+                          <span className="inline-flex items-center justify-center gap-2">
+                            <DynamicPill decorative />
+                            Salvando…
+                          </span>
+                        ) : (
+                          'Salvar horários'
+                        )}
+                      </button>
                     </div>
                   ) : null}
                 </section>
 
-                {/* Configuração de vídeos */}
-                <section className={`${iosCard} ${sectionPad}`}>
-                  <p className={iosLabel}>Vídeos na paginação da TV</p>
-                  <p className="mb-3 text-[12px] leading-relaxed text-zinc-600 dark:text-zinc-400">
-                    No modo padrão, existe <span className="font-semibold">apenas 1 página de vídeo</span> na rotação.
-                    Vários arquivos entram na playlist desse slide e alternam a cada volta.
-                  </p>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <section className="tv-admin-card">
+                  <div className="tv-admin-card__head">
+                    <h2 className="tv-admin-card__title">Vídeos</h2>
+                    <AnchoredHelp
+                      label="Modo de vídeos na TV"
+                      text="Um slide: a TV reserva uma página de vídeo e os arquivos alternam a cada volta. Vários slides: cada vídeo vira uma página da rotação."
+                    />
+                  </div>
+                  <div className="tv-admin-grid-2">
                     <button
                       type="button"
                       disabled={videoSettingsSaving || loading}
                       onClick={() => void applyVideoLayoutMode('single_rotate')}
-                      className={hub.layoutCard(isSingleVideoMode)}
+                      className={`tv-admin-mode apple-press${isSingleVideoMode ? ' is-on' : ''}`}
                     >
-                      <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Um slide (recomendado)</p>
-                      <p className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-400">1 página na TV · vídeos alternam na playlist</p>
+                      <span className="tv-admin-mode__name">Um slide</span>
                     </button>
                     <button
                       type="button"
                       disabled={videoSettingsSaving || loading}
                       onClick={() => void applyVideoLayoutMode('multiple_slides')}
-                      className={hub.layoutCard(!isSingleVideoMode)}
+                      className={`tv-admin-mode apple-press${!isSingleVideoMode ? ' is-on' : ''}`}
                     >
-                      <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Vários slides de vídeo</p>
-                      <p className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-400">Cada slide de vídeo é uma página separada na rotação</p>
+                      <span className="tv-admin-mode__name">Vários slides</span>
                     </button>
                   </div>
                   {isSingleVideoMode && primaryVideoSlide && (
-                    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-emerald-200 bg-emerald-50/80 px-3 py-2.5">
-                      <p className="text-[12px] text-emerald-900">
-                        Slide de vídeo ativo · {normalizeMediaPlaylist(primaryVideoSlide).length} vídeo(s) na rotação
-                      </p>
+                    <div className="tv-admin-status">
+                      <p>{normalizeMediaPlaylist(primaryVideoSlide).length} vídeo{normalizeMediaPlaylist(primaryVideoSlide).length === 1 ? '' : 's'}</p>
                       <button
                         type="button"
                         onClick={openPrimaryVideoSlide}
-                        className={`shrink-0 rounded-xl bg-emerald-700 px-3 py-2 text-[12px] font-bold text-white ${hub.chipPress}`}
+                        className="tv-admin-btn tv-admin-btn--primary apple-press"
                       >
-                        Gerenciar vídeos e ordem
+                        Gerenciar vídeos
                       </button>
                     </div>
                   )}
                   {isSingleVideoMode && !primaryVideoSlide && (
-                    <p className="mt-3 text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl px-3 py-2">
-                      Ainda não há slide de vídeo. Crie um abaixo (tipo Vídeo) — será o único na paginação.
-                    </p>
+                    <p className="tv-admin-empty">Nenhum slide de vídeo</p>
                   )}
                   {!isSingleVideoMode && videoSlides.length > 0 && (
-                    <p className="mt-3 text-[12px] text-zinc-600 dark:text-zinc-400">
-                      {videoSlides.length} slide(s) de vídeo na fila. Use as setas em cada slide para mudar a ordem das páginas.
+                    <p className="tv-admin-card__meta" style={{ margin: '12px 0 0' }}>
+                      {videoSlides.length} slide{videoSlides.length === 1 ? '' : 's'} de vídeo na fila
                     </p>
                   )}
                 </section>
 
-                {/* Novo slide */}
-                <section className={`${iosCard} ${sectionPad}`}>
-                  <p className={iosLabel}>Novo slide</p>
-                  <div className="mb-4 rounded-2xl border border-zinc-200/80 dark:border-white/[0.1] bg-zinc-50/90 dark:bg-zinc-900/50 px-3 py-2.5 text-[12px] text-zinc-600 dark:text-zinc-400">
-                    <span className="font-semibold text-zinc-800 dark:text-zinc-200">Fluxo rápido:</span> escolha o tipo, preencha apenas o que aparecer e toque em <span className="font-semibold">Adicionar à rotação</span>.
+                <section className="tv-admin-card">
+                  <div className="tv-admin-card__head">
+                    <h2 className="tv-admin-card__title">Novo slide</h2>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4">
+                  <div className="tv-admin-chips tv-admin-chips--5" style={{ marginBottom: 12 }}>
                     {SLIDE_TYPES.map((t) => {
                       const videoLocked =
                         t.value === 'video' && isSingleVideoMode && !!primaryVideoSlide;
                       return (
-                      <button
-                        key={t.value}
-                        type="button"
-                        onClick={() => {
-                          if (videoLocked) {
-                            openPrimaryVideoSlide();
-                            setUploadFeedback({
-                              tone: 'success',
-                              text: 'Edite o slide de vídeo existente para adicionar ou reordenar arquivos.',
-                            });
-                            return;
-                          }
-                          setNewType(t.value);
-                          if (t.value === 'image' || t.value === 'video') setNewMediaFullscreen(true);
-                        }}
-                        className={
-                          videoLocked && newType !== t.value
-                            ? `rounded-2xl border border-emerald-200 bg-emerald-50 px-2 py-3 text-center text-emerald-800 hover:bg-emerald-100 ${hub.chipPress}`
-                            : hub.choiceChip(newType === t.value)
-                        }
-                      >
-                        <span className="block text-[12px] font-semibold leading-tight">
-                          {videoLocked ? 'Vídeo (editar)' : t.label}
-                        </span>
-                        <span
-                          className={`block text-[9px] mt-1 leading-tight ${
-                            newType === t.value ? 'text-white/80' : videoLocked ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'
-                          }`}
+                        <button
+                          key={t.value}
+                          type="button"
+                          onClick={() => {
+                            if (videoLocked) {
+                              openPrimaryVideoSlide();
+                              setUploadFeedback({
+                                tone: 'success',
+                                text: 'Edite o slide de vídeo existente para adicionar ou reordenar arquivos.',
+                              });
+                              return;
+                            }
+                            setNewType(t.value);
+                            if (t.value === 'image' || t.value === 'video') setNewMediaFullscreen(true);
+                          }}
+                          className={`tv-admin-chip apple-press${
+                            newType === t.value ? ' is-on' : ''
+                          }${videoLocked && newType !== t.value ? ' is-locked' : ''}`}
                         >
-                          {videoLocked ? '1 slide · playlist' : t.hint}
-                        </span>
-                      </button>
-                    );})}
-                  </div>
-                  <div className="mb-4 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/50 px-3 py-2 text-[12px] text-zinc-600 dark:text-zinc-400">
-                    <span className="font-semibold text-zinc-800 dark:text-zinc-200">Tipo selecionado:</span>{' '}
-                    {currentTypeMeta?.label} · {currentTypeMeta?.hint}
+                          {videoLocked ? 'Vídeo' : t.label}
+                        </button>
+                      );
+                    })}
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="tv-admin-stack">
                     <div>
-                      <label className={iosLabel}>Título</label>
-                      <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className={iosInput} placeholder="Promoção do mês" />
+                      <label className="tv-admin-label">Título</label>
+                      <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className="tv-admin-input" placeholder="Promoção do mês" />
                     </div>
 
                     {(newType === 'notice' || newType === 'alert') && (
                       <div>
-                        <label className={iosLabel}>Texto</label>
+                        <label className="tv-admin-label">Texto</label>
                         <textarea
                           value={newBody}
                           onChange={(e) => setNewBody(e.target.value)}
                           rows={3}
-                          className={`${iosInput} resize-none min-h-[100px]`}
-                          placeholder="Mensagem exibida em tela cheia na TV..."
+                          className="tv-admin-textarea"
+                          placeholder="Mensagem na TV"
                         />
                       </div>
                     )}
 
                     {(newType === 'image' || newType === 'video') && (
-                      <div className="space-y-3">
+                      <div className="tv-admin-stack tv-admin-stack--tight">
                         {newType === 'video' ? (
                           isSingleVideoMode && primaryVideoSlide ? (
-                            <div className="space-y-2">
-                              <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-900">
-                                Slide de vídeo já criado. Adicione mais arquivos abaixo — cada um é salvo na hora.
-                              </p>
-                              <TvVideoMediaBlock
-                                cloudFileInputId="tv-primary-video-cloud"
-                                playlist={normalizeMediaPlaylist(primaryVideoSlide)}
-                                onPlaylistChange={(urls) =>
-                                  void saveVideoPlaylist(primaryVideoSlide.id, urls)
-                                }
-                                onPickPcVideo={() => void handlePickPcVideo('primary')}
-                                onCloudFileChange={(e) => void handleVideoFileChange(e, 'primary')}
-                                uploading={uploading}
-                                uploadFeedback={uploadFeedback}
-                                videos={cloudVideos}
-                                libraryLoading={mediaLibraryLoading}
-                                onDeleteVideo={(item) => void handleDeleteMedia(item)}
-                                deletingId={deletingMediaId}
-                              />
-                            </div>
+                            <TvVideoMediaBlock
+                              cloudFileInputId="tv-primary-video-cloud"
+                              playlist={normalizeMediaPlaylist(primaryVideoSlide)}
+                              onPlaylistChange={(urls) =>
+                                void saveVideoPlaylist(primaryVideoSlide.id, urls)
+                              }
+                              onPickPcVideo={() => void handlePickPcVideo('primary')}
+                              onCloudFileChange={(e) => void handleVideoFileChange(e, 'primary')}
+                              uploading={uploading}
+                              uploadFeedback={uploadFeedback}
+                              videos={cloudVideos}
+                              libraryLoading={mediaLibraryLoading}
+                              onDeleteVideo={(item) => void handleDeleteMedia(item)}
+                              deletingId={deletingMediaId}
+                            />
                           ) : (
                           <TvVideoMediaBlock
                             cloudFileInputId="tv-new-video-cloud"
@@ -2089,157 +1745,110 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
                               disabled={uploading}
-                              className={hub.btnDashed}
+                              className="tv-admin-btn tv-admin-btn--dashed apple-press"
                             >
                               {uploading ? (
                                 <DynamicPill decorative />
                               ) : (
-                                <ImagePlus className="w-5 h-5 text-[#007AFF]" />
+                                <ImagePlus />
                               )}
-                              {uploading ? 'Enviando…' : 'Toque para escolher imagem'}
+                              {uploading ? 'Enviando…' : 'Escolher imagem'}
                             </button>
                             <div>
-                              <label className={iosLabel}>Ou cole uma URL</label>
+                              <label className="tv-admin-label">URL</label>
                               <input
                                 value={newMediaUrl}
                                 onChange={(e) => setNewMediaUrl(e.target.value)}
-                                className={iosInput}
+                                className="tv-admin-input"
                                 placeholder="https://..."
                               />
                             </div>
                           </>
                         )}
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/50">
-                          <div>
-                            <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Mídia em tela cheia</p>
-                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                              Preenche toda a área da TV (sem bordas). Ideal para imagens de fundo.
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={newMediaFullscreen}
-                            onClick={() => setNewMediaFullscreen((v) => !v)}
-                            className={`relative h-8 w-[51px] shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 ${
-                              newMediaFullscreen ? 'bg-[#34C759]' : 'bg-zinc-300'
-                            }`}
-                          >
-                            <span
-                              className={`absolute top-0.5 left-0.5 block h-7 w-7 rounded-full bg-white dark:bg-zinc-900 shadow-md transition-transform duration-200 ease-out ${
-                                newMediaFullscreen ? 'translate-x-[22px]' : 'translate-x-0'
-                              }`}
-                            />
-                          </button>
+                        <div className="tv-admin-row">
+                          <p className="tv-admin-row__label">Tela cheia</p>
+                          <TvAdminSwitch
+                            checked={newMediaFullscreen}
+                            onChange={() => setNewMediaFullscreen((v) => !v)}
+                            label="Mídia em tela cheia"
+                          />
                         </div>
                         <div>
-                          <p className={iosLabel}>Encaixe na TV</p>
-                          <p className="mb-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-                            Evita imagem esticada: use <span className="font-semibold text-zinc-700 dark:text-zinc-300">Inteira</span> para ver tudo com
-                            proporção correta.
-                          </p>
-                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <div className="tv-admin-card__head" style={{ marginBottom: 8 }}>
+                            <p className="tv-admin-label" style={{ margin: 0 }}>Encaixe</p>
+                            <AnchoredHelp
+                              label="Encaixe da mídia na TV"
+                              text="Preencher corta as bordas. Inteira mostra tudo, com faixas se precisar. Esticar ocupa a tela e pode distorcer. YouTube usa a proporção do próprio player."
+                            />
+                          </div>
+                          <div className="tv-admin-chips tv-admin-chips--3">
                             {MEDIA_FIT_OPTIONS.map((o) => (
                               <button
                                 key={o.value}
                                 type="button"
                                 onClick={() => setNewMediaObjectFit(o.value)}
-                                className={hub.choiceChip(newMediaObjectFit === o.value)}
+                                className={`tv-admin-chip apple-press${newMediaObjectFit === o.value ? ' is-on' : ''}`}
                               >
-                                <span className="block text-[12px] font-semibold leading-tight">{o.label}</span>
-                                <span
-                                  className={`mt-1 block text-[9px] leading-tight ${
-                                    newMediaObjectFit === o.value ? 'text-white/85' : 'text-zinc-500 dark:text-zinc-400'
-                                  }`}
-                                >
-                                  {o.hint}
-                                </span>
+                                {o.label}
                               </button>
                             ))}
                           </div>
-                          <p className="mt-2 text-[10px] text-zinc-500 dark:text-zinc-400">
-                            Vídeo do YouTube: o player usa a proporção padrão do serviço.
-                          </p>
                         </div>
                       </div>
                     )}
 
                     {newType === 'goal' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="tv-admin-grid-3">
                         <div>
-                          <label className={iosLabel}>Rótulo</label>
-                          <input value={newGoalLabel} onChange={(e) => setNewGoalLabel(e.target.value)} className={iosInput} />
+                          <label className="tv-admin-label">Rótulo</label>
+                          <input value={newGoalLabel} onChange={(e) => setNewGoalLabel(e.target.value)} className="tv-admin-input" />
                         </div>
                         <div>
-                          <label className={iosLabel}>Atual</label>
-                          <input type="number" value={newGoalCurrent} onChange={(e) => setNewGoalCurrent(Number(e.target.value))} className={iosInput} />
+                          <label className="tv-admin-label">Atual</label>
+                          <input type="number" value={newGoalCurrent} onChange={(e) => setNewGoalCurrent(Number(e.target.value))} className="tv-admin-input" />
                         </div>
                         <div>
-                          <label className={iosLabel}>Meta</label>
-                          <input type="number" value={newGoalTarget} onChange={(e) => setNewGoalTarget(Number(e.target.value))} className={iosInput} />
+                          <label className="tv-admin-label">Meta</label>
+                          <input type="number" value={newGoalTarget} onChange={(e) => setNewGoalTarget(Number(e.target.value))} className="tv-admin-input" />
                         </div>
                       </div>
                     )}
 
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/50">
-                      <div>
-                        <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Som ao exibir este slide</p>
-                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                          Bip ao entrar neste slide na TV. Na TV o som do canto também precisa estar ligado.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={newPlaySound}
-                        onClick={() => setNewPlaySound((v) => !v)}
-                        className={`relative h-8 w-[51px] shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 ${
-                          newPlaySound ? 'bg-[#34C759]' : 'bg-zinc-300'
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 left-0.5 block h-7 w-7 rounded-full bg-white dark:bg-zinc-900 shadow-md transition-transform duration-200 ease-out ${
-                            newPlaySound ? 'translate-x-[22px]' : 'translate-x-0'
-                          }`}
+                    <div className="tv-admin-row">
+                      <div className="tv-admin-row__aside" style={{ marginRight: 'auto' }}>
+                        <p className="tv-admin-row__label">Som ao exibir</p>
+                        <AnchoredHelp
+                          label="Som do slide"
+                          text="A TV precisa estar com o som ligado para o bip tocar ao entrar neste slide."
                         />
-                      </button>
+                      </div>
+                      <TvAdminSwitch
+                        checked={newPlaySound}
+                        onChange={() => setNewPlaySound((v) => !v)}
+                        label="Som ao exibir este slide"
+                      />
                     </div>
                     {newType === 'goal' && (
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/50">
-                        <div>
-                          <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Este slide meta: valores em R$</p>
-                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                            Ligado mostra atual e meta em reais; desligado mostra só a porcentagem na TV.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={newGoalShowValues}
-                          onClick={() => setNewGoalShowValues((v) => !v)}
-                          className={`relative h-8 w-[51px] shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 ${
-                            newGoalShowValues ? 'bg-[#34C759]' : 'bg-zinc-300'
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-0.5 left-0.5 block h-7 w-7 rounded-full bg-white dark:bg-zinc-900 shadow-md transition-transform duration-200 ease-out ${
-                              newGoalShowValues ? 'translate-x-[22px]' : 'translate-x-0'
-                            }`}
-                          />
-                        </button>
+                      <div className="tv-admin-row">
+                        <p className="tv-admin-row__label">Valores em R$</p>
+                        <TvAdminSwitch
+                          checked={newGoalShowValues}
+                          onChange={() => setNewGoalShowValues((v) => !v)}
+                          label="Mostrar valores em reais neste slide de meta"
+                        />
                       </div>
                     )}
 
-                    <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-                      <div className="w-full sm:w-40">
-                        <label className={iosLabel}>Duração (s)</label>
+                    <div className="tv-admin-inline" style={{ alignItems: 'flex-end' }}>
+                      <div style={{ width: 120 }}>
+                        <label className="tv-admin-label">Duração (s)</label>
                         <input
                           type="number"
                           min={3}
                           max={300}
                           value={newDuration}
                           onChange={(e) => setNewDuration(Number(e.target.value))}
-                          className={iosInput}
+                          className="tv-admin-input"
                         />
                       </div>
                       {!(newType === 'video' && isSingleVideoMode && primaryVideoSlide) && (
@@ -2247,34 +1856,35 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                         type="button"
                         onClick={() => void addSlide()}
                         disabled={loading}
-                        className={hub.btnNeutralDark}
+                        className="tv-admin-btn tv-admin-btn--primary apple-press"
                       >
-                        <Plus className="w-5 h-5" />
+                        <Plus />
                         Adicionar à rotação
-                        <ChevronRight className="w-4 h-4 opacity-60" />
                       </button>
                       )}
                     </div>
                   </div>
                 </section>
 
-                {/* Lista */}
-                <section className={`${iosCard} ${sectionPad}`}>
-                  <p className={iosLabel}>Slides na fila ({slides.length})</p>
-                  <p className="text-[12px] text-zinc-500 dark:text-zinc-400 mb-3">
-                    Toque em <span className="font-semibold text-zinc-600 dark:text-zinc-400">Editar</span> para abrir os campos, use ↑ ↓ para ordenar e{' '}
-                    <span className="font-semibold text-zinc-600 dark:text-zinc-400">Exibir imediatamente</span> para fixar 1 slide na TV.
-                  </p>
-                  <ul className="space-y-3">
+                <section className="tv-admin-card">
+                  <div className="tv-admin-card__head">
+                    <h2 className="tv-admin-card__title">Fila</h2>
+                    <AnchoredHelp
+                      label="Fila da TV"
+                      text="Fixar deixa a TV só neste slide até desligar. Pausar tira o slide da rotação. As setas mudam a ordem."
+                    />
+                    <span className="tv-admin-card__meta">{slides.length}</span>
+                  </div>
+                  <ul className="tv-admin-list">
                     {slides.map((s, idx) => (
-                      <li key={s.id} className="space-y-2">
+                      <li key={s.id} className="tv-admin-stack tv-admin-stack--tight">
                         <div
-                          className={`flex w-full flex-wrap items-stretch gap-2 rounded-2xl border px-3 py-2 transition-colors sm:flex-nowrap ${
+                          className={`tv-admin-slide${
                             s.pinImmediate
-                              ? 'border-amber-400/50 bg-amber-50/50 ring-1 ring-amber-400/35'
+                              ? ' is-pinned'
                               : libraryPreviewId === s.id && previewTab === 'library'
-                                ? 'border-transparent bg-[#007AFF]/12 ring-1 ring-[#007AFF]/30'
-                                : 'border-transparent bg-zinc-50/90 dark:bg-zinc-900/50'
+                                ? ' is-selected'
+                                : ''
                           }`}
                         >
                           <button
@@ -2283,106 +1893,92 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                               setLibraryPreviewId(s.id);
                               setPreviewTab('library');
                             }}
-                            className="min-w-0 flex-1 text-left py-1"
+                            className="tv-admin-slide__main"
                           >
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">{s.slideType}</span>
-                            <p className="font-medium text-zinc-900 dark:text-zinc-100 truncate text-[15px]">{s.title || '(sem título)'}</p>
-                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                              {s.durationSeconds}s · ordem {s.sortOrder ?? idx} · {s.isActive === false ? 'pausado' : 'ativo'}
+                            <span className="tv-admin-slide__type">{SLIDE_TYPE_LABEL[s.slideType]}</span>
+                            <p className="tv-admin-slide__title">{s.title || 'Sem título'}</p>
+                            <p className="tv-admin-slide__meta">
+                              {s.durationSeconds}s · {s.isActive === false ? 'pausado' : 'ativo'}
                               {s.slideType === 'video' && normalizeMediaPlaylist(s).length > 1
-                                ? ` · ${normalizeMediaPlaylist(s).length} vídeos na rotação`
+                                ? ` · ${normalizeMediaPlaylist(s).length} vídeos`
                                 : ''}
                             </p>
                           </button>
-                          <div className="flex shrink-0 flex-wrap items-center gap-1.5 justify-end">
-                            <div
-                              className="flex flex-col items-center gap-0.5 mr-1 max-w-[76px]"
-                              title={
-                                s.isActive === false
-                                  ? 'Reative o slide para usar Exibir imediatamente'
-                                  : 'Ligado: a TV mostra só este slide, sem tempo da rotação, até desligar'
-                              }
-                            >
-                              <Pin
-                                className={`w-3.5 h-3.5 shrink-0 ${s.pinImmediate ? 'text-amber-500' : 'text-zinc-400'}`}
-                                strokeWidth={2.2}
-                              />
+                          <div className="tv-admin-slide__actions">
+                            <div className="tv-admin-slide__tools">
+                              <div className="tv-admin-pin">
+                                <Pin
+                                  className="h-3.5 w-3.5"
+                                  strokeWidth={2.2}
+                                  style={{ color: s.pinImmediate ? '#ff9f0a' : 'var(--rda-text-secondary)' }}
+                                />
+                                <span>Fixar</span>
+                                <TvAdminSwitch
+                                  compact
+                                  tone="pin"
+                                  checked={s.pinImmediate === true}
+                                  disabled={loading || s.isActive === false}
+                                  onChange={() => void togglePinImmediate(s)}
+                                  label={
+                                    s.pinImmediate
+                                      ? 'Desligar fixação na TV'
+                                      : 'Fixar este slide na TV'
+                                  }
+                                />
+                              </div>
                               <button
                                 type="button"
-                                role="switch"
-                                aria-label={
-                                  s.pinImmediate
-                                    ? 'Desligar exibir imediatamente na TV'
-                                    : 'Exibir imediatamente na TV (fixar até desligar)'
-                                }
-                                aria-checked={s.pinImmediate === true}
-                                disabled={loading || s.isActive === false}
-                                onClick={() => void togglePinImmediate(s)}
-                                className={`relative h-7 w-[44px] shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/40 disabled:opacity-35 ${
-                                  s.pinImmediate ? 'bg-amber-500' : 'bg-zinc-300'
-                                }`}
+                                title="Subir"
+                                aria-label="Subir slide"
+                                disabled={idx === 0 || loading}
+                                onClick={() => void moveSlide(idx, -1)}
+                                className="tv-admin-icon-btn apple-press"
                               >
-                                <span
-                                  className={`absolute top-0.5 left-0.5 block h-6 w-6 rounded-full bg-white dark:bg-zinc-900 shadow-md transition-transform duration-200 ease-out ${
-                                    s.pinImmediate ? 'translate-x-[18px]' : 'translate-x-0'
-                                  }`}
-                                />
+                                <ChevronUp />
                               </button>
-                              <span className="text-center text-[7px] font-bold uppercase leading-tight tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
-                                Exibir imediatamente
-                              </span>
+                              <button
+                                type="button"
+                                title="Descer"
+                                aria-label="Descer slide"
+                                disabled={idx >= slides.length - 1 || loading}
+                                onClick={() => void moveSlide(idx, 1)}
+                                className="tv-admin-icon-btn apple-press"
+                              >
+                                <ChevronDown />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void removeSlide(s.id)}
+                                className="tv-admin-icon-btn tv-admin-icon-btn--danger apple-press"
+                                aria-label="Excluir slide"
+                              >
+                                <Trash2 />
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              title="Subir"
-                              disabled={idx === 0 || loading}
-                              onClick={() => void moveSlide(idx, -1)}
-                              className={hub.btnToolbar}
-                            >
-                              <ChevronUp className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              title="Descer"
-                              disabled={idx >= slides.length - 1 || loading}
-                              onClick={() => void moveSlide(idx, 1)}
-                              className={hub.btnToolbar}
-                            >
-                              <ChevronDown className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              title="Editar"
-                              onClick={() => startEdit(s)}
-                              className={hub.btnToolbarAccent(editingSlideId === s.id)}
-                            >
-                              <span className="inline-flex items-center gap-1">
-                                <Pencil className="w-3.5 h-3.5" />
+                            <div className="tv-admin-slide__cmds">
+                              <button
+                                type="button"
+                                onClick={() => startEdit(s)}
+                                className={`tv-admin-btn apple-press${editingSlideId === s.id ? ' tv-admin-btn--primary' : ''}`}
+                              >
                                 Editar
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void toggleActive(s)}
-                              disabled={loading}
-                              className={hub.btnToolbarLabel}
-                            >
-                              {s.isActive === false ? 'Ativar' : 'Pausar'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void removeSlide(s.id)}
-                              className={hub.btnDangerIcon}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void toggleActive(s)}
+                                disabled={loading}
+                                className="tv-admin-btn apple-press"
+                              >
+                                {s.isActive === false ? 'Ativar' : 'Pausar'}
+                              </button>
+                            </div>
                           </div>
                         </div>
 
                         {editingSlideId === s.id && editForm && (
-                          <div className={`${iosCard} p-4 sm:p-5 space-y-4 border border-[#007AFF]/25`}>
-                            <p className={hub.accentEyebrow}>Editar slide</p>
-                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                          <div className="tv-admin-card tv-admin-card--edit tv-admin-stack">
+                            <h3 className="tv-admin-card__title">Editar slide</h3>
+                            <div className="tv-admin-chips tv-admin-chips--5">
                               {SLIDE_TYPES.map((t) => (
                                 <button
                                   key={t.value}
@@ -2398,33 +1994,33 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                                         : prev
                                     )
                                   }
-                                  className={hub.choiceChipCompact(editForm.slideType === t.value)}
+                                  className={`tv-admin-chip apple-press${editForm.slideType === t.value ? ' is-on' : ''}`}
                                 >
-                                  <span className="block text-[11px] font-semibold leading-tight">{t.label}</span>
+                                  {t.label}
                                 </button>
                               ))}
                             </div>
                             <div>
-                              <label className={iosLabel}>Título</label>
+                              <label className="tv-admin-label">Título</label>
                               <input
                                 value={editForm.title}
                                 onChange={(e) => setEditForm((f) => (f ? { ...f, title: e.target.value } : f))}
-                                className={iosInput}
+                                className="tv-admin-input"
                               />
                             </div>
                             {(editForm.slideType === 'notice' || editForm.slideType === 'alert') && (
                               <div>
-                                <label className={iosLabel}>Texto</label>
+                                <label className="tv-admin-label">Texto</label>
                                 <textarea
                                   value={editForm.body}
                                   onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
                                   rows={3}
-                                  className={`${iosInput} resize-none min-h-[100px]`}
+                                  className="tv-admin-textarea"
                                 />
                               </div>
                             )}
                             {(editForm.slideType === 'image' || editForm.slideType === 'video') && (
-                              <div className="space-y-3">
+                              <div className="tv-admin-stack tv-admin-stack--tight">
                                 {editForm.slideType === 'video' ? (
                                   <TvVideoMediaBlock
                                     cloudFileInputId={`tv-edit-video-cloud-${editingSlideId}`}
@@ -2455,60 +2051,47 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                                       type="button"
                                       onClick={() => editFileInputRef.current?.click()}
                                       disabled={uploading}
-                                      className={hub.btnDashedCompact}
+                                      className="tv-admin-btn tv-admin-btn--dashed apple-press"
                                     >
                                       {uploading ? (
                                         <DynamicPill decorative />
                                       ) : (
-                                        <ImagePlus className="w-5 h-5 text-[#007AFF]" />
+                                        <ImagePlus />
                                       )}
                                       {uploading ? 'Enviando…' : 'Substituir imagem'}
                                     </button>
                                     <div>
-                                      <label className={iosLabel}>URL</label>
+                                      <label className="tv-admin-label">URL</label>
                                       <input
                                         value={editForm.mediaUrl}
                                         onChange={(e) =>
                                           setEditForm((f) => (f ? { ...f, mediaUrl: e.target.value } : f))
                                         }
-                                        className={iosInput}
+                                        className="tv-admin-input"
                                         placeholder="https://..."
                                       />
                                     </div>
                                   </>
                                 )}
-                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/50">
-                                  <div>
-                                    <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Mídia em tela cheia</p>
-                                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                                      Ligado: imagem/vídeo ocupa toda a área da TV.
-                                    </p>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={editForm.mediaFullscreen}
-                                    onClick={() =>
+                                <div className="tv-admin-row">
+                                  <p className="tv-admin-row__label">Tela cheia</p>
+                                  <TvAdminSwitch
+                                    checked={editForm.mediaFullscreen}
+                                    onChange={() =>
                                       setEditForm((f) => (f ? { ...f, mediaFullscreen: !f.mediaFullscreen } : f))
                                     }
-                                    className={`relative h-8 w-[51px] shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 ${
-                                      editForm.mediaFullscreen ? 'bg-[#34C759]' : 'bg-zinc-300'
-                                    }`}
-                                  >
-                                    <span
-                                      className={`absolute top-0.5 left-0.5 block h-7 w-7 rounded-full bg-white dark:bg-zinc-900 shadow-md transition-transform duration-200 ease-out ${
-                                        editForm.mediaFullscreen ? 'translate-x-[22px]' : 'translate-x-0'
-                                      }`}
-                                    />
-                                  </button>
+                                    label="Mídia em tela cheia"
+                                  />
                                 </div>
                                 <div>
-                                  <p className={iosLabel}>Encaixe na TV</p>
-                                  <p className="mb-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-                                    <span className="font-semibold text-zinc-700 dark:text-zinc-300">Inteira</span> mostra a imagem inteira sem cortar nem
-                                    esticar (faixas pretas se precisar).
-                                  </p>
-                                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                  <div className="tv-admin-card__head" style={{ marginBottom: 8 }}>
+                                    <p className="tv-admin-label" style={{ margin: 0 }}>Encaixe</p>
+                                    <AnchoredHelp
+                                      label="Encaixe da mídia na TV"
+                                      text="Preencher corta as bordas. Inteira mostra tudo, com faixas se precisar. Esticar ocupa a tela e pode distorcer."
+                                    />
+                                  </div>
+                                  <div className="tv-admin-chips tv-admin-chips--3">
                                     {MEDIA_FIT_OPTIONS.map((o) => (
                                       <button
                                         key={o.value}
@@ -2516,16 +2099,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                                         onClick={() =>
                                           setEditForm((f) => (f ? { ...f, mediaObjectFit: o.value } : f))
                                         }
-                                        className={hub.choiceChip(editForm.mediaObjectFit === o.value)}
+                                        className={`tv-admin-chip apple-press${editForm.mediaObjectFit === o.value ? ' is-on' : ''}`}
                                       >
-                                        <span className="block text-[12px] font-semibold leading-tight">{o.label}</span>
-                                        <span
-                                          className={`mt-1 block text-[9px] leading-tight ${
-                                            editForm.mediaObjectFit === o.value ? 'text-white/85' : 'text-zinc-500 dark:text-zinc-400'
-                                          }`}
-                                        >
-                                          {o.hint}
-                                        </span>
+                                        {o.label}
                                       </button>
                                     ))}
                                   </div>
@@ -2533,107 +2109,80 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                               </div>
                             )}
                             {editForm.slideType === 'goal' && (
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                              <div className="tv-admin-grid-3">
                                 <div>
-                                  <label className={iosLabel}>Rótulo</label>
+                                  <label className="tv-admin-label">Rótulo</label>
                                   <input
                                     value={editForm.goalLabel}
                                     onChange={(e) => setEditForm((f) => (f ? { ...f, goalLabel: e.target.value } : f))}
-                                    className={iosInput}
+                                    className="tv-admin-input"
                                   />
                                 </div>
                                 <div>
-                                  <label className={iosLabel}>Atual (cálculo interno)</label>
+                                  <label className="tv-admin-label">Atual</label>
                                   <input
                                     type="number"
                                     value={editForm.goalCurrent}
                                     onChange={(e) => setEditForm((f) => (f ? { ...f, goalCurrent: Number(e.target.value) } : f))}
-                                    className={iosInput}
+                                    className="tv-admin-input"
                                   />
                                 </div>
                                 <div>
-                                  <label className={iosLabel}>Meta (cálculo interno)</label>
+                                  <label className="tv-admin-label">Meta</label>
                                   <input
                                     type="number"
                                     value={editForm.goalTarget}
                                     onChange={(e) => setEditForm((f) => (f ? { ...f, goalTarget: Number(e.target.value) } : f))}
-                                    className={iosInput}
+                                    className="tv-admin-input"
                                   />
                                 </div>
-                                <p className="sm:col-span-3 text-[11px] text-zinc-500 dark:text-zinc-400">
-                                  Na TV: rótulo e barra; porcentagem ou valores em R$ conforme a opção abaixo.
-                                </p>
                               </div>
                             )}
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/50">
-                              <div>
-                                <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Som ao exibir este slide</p>
-                                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                                  Bip ao entrar neste slide na TV (som do canto ligado).
-                                </p>
+                            <div className="tv-admin-row">
+                              <div className="tv-admin-row__aside" style={{ marginRight: 'auto' }}>
+                                <p className="tv-admin-row__label">Som ao exibir</p>
+                                <AnchoredHelp
+                                  label="Som do slide"
+                                  text="A TV precisa estar com o som ligado para o bip tocar ao entrar neste slide."
+                                />
                               </div>
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={editForm.playSound}
-                                onClick={() =>
+                              <TvAdminSwitch
+                                checked={editForm.playSound}
+                                onChange={() =>
                                   setEditForm((f) => (f ? { ...f, playSound: !f.playSound } : f))
                                 }
-                                className={`relative h-8 w-[51px] shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 ${
-                                  editForm.playSound ? 'bg-[#34C759]' : 'bg-zinc-300'
-                                }`}
-                              >
-                                <span
-                                  className={`absolute top-0.5 left-0.5 block h-7 w-7 rounded-full bg-white dark:bg-zinc-900 shadow-md transition-transform duration-200 ease-out ${
-                                    editForm.playSound ? 'translate-x-[22px]' : 'translate-x-0'
-                                  }`}
-                                />
-                              </button>
+                                label="Som ao exibir este slide"
+                              />
                             </div>
                             {editForm.slideType === 'goal' && (
-                              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/50">
-                                <div>
-                                  <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Este slide meta: valores em R$</p>
-                                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                                    Ligado mostra atual e meta em reais; desligado mostra só a porcentagem.
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  role="switch"
-                                  aria-checked={editForm.goalShowValues}
-                                  onClick={() =>
+                              <div className="tv-admin-row">
+                                <p className="tv-admin-row__label">Valores em R$</p>
+                                <TvAdminSwitch
+                                  checked={editForm.goalShowValues}
+                                  onChange={() =>
                                     setEditForm((f) => (f ? { ...f, goalShowValues: !f.goalShowValues } : f))
                                   }
-                                  className={`relative h-8 w-[51px] shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 ${
-                                    editForm.goalShowValues ? 'bg-[#34C759]' : 'bg-zinc-300'
-                                  }`}
-                                >
-                                  <span
-                                    className={`absolute top-0.5 left-0.5 block h-7 w-7 rounded-full bg-white dark:bg-zinc-900 shadow-md transition-transform duration-200 ease-out ${
-                                      editForm.goalShowValues ? 'translate-x-[22px]' : 'translate-x-0'
-                                    }`}
-                                  />
-                                </button>
+                                  label="Mostrar valores em reais neste slide de meta"
+                                />
                               </div>
                             )}
                             {(editForm.slideType === 'image' ||
                               editForm.slideType === 'video' ||
                               editForm.slideType === 'goal') && (
                               <div>
-                                <label className={iosLabel}>Texto complementar (opcional)</label>
+                                <label className="tv-admin-label">Texto complementar</label>
                                 <textarea
                                   value={editForm.body}
                                   onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
                                   rows={2}
-                                  className={`${iosInput} resize-none`}
+                                  className="tv-admin-textarea"
                                   placeholder="Legenda ou observação"
                                 />
                               </div>
                             )}
-                            <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-                              <div className="w-full sm:w-40">
-                                <label className={iosLabel}>Duração (s)</label>
+                            <div className="tv-admin-inline" style={{ alignItems: 'flex-end' }}>
+                              <div style={{ width: 120 }}>
+                                <label className="tv-admin-label">Duração (s)</label>
                                 <input
                                   type="number"
                                   min={3}
@@ -2642,26 +2191,26 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                                   onChange={(e) =>
                                     setEditForm((f) => (f ? { ...f, durationSeconds: Number(e.target.value) } : f))
                                   }
-                                  className={iosInput}
+                                  className="tv-admin-input"
                                 />
                               </div>
-                              <div className="flex flex-1 flex-wrap gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => void saveEdit()}
-                                  disabled={loading}
-                                  className={hub.btnPrimaryCompact}
-                                >
-                                  <Save className="w-4 h-4" />
-                                  Salvar alterações
-                                </button>
+                              <div className="tv-admin-actions">
                                 <button
                                   type="button"
                                   onClick={cancelEdit}
                                   disabled={loading}
-                                  className={hub.btnSecondary}
+                                  className="tv-admin-btn apple-press"
                                 >
                                   Cancelar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void saveEdit()}
+                                  disabled={loading}
+                                  className="tv-admin-btn tv-admin-btn--primary apple-press"
+                                >
+                                  <Save />
+                                  Salvar
                                 </button>
                               </div>
                             </div>
@@ -2671,11 +2220,11 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                     ))}
                   </ul>
                   {slides.length === 0 && (
-                    <p className="text-[13px] text-zinc-500 dark:text-zinc-400 py-4 text-center">Nenhum slide — a TV mostra só os veículos.</p>
+                    <p className="tv-admin-empty">Nenhum slide</p>
                   )}
                 </section>
 
-                {error && <p className="text-[13px] text-red-600 px-1">{error}</p>}
+                {error && <p className="tv-admin-error">{error}</p>}
               </>
             )}
           </div>
