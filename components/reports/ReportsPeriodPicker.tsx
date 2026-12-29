@@ -168,22 +168,10 @@ export function ReportsPeriodPicker({ value, weekStartsOn, onApply }: ReportsPer
   };
 
   const goToday = () => {
-    const today = new Date();
-    setViewMonth(startOfMonth(today));
-    if (draft.mode === 'week') {
-      const range = getPeriodRange('week', today, weekStartsOn);
-      setDraft({ mode: 'week', start: startOfDay(range.start), end: startOfDay(range.end) });
-      setAwaitingEnd(false);
-      return;
-    }
-    if (draft.mode === 'month') {
-      const range = getPeriodRange('month', today, weekStartsOn);
-      setDraft({ mode: 'month', start: startOfDay(range.start), end: startOfDay(range.end) });
-      setAwaitingEnd(false);
-      return;
-    }
-    const day = startOfDay(today);
+    const day = startOfDay(new Date());
+    setViewMonth(startOfMonth(day));
     setDraft({ mode: 'custom', start: day, end: day });
+    setHoverDay(null);
     setAwaitingEnd(false);
   };
 
@@ -202,6 +190,13 @@ export function ReportsPeriodPicker({ value, weekStartsOn, onApply }: ReportsPer
   };
 
   const canApply = Boolean(draft.start && draft.end);
+  const todaySelected = Boolean(
+    draft.mode === 'custom' &&
+      draft.start &&
+      draft.end &&
+      isSameDay(draft.start, new Date()) &&
+      isSameDay(draft.end, new Date())
+  );
 
   const commit = () => {
     if (!draft.start || !draft.end) return;
@@ -256,7 +251,12 @@ export function ReportsPeriodPicker({ value, weekStartsOn, onApply }: ReportsPer
                 >
                   Mês
                 </button>
-                <button type="button" className="reports-chip apple-press" onClick={goToday}>
+                <button
+                  type="button"
+                  className="reports-chip apple-press"
+                  aria-pressed={todaySelected}
+                  onClick={goToday}
+                >
                   Hoje
                 </button>
               </div>

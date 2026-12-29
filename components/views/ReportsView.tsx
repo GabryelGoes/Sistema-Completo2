@@ -51,24 +51,24 @@ const DEFAULT_SETTINGS: ReportsSettings = {
 type ReportSection = 'entradas' | 'fluxo' | 'tecnicos' | 'servicos_tecnico' | 'veiculos_entregues' | 'garantia' | 'laboratorio';
 
 const SECTIONS: { id: ReportSection; label: string; hint: string }[] = [
-  { id: 'entradas', label: 'Entradas', hint: 'Veículos que entraram no período' },
+  { id: 'entradas', label: 'Entradas no período', hint: 'Veículos que entraram no período' },
   {
     id: 'fluxo',
-    label: 'Entrada e saída',
+    label: 'Entregas no período',
     hint: 'Arquivadas (entregues) no período — data de arquivamento',
   },
   { id: 'tecnicos', label: 'Por técnico', hint: 'Responsáveis na data de entrada' },
   {
     id: 'servicos_tecnico',
-    label: 'Serviços por técnico',
+    label: 'Serviços',
     hint: 'Serviços executados registrados no fechamento da OS',
   },
   {
     id: 'veiculos_entregues',
-    label: 'Por veículo entregue',
+    label: 'Veículos entregues',
     hint: 'Cada veículo finalizado com serviço e técnico indicado',
   },
-  { id: 'garantia', label: 'Garantia', hint: 'Marcadas como garantia ou etapa Garantia' },
+  { id: 'garantia', label: 'Garantias', hint: 'Marcadas como garantia ou etapa Garantia' },
   {
     id: 'laboratorio',
     label: 'Laboratório',
@@ -357,51 +357,39 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
 
   return (
     <div data-reports-print-root className="reports-view">
-      <header className="app-view-page-header reports-toolbar">
-        <div className="app-view-page-chrome reports-toolbar__intro">
-          <p className="reports-toolbar__kicker">Oficina</p>
-          <h1>Relatórios</h1>
-          <p className="reports-toolbar__meta">{range.longLabel}</p>
-          {rawOrders && !loading ? (
-            <p className="reports-toolbar__base">
-              Base carregada: {rawOrders.length} ordens no total ({vehicleOrders.length} veículos).
-            </p>
-          ) : null}
-        </div>
-        {settingsOpen ? (
-          <div className="reports-settings">
-            <p className="reports-settings__label">Início da semana</p>
-            <div className="reports-seg" role="group" aria-label="Início da semana">
-              <button
-                type="button"
-                className="reports-seg__btn apple-press"
-                aria-pressed={settings.weekStartsOn === 'monday'}
-                onClick={() => persistSettings({ ...settings, weekStartsOn: 'monday' })}
-              >
-                Segunda
-              </button>
-              <button
-                type="button"
-                className="reports-seg__btn apple-press"
-                aria-pressed={settings.weekStartsOn === 'sunday'}
-                onClick={() => persistSettings({ ...settings, weekStartsOn: 'sunday' })}
-              >
-                Domingo
+      {settingsOpen ? (
+        <div className="reports-settings">
+          <p className="reports-settings__label">Início da semana</p>
+          <div className="reports-seg" role="group" aria-label="Início da semana">
+            <button
+              type="button"
+              className="reports-seg__btn apple-press"
+              aria-pressed={settings.weekStartsOn === 'monday'}
+              onClick={() => persistSettings({ ...settings, weekStartsOn: 'monday' })}
+            >
+              Segunda
+            </button>
+            <button
+              type="button"
+              className="reports-seg__btn apple-press"
+              aria-pressed={settings.weekStartsOn === 'sunday'}
+              onClick={() => persistSettings({ ...settings, weekStartsOn: 'sunday' })}
+            >
+              Domingo
+            </button>
+          </div>
+          {hiddenOrderIds.size > 0 ? (
+            <div className="reports-hidden-banner">
+              <p>
+                {hiddenOrderIds.size} OS oculta(s) só neste relatório (permanecem no sistema).
+              </p>
+              <button type="button" onClick={restoreHiddenOrders}>
+                Mostrar todas novamente
               </button>
             </div>
-            {hiddenOrderIds.size > 0 ? (
-              <div className="reports-hidden-banner">
-                <p>
-                  {hiddenOrderIds.size} OS oculta(s) só neste relatório (permanecem no sistema).
-                </p>
-                <button type="button" onClick={restoreHiddenOrders}>
-                  Mostrar todas novamente
-                </button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </header>
+          ) : null}
+        </div>
+      ) : null}
 
       <section className="reports-summary" aria-label="Movimento do período">
       <div className="reports-flow">
@@ -561,7 +549,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
           <div key={activeSection} className="reports-stack reports-panel-enter">
             <div className="reports-section-head">
               <h2>
-                Entrada e saída no período
+                Entregas no período
                 <span className="reports-count-pill">{fluxo.length}</span>
               </h2>
               <div className="reports-section-actions">
@@ -614,7 +602,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
           <div key={activeSection} className="reports-stack reports-panel-enter">
             <div className="reports-section-head">
               <h2>
-                Responsabilidade por técnico
+                Por técnico
                 <span className="reports-count-pill">{sectionCounts.tecnicos}</span>
               </h2>
               <div className="reports-section-actions">
@@ -666,7 +654,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
           <div key={activeSection} className="reports-stack reports-panel-enter">
             <div className="reports-section-head">
               <h2>
-                Serviços executados por técnico
+                Serviços
                 <span className="reports-count-pill">{sectionCounts.servicos_tecnico}</span>
               </h2>
             </div>
@@ -687,7 +675,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
           <div key={activeSection} className="reports-stack reports-panel-enter">
             <div className="reports-section-head">
               <h2>
-                Serviços por veículo entregue
+                Veículos entregues
                 <span className="reports-count-pill">{sectionCounts.veiculos_entregues}</span>
               </h2>
             </div>
@@ -709,7 +697,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
           <div key={activeSection} className="reports-stack reports-panel-enter">
             <div className="reports-section-head">
               <h2>
-                Garantia no período
+                Garantias no período
                 <span className="reports-count-pill">{garantia.length}</span>
               </h2>
               <div className="reports-section-actions">
@@ -784,7 +772,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
               onOpenDetail={openOrderDetail}
             />
             <LabReportBlock
-              title="Entrada e saída no período"
+              title="Entregas no período"
               count={modulosFluxo.length}
               orders={modulosFluxo}
               pdfSlug="Lab_entrada_saida"
@@ -798,7 +786,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
               onOpenDetail={openOrderDetail}
             />
             <LabReportBlock
-              title="Garantia no período"
+              title="Garantias no período"
               count={modulosGarantia.length}
               orders={modulosGarantia}
               pdfSlug="Lab_garantia"
