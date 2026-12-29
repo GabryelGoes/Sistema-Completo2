@@ -1349,29 +1349,30 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                             }
                             className="tv-admin-input"
                           />
-                          <label className="tv-admin-check">
-                            <input
-                              type="checkbox"
-                              checked={chimeConfig.preNotifyPlaySound}
-                              onChange={(e) =>
-                                setChimeConfig((c) => ({ ...c, preNotifyPlaySound: e.target.checked }))
-                              }
-                            />
-                            Som no aviso antecipado
-                          </label>
                         </div>
                       </div>
 
-                      <label className="tv-admin-check">
-                        <input
-                          type="checkbox"
-                          checked={chimeConfig.weekendsQuiet}
-                          onChange={(e) =>
-                            setChimeConfig((c) => ({ ...c, weekendsQuiet: e.target.checked }))
+                      <div className="tv-admin-row">
+                        <p className="tv-admin-row__label">Som no aviso antecipado</p>
+                        <TvAdminSwitch
+                          checked={chimeConfig.preNotifyPlaySound}
+                          onChange={() =>
+                            setChimeConfig((c) => ({ ...c, preNotifyPlaySound: !c.preNotifyPlaySound }))
                           }
+                          label="Som no aviso antecipado"
                         />
-                        Silenciar fins de semana
-                      </label>
+                      </div>
+
+                      <div className="tv-admin-row">
+                        <p className="tv-admin-row__label">Silenciar fins de semana</p>
+                        <TvAdminSwitch
+                          checked={chimeConfig.weekendsQuiet}
+                          onChange={() =>
+                            setChimeConfig((c) => ({ ...c, weekendsQuiet: !c.weekendsQuiet }))
+                          }
+                          label="Silenciar fins de semana"
+                        />
+                      </div>
 
                       <div className="tv-admin-actions">
                         <button
@@ -1430,6 +1431,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                                 <label className="tv-admin-label">Horário</label>
                                 <input
                                   type="time"
+                                  lang="pt-BR"
                                   value={a.time}
                                   onChange={(e) => {
                                     const v = normalizeTimeHHmm(e.target.value);
@@ -1457,37 +1459,35 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                                 />
                               </div>
                             </div>
-                            <div className="tv-admin-actions">
-                              <label className="tv-admin-check">
-                                <input
-                                  type="checkbox"
-                                  checked={a.enabled}
-                                  onChange={(e) =>
-                                    setChimeConfig((c) => ({
-                                      ...c,
-                                      alerts: c.alerts.map((x) =>
-                                        x.id === a.id ? { ...x, enabled: e.target.checked } : x
-                                      ),
-                                    }))
-                                  }
-                                />
-                                Ativo
-                              </label>
-                              <label className="tv-admin-check">
-                                <input
-                                  type="checkbox"
-                                  checked={a.playSound}
-                                  onChange={(e) =>
-                                    setChimeConfig((c) => ({
-                                      ...c,
-                                      alerts: c.alerts.map((x) =>
-                                        x.id === a.id ? { ...x, playSound: e.target.checked } : x
-                                      ),
-                                    }))
-                                  }
-                                />
-                                Som no horário
-                              </label>
+                            <div className="tv-admin-row">
+                              <p className="tv-admin-row__label">Ativo</p>
+                              <TvAdminSwitch
+                                checked={a.enabled}
+                                onChange={() =>
+                                  setChimeConfig((c) => ({
+                                    ...c,
+                                    alerts: c.alerts.map((x) =>
+                                      x.id === a.id ? { ...x, enabled: !x.enabled } : x
+                                    ),
+                                  }))
+                                }
+                                label={`Aviso ${idx + 1} ativo`}
+                              />
+                            </div>
+                            <div className="tv-admin-row">
+                              <p className="tv-admin-row__label">Som no horário</p>
+                              <TvAdminSwitch
+                                checked={a.playSound}
+                                onChange={() =>
+                                  setChimeConfig((c) => ({
+                                    ...c,
+                                    alerts: c.alerts.map((x) =>
+                                      x.id === a.id ? { ...x, playSound: !x.playSound } : x
+                                    ),
+                                  }))
+                                }
+                                label={`Som do aviso ${idx + 1}`}
+                              />
                             </div>
                             <div>
                               <p className="tv-admin-label">Dias</p>
@@ -1905,69 +1905,73 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                             </p>
                           </button>
                           <div className="tv-admin-slide__actions">
-                            <div className="tv-admin-pin">
-                              <Pin
-                                className="h-3.5 w-3.5"
-                                strokeWidth={2.2}
-                                style={{ color: s.pinImmediate ? '#ff9f0a' : 'var(--rda-text-secondary)' }}
-                              />
-                              <span>Fixar</span>
-                              <TvAdminSwitch
-                                compact
-                                tone="pin"
-                                checked={s.pinImmediate === true}
-                                disabled={loading || s.isActive === false}
-                                onChange={() => void togglePinImmediate(s)}
-                                label={
-                                  s.pinImmediate
-                                    ? 'Desligar fixação na TV'
-                                    : 'Fixar este slide na TV'
-                                }
-                              />
+                            <div className="tv-admin-slide__tools">
+                              <div className="tv-admin-pin">
+                                <Pin
+                                  className="h-3.5 w-3.5"
+                                  strokeWidth={2.2}
+                                  style={{ color: s.pinImmediate ? '#ff9f0a' : 'var(--rda-text-secondary)' }}
+                                />
+                                <span>Fixar</span>
+                                <TvAdminSwitch
+                                  compact
+                                  tone="pin"
+                                  checked={s.pinImmediate === true}
+                                  disabled={loading || s.isActive === false}
+                                  onChange={() => void togglePinImmediate(s)}
+                                  label={
+                                    s.pinImmediate
+                                      ? 'Desligar fixação na TV'
+                                      : 'Fixar este slide na TV'
+                                  }
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                title="Subir"
+                                aria-label="Subir slide"
+                                disabled={idx === 0 || loading}
+                                onClick={() => void moveSlide(idx, -1)}
+                                className="tv-admin-icon-btn apple-press"
+                              >
+                                <ChevronUp />
+                              </button>
+                              <button
+                                type="button"
+                                title="Descer"
+                                aria-label="Descer slide"
+                                disabled={idx >= slides.length - 1 || loading}
+                                onClick={() => void moveSlide(idx, 1)}
+                                className="tv-admin-icon-btn apple-press"
+                              >
+                                <ChevronDown />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void removeSlide(s.id)}
+                                className="tv-admin-icon-btn tv-admin-icon-btn--danger apple-press"
+                                aria-label="Excluir slide"
+                              >
+                                <Trash2 />
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              title="Subir"
-                              aria-label="Subir slide"
-                              disabled={idx === 0 || loading}
-                              onClick={() => void moveSlide(idx, -1)}
-                              className="tv-admin-icon-btn apple-press"
-                            >
-                              <ChevronUp />
-                            </button>
-                            <button
-                              type="button"
-                              title="Descer"
-                              aria-label="Descer slide"
-                              disabled={idx >= slides.length - 1 || loading}
-                              onClick={() => void moveSlide(idx, 1)}
-                              className="tv-admin-icon-btn apple-press"
-                            >
-                              <ChevronDown />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => startEdit(s)}
-                              className={`tv-admin-btn apple-press${editingSlideId === s.id ? ' tv-admin-btn--primary' : ''}`}
-                            >
-                              Editar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void toggleActive(s)}
-                              disabled={loading}
-                              className="tv-admin-btn apple-press"
-                            >
-                              {s.isActive === false ? 'Ativar' : 'Pausar'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void removeSlide(s.id)}
-                              className="tv-admin-icon-btn tv-admin-icon-btn--danger apple-press"
-                              aria-label="Excluir slide"
-                            >
-                              <Trash2 />
-                            </button>
+                            <div className="tv-admin-slide__cmds">
+                              <button
+                                type="button"
+                                onClick={() => startEdit(s)}
+                                className={`tv-admin-btn apple-press${editingSlideId === s.id ? ' tv-admin-btn--primary' : ''}`}
+                              >
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void toggleActive(s)}
+                                disabled={loading}
+                                className="tv-admin-btn apple-press"
+                              >
+                                {s.isActive === false ? 'Ativar' : 'Pausar'}
+                              </button>
+                            </div>
                           </div>
                         </div>
 

@@ -417,6 +417,18 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
   gap: 8px;
 }
 
+@media (max-width: 639px) {
+  .tv-admin-chips--5 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .tv-admin-chips--5 .tv-admin-chip {
+    grid-column: span 2;
+  }
+  .tv-admin-chips--5 .tv-admin-chip:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
 @media (min-width: 640px) {
   .tv-admin-chips--5 {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -580,22 +592,6 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
 .tv-admin-weekday.is-on {
   background: var(--rda-action);
   color: #fff;
-}
-
-.tv-admin-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  font-size: 13px;
-  color: var(--rda-text);
-  cursor: pointer;
-}
-
-.tv-admin-check input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--rda-action);
 }
 
 .tv-admin-range {
@@ -774,6 +770,40 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
+}
+
+.tv-admin-slide__tools,
+.tv-admin-slide__cmds {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 639px) {
+  .tv-admin-slide {
+    flex-direction: column;
+  }
+
+  .tv-admin-slide__actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .tv-admin-slide__tools {
+    justify-content: space-between;
+  }
+
+  .tv-admin-slide__cmds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tv-admin-slide__cmds .tv-admin-btn {
+    width: 100%;
+  }
 }
 
 .tv-admin-pin {
