@@ -184,6 +184,40 @@ html[data-device='tablet'] .reports-view {
   border-radius: 7px;
 }
 
+.reports-help-btn {
+  appearance: none;
+  border: 0;
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin: -8px 0;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rp-action);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.reports-help-btn__icon {
+  width: 18px;
+  height: 18px;
+}
+
+.reports-help-btn:hover,
+.reports-help-btn[aria-expanded='true'] {
+  background: var(--rp-action-soft);
+  color: var(--rp-action);
+}
+
+.reports-help-btn:focus-visible {
+  outline: 2px solid var(--rp-action);
+  outline-offset: 2px;
+}
+
 .reports-btn--ghost,
 .reports-chip {
   background: var(--rp-group);
@@ -552,6 +586,7 @@ html[data-device='desktop'] .reports-section-head h3 {
 .reports-section-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
@@ -869,6 +904,18 @@ html[data-device='desktop'] .reports-btn--section {
   font-size: 12px;
 }
 
+html[data-device='desktop'] .reports-help-btn {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border-radius: 7px;
+}
+
+html[data-device='desktop'] .reports-help-btn__icon {
+  width: 15px;
+  height: 15px;
+}
+
 html[data-device='desktop'] .reports-icon-btn {
   width: 32px;
   height: 32px;
@@ -922,6 +969,19 @@ html.dark .reports-pop {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.reports-help-pop {
+  padding: 12px 14px;
+  max-width: min(320px, calc(100vw - 16px));
+}
+
+.reports-help-pop p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--rda-text);
 }
 
 .reports-actions-menu {
@@ -1122,6 +1182,11 @@ html[data-device='smartphone'] .reports-actions-menu__item {
 }
 
 @media print {
+  .reports-help-btn,
+  .reports-help-pop {
+    display: none !important;
+  }
+
   .reports-summary,
   .reports-flow,
   .reports-toolbar,

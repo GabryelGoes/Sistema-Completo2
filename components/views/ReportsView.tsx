@@ -7,6 +7,7 @@ import { ReportServiceOrderDetailModal } from '../ReportServiceOrderDetailModal'
 import { FinalizedVehicleServicesReportBlock } from '../reports/FinalizedVehicleServicesReportBlock';
 import { ReportsActionsMenu } from '../reports/ReportsActionsMenu';
 import { ReportsPeriodPicker, type ReportsPeriodValue } from '../reports/ReportsPeriodPicker';
+import { ReportsSectionHelp } from '../reports/ReportsSectionHelp';
 import { ReportsSkeleton } from '../skeletons/ReportsSkeleton';
 import { getServiceOrders, getTechnicianServicesReport, deleteTechnicianServiceReportLine, type ServiceOrderListItem, type TechnicianServiceReportItem } from '../../services/apiService';
 import { getStageConfig, getStageStyle, CANCELLED_STATUS } from '../../constants/serviceOrderStages';
@@ -50,29 +51,52 @@ const DEFAULT_SETTINGS: ReportsSettings = {
 
 type ReportSection = 'entradas' | 'fluxo' | 'tecnicos' | 'servicos_tecnico' | 'veiculos_entregues' | 'garantia' | 'laboratorio';
 
+const SECTION_HELP = {
+  entradas:
+    'Lista as ordens de serviço de veículos cuja data de criação cai neste período. Inclui veículos que já foram entregues.',
+  fluxo:
+    'Lista as ordens de serviço de veículos já arquivadas (entregues) cuja data de arquivamento cai neste período. A data usada é a da última atualização da ordem. Também entram veículos que chegaram em períodos anteriores.',
+  tecnicos:
+    'Agrupa as ordens de serviço de veículos criadas neste período pelo técnico responsável atribuído na entrada. A data usada é a de criação da ordem. Ordens sem técnico aparecem em um grupo à parte.',
+  servicos:
+    'Lista os serviços registrados no fechamento da ordem, ao finalizar o veículo no Pátio. A data usada é a do registro de cada serviço. A coluna Entrega mostra a data de arquivamento quando o veículo já foi entregue.',
+  veiculosEntregues:
+    'Mostra cada veículo com os serviços executados e o técnico indicado no fechamento da ordem. Entra o veículo arquivado cuja data de arquivamento cai neste período, ou o veículo ainda finalizado cujos serviços foram registrados neste período.',
+  garantia:
+    'Lista as ordens de serviço de veículos criadas neste período que estão marcadas como garantia ou na etapa Garantia. A data usada é a de criação da ordem.',
+  laboratorio:
+    'Esta aba reúne as ordens de serviço de módulos do laboratório, em três listas: entradas, entregas e garantias. Cada lista usa o mesmo critério da aba correspondente de veículos.',
+  labEntradas:
+    'Lista os módulos do laboratório cuja ordem de serviço foi criada neste período. Inclui módulos que já foram entregues.',
+  labEntregas:
+    'Lista os módulos do laboratório já arquivados (entregues) cuja data de arquivamento cai neste período. A data usada é a da última atualização da ordem. Também entram módulos que chegaram em períodos anteriores.',
+  labGarantia:
+    'Lista os módulos do laboratório criados neste período que estão marcados como garantia ou na etapa Garantia. A data usada é a de criação da ordem.',
+} as const;
+
 const SECTIONS: { id: ReportSection; label: string; hint: string }[] = [
-  { id: 'entradas', label: 'Entradas no período', hint: 'Veículos que entraram no período' },
+  { id: 'entradas', label: 'Entradas no período', hint: 'Veículos cuja OS foi criada neste período' },
   {
     id: 'fluxo',
     label: 'Entregas no período',
-    hint: 'Arquivadas (entregues) no período — data de arquivamento',
+    hint: 'Ordens arquivadas neste período, pela data de arquivamento',
   },
-  { id: 'tecnicos', label: 'Por técnico', hint: 'Responsáveis na data de entrada' },
+  { id: 'tecnicos', label: 'Por técnico', hint: 'Ordens do período agrupadas pelo técnico da entrada' },
   {
     id: 'servicos_tecnico',
     label: 'Serviços',
-    hint: 'Serviços executados registrados no fechamento da OS',
+    hint: 'Serviços registrados no fechamento da OS',
   },
   {
     id: 'veiculos_entregues',
     label: 'Veículos entregues',
-    hint: 'Cada veículo finalizado com serviço e técnico indicado',
+    hint: 'Veículos entregues ou finalizados, com serviço e técnico',
   },
-  { id: 'garantia', label: 'Garantias', hint: 'Marcadas como garantia ou etapa Garantia' },
+  { id: 'garantia', label: 'Garantias', hint: 'Ordens de garantia criadas neste período' },
   {
     id: 'laboratorio',
     label: 'Laboratório',
-    hint: 'Módulos do laboratório no período',
+    hint: 'Módulos do laboratório neste período',
   },
 ];
 
@@ -501,6 +525,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 <span className="reports-count-pill">{entradas.length}</span>
               </h2>
               <div className="reports-section-actions">
+                <ReportsSectionHelp text={SECTION_HELP.entradas} />
                 <button
                   type="button"
                   onClick={() =>
@@ -533,9 +558,6 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 </button>
               </div>
             </div>
-            <p className="reports-hint">
-              Critério: data de criação da OS de veículo dentro de {range.shortLabel}.
-            </p>
             <OrderTable
               orders={entradas}
               blurPlates={blurPlates}
@@ -553,6 +575,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 <span className="reports-count-pill">{fluxo.length}</span>
               </h2>
               <div className="reports-section-actions">
+                <ReportsSectionHelp text={SECTION_HELP.fluxo} />
                 <button
                   type="button"
                   onClick={() =>
@@ -585,10 +608,6 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 </button>
               </div>
             </div>
-            <p className="reports-hint">
-              Fichas <strong>arquivadas (entregues)</strong> cuja data de arquivamento (última atualização) cai neste
-              período — inclui OS abertas em meses anteriores e finalizadas aqui.
-            </p>
             <OrderTable
               orders={fluxo}
               blurPlates={blurPlates}
@@ -606,6 +625,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 <span className="reports-count-pill">{sectionCounts.tecnicos}</span>
               </h2>
               <div className="reports-section-actions">
+                <ReportsSectionHelp text={SECTION_HELP.tecnicos} />
                 <button
                   type="button"
                   onClick={() => downloadTechniciansReportPdf(tecnicos, pdfMeta, blurPlates)}
@@ -622,9 +642,6 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 </button>
               </div>
             </div>
-            <p className="reports-hint">
-              Contagem por técnico atribuído na data de <strong>entrada</strong> (criação da OS) no período.
-            </p>
             <div className="reports-stack">
               {tecnicos.length === 0 ? (
                 <p className="reports-empty">Nenhuma OS com entrada no período.</p>
@@ -657,11 +674,10 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 Serviços
                 <span className="reports-count-pill">{sectionCounts.servicos_tecnico}</span>
               </h2>
+              <div className="reports-section-actions">
+                <ReportsSectionHelp text={SECTION_HELP.servicos} />
+              </div>
             </div>
-            <p className="reports-hint">
-              Serviços registrados no <strong>fechamento da OS</strong> (ao finalizar no Pátio), com data de registro no
-              período. A <strong>entrega</strong> corresponde à data de arquivamento do veículo.
-            </p>
             <TechnicianServicesReportBlock
               groups={servicosTecnico}
               blurPlates={blurPlates}
@@ -678,12 +694,10 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 Veículos entregues
                 <span className="reports-count-pill">{sectionCounts.veiculos_entregues}</span>
               </h2>
+              <div className="reports-section-actions">
+                <ReportsSectionHelp text={SECTION_HELP.veiculosEntregues} />
+              </div>
             </div>
-            <p className="reports-hint">
-              Veículos <strong>entregues (arquivados)</strong> ou <strong>finalizados</strong> no período, com cada
-              serviço executado e o <strong>técnico indicado no fechamento</strong> da OS. Abra a OS para ver os
-              orçamentos — o nome do técnico também aparece abaixo de cada serviço.
-            </p>
             <FinalizedVehicleServicesReportBlock
               groups={veiculosEntregues}
               blurPlates={blurPlates}
@@ -701,6 +715,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 <span className="reports-count-pill">{garantia.length}</span>
               </h2>
               <div className="reports-section-actions">
+                <ReportsSectionHelp text={SECTION_HELP.garantia} />
                 <button
                   type="button"
                   onClick={() =>
@@ -733,10 +748,6 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 </button>
               </div>
             </div>
-            <p className="reports-hint">
-              OS com <strong>tag de garantia</strong> ou status em etapa <strong>Garantia</strong>, entre as entradas do
-              período.
-            </p>
             <OrderTable
               orders={garantia}
               blurPlates={blurPlates}
@@ -750,13 +761,13 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
           <div key={activeSection} className="reports-stack reports-panel-enter">
             <div className="reports-section-head">
               <h2>Laboratório — módulos</h2>
-              <span className="reports-count-pill">
-                {modulosEntradas.length} entradas · {modulosFluxo.length} entrega · {modulosGarantia.length} garantia
-              </span>
+              <div className="reports-section-actions">
+                <span className="reports-count-pill">
+                  {modulosEntradas.length} entradas · {modulosFluxo.length} entrega · {modulosGarantia.length} garantia
+                </span>
+                <ReportsSectionHelp text={SECTION_HELP.laboratorio} />
+              </div>
             </div>
-            <p className="reports-hint">
-              Ordens de serviço do tipo <strong>módulo</strong> (laboratório), com os mesmos critérios das abas de veículos.
-            </p>
 
             <LabReportBlock
               title="Entradas no período"
@@ -764,6 +775,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
               orders={modulosEntradas}
               pdfSlug="Lab_entradas"
               pdfNote="Módulos: data de criação no período."
+              helpText={SECTION_HELP.labEntradas}
               empty="Nenhum módulo com entrada neste período."
               pdfMeta={pdfMeta}
               blurPlates={blurPlates}
@@ -777,6 +789,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
               orders={modulosFluxo}
               pdfSlug="Lab_entrada_saida"
               pdfNote="Módulos arquivados com criação e arquivamento no período."
+              helpText={SECTION_HELP.labEntregas}
               empty="Nenhum módulo com esse perfil no período."
               pdfMeta={pdfMeta}
               blurPlates={blurPlates}
@@ -791,6 +804,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
               orders={modulosGarantia}
               pdfSlug="Lab_garantia"
               pdfNote="Módulos com tag de garantia ou etapa Garantia."
+              helpText={SECTION_HELP.labGarantia}
               empty="Nenhum módulo de garantia neste período."
               pdfMeta={pdfMeta}
               blurPlates={blurPlates}
@@ -831,6 +845,7 @@ type LabReportBlockProps = {
   orders: ServiceOrderListItem[];
   pdfSlug: string;
   pdfNote: string;
+  helpText: string;
   empty: string;
   pdfMeta: { periodLong: string; periodShort: string; scopeNote: string };
   blurPlates: boolean;
@@ -846,6 +861,7 @@ function LabReportBlock({
   orders,
   pdfSlug,
   pdfNote,
+  helpText,
   empty,
   pdfMeta,
   blurPlates,
@@ -862,6 +878,7 @@ function LabReportBlock({
           <span className="reports-count-pill">{count}</span>
         </h3>
         <div className="reports-section-actions">
+          <ReportsSectionHelp text={helpText} />
           <button
             type="button"
             onClick={() => downloadOrdersReportPdf(pdfSlug, pdfNote, orders, pdfMeta, blurPlates)}
