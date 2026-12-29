@@ -873,6 +873,19 @@ html[data-device='desktop'][data-desktop-shell='true'] .reports-view {
 }
 
 .reports-pop {
+  /* O popover vai para o body, fora de .reports-view: os tokens precisam valer aqui. */
+  --rp-surface: var(--rda-surface);
+  --rp-group: var(--rda-group);
+  --rp-text: var(--rda-text);
+  --rp-muted: var(--rda-text-secondary);
+  --rp-separator: var(--rda-separator);
+  --rp-action: var(--rda-action);
+  --rp-action-soft: var(--rda-focus-ring);
+  --rp-danger: var(--rda-danger);
+  --rp-radius: 14px;
+  --rp-radius-sm: 10px;
+  --rp-touch: 44px;
+
   background: var(--rda-surface);
   color: var(--rda-text);
   border-radius: var(--rda-radius-card);
@@ -880,6 +893,12 @@ html[data-device='desktop'][data-desktop-shell='true'] .reports-view {
     0 0 0 0.5px var(--rda-separator),
     0 10px 28px -16px rgba(0, 0, 0, 0.38);
   animation: reports-pop-in var(--rda-modal-open-ms) var(--rda-modal-ease) both;
+}
+
+html[data-device='desktop'] .reports-pop {
+  --rp-radius: var(--rda-radius-card);
+  --rp-radius-sm: var(--rda-radius-group);
+  --rp-touch: 34px;
 }
 
 html.dark .reports-pop {
@@ -937,13 +956,24 @@ html[data-device='desktop'] .reports-actions-menu__item {
 }
 
 .reports-period-pop {
+  display: flex;
+  max-height: calc(100dvh - 16px);
+  flex-direction: column;
   padding: 12px;
+  overflow: auto;
 }
 
 .reports-period-pop__shortcuts {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--rp-group);
+}
+
+.reports-period-pop__shortcuts .reports-chip {
+  margin-left: auto;
 }
 
 .reports-period-pop__shortcuts .reports-seg__btn,
@@ -1031,10 +1061,24 @@ html[data-device='desktop'] .reports-actions-menu__item {
 }
 
 .reports-period-pop__footer {
+  position: sticky;
+  bottom: 0;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 10px;
+  padding-top: 8px;
+  background: var(--rda-surface);
+}
+
+.reports-period-pop__footer .reports-btn--primary {
+  background: var(--rda-action);
+  color: #fff;
+}
+
+.reports-period-pop__footer .reports-btn--ghost {
+  background: var(--rda-group);
+  color: var(--rda-text);
 }
 
 html[data-device='desktop'] .reports-cal__day,
@@ -1048,6 +1092,8 @@ html[data-device='tablet'] .reports-cal__day,
 html[data-device='smartphone'] .reports-cal__day,
 html[data-device='tablet'] .reports-period-pop__shortcuts .reports-seg__btn,
 html[data-device='smartphone'] .reports-period-pop__shortcuts .reports-seg__btn,
+html[data-device='tablet'] .reports-period-pop__shortcuts .reports-chip,
+html[data-device='smartphone'] .reports-period-pop__shortcuts .reports-chip,
 html[data-device='tablet'] .reports-actions-menu__item,
 html[data-device='smartphone'] .reports-actions-menu__item {
   min-height: 44px;

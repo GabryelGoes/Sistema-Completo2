@@ -72,13 +72,21 @@ export function ReportsActionsMenu({
       if (menuRef.current?.contains(t)) return;
       close();
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    };
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
     document.addEventListener('pointerdown', onPointer, true);
+    window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
       document.removeEventListener('pointerdown', onPointer, true);
+      window.removeEventListener('keydown', onKey);
     };
   }, [open, close, updatePosition]);
 
