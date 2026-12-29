@@ -24,6 +24,7 @@ import './styles/rda-native-lab-tv.css';
 import './styles/lab-lista.css';
 import './styles/reminders-modal.css';
 import './styles/loading-spinner.css';
+import './styles/reports-view.css';
 import App from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { DeviceTypeProvider } from './components/ui/DeviceTypeContext';
