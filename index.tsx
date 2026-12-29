@@ -20,6 +20,7 @@ import './styles/stage-move-modal.css';
 import './styles/patio-header-tools.css';
 import './styles/ios-switch.css';
 import './styles/tv-panels-hub.css';
+import './styles/tv-panels-admin.css';
 import './styles/rda-native-lab-tv.css';
 import './styles/lab-lista.css';
 import './styles/reminders-modal.css';
