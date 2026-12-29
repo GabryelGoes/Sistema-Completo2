@@ -1,21 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, FileText, Printer, RefreshCw, Settings2, Trash2 } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { ArrowRight, ExternalLink, FileText, Printer, Trash2 } from 'lucide-react';
+import { endOfMonth, format, parseISO, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { DeleteServiceOrderModal } from '../DeleteServiceOrderModal';
 import { ReportServiceOrderDetailModal } from '../ReportServiceOrderDetailModal';
 import { FinalizedVehicleServicesReportBlock } from '../reports/FinalizedVehicleServicesReportBlock';
+import { ReportsActionsMenu } from '../reports/ReportsActionsMenu';
+import { ReportsPeriodPicker, type ReportsPeriodValue } from '../reports/ReportsPeriodPicker';
 import { ReportsSkeleton } from '../skeletons/ReportsSkeleton';
 import { getServiceOrders, getTechnicianServicesReport, deleteTechnicianServiceReportLine, type ServiceOrderListItem, type TechnicianServiceReportItem } from '../../services/apiService';
 import { getStageConfig, getStageStyle, CANCELLED_STATUS } from '../../constants/serviceOrderStages';
 import {
-  type ReportPeriodMode,
   type ReportWeekStart,
   filterVehicleOrders,
   filterModuleOrders,
   isModuleOrder,
   getPeriodRange,
-  formatPeriodBounds,
+  getCustomPeriodRange,
   ordersEnteredAndArchivedInPeriod,
   ordersEnteredInPeriod,
   ordersWarrantyInPeriod,
@@ -36,7 +37,6 @@ import {
   printFullWorkshopReportPdf,
 } from '../../utils/workshopReportsPdf';
 
-import { DynamicPill } from '../ui/DynamicPill';
 const REPORTS_SETTINGS_KEY = 'app_reports_settings_v1';
 const REPORTS_HIDDEN_ORDERS_KEY = 'app_reports_hidden_order_ids_v1';
 
@@ -125,8 +125,10 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
 }) => {
   const [settings, setSettings] = useState<ReportsSettings>(() => loadSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [periodMode, setPeriodMode] = useState<ReportPeriodMode>('month');
-  const [referenceDate, setReferenceDate] = useState(() => new Date());
+  const [period, setPeriod] = useState<ReportsPeriodValue>(() => {
+    const now = new Date();
+    return { mode: 'month', start: startOfMonth(now), end: endOfMonth(now) };
+  });
   const [activeSection, setActiveSection] = useState<ReportSection>('entradas');
   const [rawOrders, setRawOrders] = useState<ServiceOrderListItem[] | null>(null);
   const [techServicesRaw, setTechServicesRaw] = useState<TechnicianServiceReportItem[]>([]);
@@ -139,10 +141,22 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
   const [detailOrder, setDetailOrder] = useState<ServiceOrderListItem | null>(null);
   const [hiddenOrderIds, setHiddenOrderIds] = useState<Set<string>>(() => loadHiddenOrderIds());
 
-  const range = useMemo(
-    () => getPeriodRange(periodMode, referenceDate, settings.weekStartsOn),
-    [periodMode, referenceDate, settings.weekStartsOn]
-  );
+  const range = useMemo(() => {
+    if (period.mode === 'custom') return getCustomPeriodRange(period.start, period.end);
+    return getPeriodRange(period.mode, period.start, settings.weekStartsOn);
+  }, [period.mode, period.start, period.end, settings.weekStartsOn]);
+
+  useEffect(() => {
+    if (period.mode !== 'week') return;
+    const next = getPeriodRange('week', period.start, settings.weekStartsOn);
+    if (
+      format(next.start, 'yyyy-MM-dd') === format(period.start, 'yyyy-MM-dd') &&
+      format(next.end, 'yyyy-MM-dd') === format(period.end, 'yyyy-MM-dd')
+    ) {
+      return;
+    }
+    setPeriod({ mode: 'week', start: next.start, end: next.end });
+  }, [period.mode, period.start, period.end, settings.weekStartsOn]);
 
   const visibleOrders = useMemo(() => {
     const list = rawOrders ?? [];
@@ -263,22 +277,15 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
     void load();
   }, [load]);
 
-  const bumpPeriod = (dir: -1 | 1) => {
-    const d = new Date(referenceDate);
-    if (periodMode === 'week') {
-      d.setDate(d.getDate() + dir * 7);
-    } else {
-      d.setMonth(d.getMonth() + dir);
+  const applyPeriod = useCallback((next: ReportsPeriodValue) => {
+    if (next.mode === 'custom') {
+      const custom = getCustomPeriodRange(next.start, next.end);
+      setPeriod({ mode: 'custom', start: custom.start, end: custom.end });
+      return;
     }
-    setReferenceDate(d);
-  };
-
-  const goToCurrentPeriod = () => setReferenceDate(new Date());
-
-  const periodBoundsLabel = useMemo(
-    () => formatPeriodBounds(range.start, range.end),
-    [range.start, range.end]
-  );
+    const resolved = getPeriodRange(next.mode, next.start, settings.weekStartsOn);
+    setPeriod({ mode: next.mode, start: resolved.start, end: resolved.end });
+  }, [settings.weekStartsOn]);
 
   const persistSettings = (next: ReportsSettings) => {
     setSettings(next);
@@ -361,91 +368,6 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
             </p>
           ) : null}
         </div>
-        <div className="reports-toolbar__row">
-          <div className="reports-seg" role="group" aria-label="Tipo de período">
-            <button
-              type="button"
-              className="reports-seg__btn apple-press"
-              aria-pressed={periodMode === 'week'}
-              onClick={() => setPeriodMode('week')}
-            >
-              Semana
-            </button>
-            <button
-              type="button"
-              className="reports-seg__btn apple-press"
-              aria-pressed={periodMode === 'month'}
-              onClick={() => setPeriodMode('month')}
-            >
-              Mês
-            </button>
-          </div>
-          <div className="reports-period">
-            <button
-              type="button"
-              onClick={() => bumpPeriod(-1)}
-              className="reports-icon-btn apple-press"
-              aria-label="Período anterior"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <span className="reports-period__label" title={periodBoundsLabel}>
-              <span className="reports-period__short">{range.shortLabel}</span>
-              <span className="reports-period__bounds">{periodBoundsLabel}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => bumpPeriod(1)}
-              className="reports-icon-btn apple-press"
-              aria-label="Próximo período"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-          <button type="button" onClick={goToCurrentPeriod} className="reports-chip apple-press">
-            Hoje
-          </button>
-          <div className="reports-actions">
-            <button
-              type="button"
-              onClick={() => printFullWorkshopReportPdf(fullReportPayload)}
-              disabled={loading || !rawOrders}
-              title="Abre o relatório completo para impressão ou «Salvar como PDF»"
-              className="reports-btn reports-btn--ghost apple-press"
-            >
-              <Printer className="h-4 w-4" />
-              Imprimir tudo
-            </button>
-            <button
-              type="button"
-              onClick={() => downloadFullWorkshopReportPdf(fullReportPayload)}
-              disabled={loading || !rawOrders}
-              className="reports-btn reports-btn--primary apple-press"
-            >
-              <FileText className="h-4 w-4" />
-              PDF completo
-            </button>
-            <button
-              type="button"
-              onClick={() => void load()}
-              disabled={loading}
-              className="reports-btn reports-btn--ghost apple-press"
-            >
-              {loading ? <DynamicPill size="compact" /> : <RefreshCw className="h-4 w-4" />}
-              Atualizar
-            </button>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen((v) => !v)}
-              aria-pressed={settingsOpen}
-              className="reports-btn reports-btn--ghost apple-press"
-            >
-              <Settings2 className="h-4 w-4" />
-              Configurações
-            </button>
-          </div>
-        </div>
-
         {settingsOpen ? (
           <div className="reports-settings">
             <p className="reports-settings__label">Início da semana</p>
@@ -481,7 +403,8 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
         ) : null}
       </header>
 
-      <section className="reports-flow" aria-label="Movimento do período">
+      <section className="reports-summary" aria-label="Movimento do período">
+      <div className="reports-flow">
         <div className="reports-flow__main">
           <button
             type="button"
@@ -537,6 +460,23 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
             <span className="reports-flow__value">{loading ? '—' : modulosEntradas.length}</span>
           </button>
         </div>
+      </div>
+        <div className="reports-summary__tools">
+          <ReportsPeriodPicker
+            value={{ mode: period.mode, start: range.start, end: range.end }}
+            weekStartsOn={settings.weekStartsOn}
+            onApply={applyPeriod}
+          />
+          <ReportsActionsMenu
+            loading={loading}
+            ordersReady={Boolean(rawOrders)}
+            settingsOpen={settingsOpen}
+            onPrintAll={() => printFullWorkshopReportPdf(fullReportPayload)}
+            onPdfFull={() => downloadFullWorkshopReportPdf(fullReportPayload)}
+            onRefresh={() => void load()}
+            onToggleSettings={() => setSettingsOpen((v) => !v)}
+          />
+        </div>
       </section>
 
       <nav className="reports-sections" aria-label="Seções do relatório">
@@ -584,9 +524,9 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                       blurPlates
                     )
                   }
-                  className="reports-btn reports-btn--soft apple-press"
+                  className="reports-btn reports-btn--pdf apple-press"
                 >
-                  <FileText className="h-4 w-4" /> PDF
+                  <FileText className="h-3.5 w-3.5" /> PDF
                 </button>
                 <button
                   type="button"
@@ -599,9 +539,9 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                       blurPlates
                     )
                   }
-                  className="reports-btn reports-btn--ghost apple-press"
+                  className="reports-btn reports-btn--ghost reports-btn--section apple-press"
                 >
-                  <Printer className="h-4 w-4" /> Imprimir
+                  <Printer className="h-3.5 w-3.5" /> Imprimir
                 </button>
               </div>
             </div>
@@ -636,9 +576,9 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                       blurPlates
                     )
                   }
-                  className="reports-btn reports-btn--soft apple-press"
+                  className="reports-btn reports-btn--pdf apple-press"
                 >
-                  <FileText className="h-4 w-4" /> PDF
+                  <FileText className="h-3.5 w-3.5" /> PDF
                 </button>
                 <button
                   type="button"
@@ -651,9 +591,9 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                       blurPlates
                     )
                   }
-                  className="reports-btn reports-btn--ghost apple-press"
+                  className="reports-btn reports-btn--ghost reports-btn--section apple-press"
                 >
-                  <Printer className="h-4 w-4" /> Imprimir
+                  <Printer className="h-3.5 w-3.5" /> Imprimir
                 </button>
               </div>
             </div>
@@ -681,16 +621,16 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 <button
                   type="button"
                   onClick={() => downloadTechniciansReportPdf(tecnicos, pdfMeta, blurPlates)}
-                  className="reports-btn reports-btn--soft apple-press"
+                  className="reports-btn reports-btn--pdf apple-press"
                 >
-                  <FileText className="h-4 w-4" /> PDF
+                  <FileText className="h-3.5 w-3.5" /> PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => printTechniciansReportPdf(tecnicos, pdfMeta, blurPlates)}
-                  className="reports-btn reports-btn--ghost apple-press"
+                  className="reports-btn reports-btn--ghost reports-btn--section apple-press"
                 >
-                  <Printer className="h-4 w-4" /> Imprimir
+                  <Printer className="h-3.5 w-3.5" /> Imprimir
                 </button>
               </div>
             </div>
@@ -784,9 +724,9 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                       blurPlates
                     )
                   }
-                  className="reports-btn reports-btn--soft apple-press"
+                  className="reports-btn reports-btn--pdf apple-press"
                 >
-                  <FileText className="h-4 w-4" /> PDF
+                  <FileText className="h-3.5 w-3.5" /> PDF
                 </button>
                 <button
                   type="button"
@@ -799,9 +739,9 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                       blurPlates
                     )
                   }
-                  className="reports-btn reports-btn--ghost apple-press"
+                  className="reports-btn reports-btn--ghost reports-btn--section apple-press"
                 >
-                  <Printer className="h-4 w-4" /> Imprimir
+                  <Printer className="h-3.5 w-3.5" /> Imprimir
                 </button>
               </div>
             </div>
@@ -937,16 +877,16 @@ function LabReportBlock({
           <button
             type="button"
             onClick={() => downloadOrdersReportPdf(pdfSlug, pdfNote, orders, pdfMeta, blurPlates)}
-            className="reports-btn reports-btn--soft apple-press"
+            className="reports-btn reports-btn--pdf apple-press"
           >
-            <FileText className="h-4 w-4" /> PDF
+            <FileText className="h-3.5 w-3.5" /> PDF
           </button>
           <button
             type="button"
             onClick={() => printOrdersReportPdf(pdfSlug, pdfNote, orders, pdfMeta, blurPlates)}
-            className="reports-btn reports-btn--ghost apple-press"
+            className="reports-btn reports-btn--ghost reports-btn--section apple-press"
           >
-            <Printer className="h-4 w-4" /> Imprimir
+            <Printer className="h-3.5 w-3.5" /> Imprimir
           </button>
         </div>
       </div>
