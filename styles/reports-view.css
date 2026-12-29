@@ -397,6 +397,7 @@ html[data-device='tablet'] .reports-view {
   align-items: center;
   justify-content: center;
   color: var(--rp-muted);
+  pointer-events: none;
 }
 
 .reports-flow__track svg {
@@ -757,7 +758,9 @@ html[data-device='smartphone'] .reports-flow__main {
 }
 
 html[data-device='smartphone'] .reports-flow__track {
+  width: 18px;
   height: 18px;
+  margin-inline: auto;
   transform: rotate(90deg);
 }
 
