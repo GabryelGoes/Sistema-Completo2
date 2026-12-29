@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, ArrowRight, Car, ChevronLeft, ChevronRight, CircuitBoard, ClipboardList, ExternalLink, FileText, Printer, RefreshCw, Settings2, Shield, Trash2, Users } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, FileText, Printer, RefreshCw, Settings2, Trash2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { DeleteServiceOrderModal } from '../DeleteServiceOrderModal';
@@ -50,33 +50,29 @@ const DEFAULT_SETTINGS: ReportsSettings = {
 
 type ReportSection = 'entradas' | 'fluxo' | 'tecnicos' | 'servicos_tecnico' | 'veiculos_entregues' | 'garantia' | 'laboratorio';
 
-const SECTIONS: { id: ReportSection; label: string; hint: string; icon: React.ReactNode }[] = [
-  { id: 'entradas', label: 'Entradas', hint: 'Veículos que entraram no período', icon: <Car className="h-4 w-4" /> },
+const SECTIONS: { id: ReportSection; label: string; hint: string }[] = [
+  { id: 'entradas', label: 'Entradas', hint: 'Veículos que entraram no período' },
   {
     id: 'fluxo',
     label: 'Entrada e saída',
     hint: 'Arquivadas (entregues) no período — data de arquivamento',
-    icon: <ArrowLeftRight className="h-4 w-4" />,
   },
-  { id: 'tecnicos', label: 'Por técnico', hint: 'Responsáveis na data de entrada', icon: <Users className="h-4 w-4" /> },
+  { id: 'tecnicos', label: 'Por técnico', hint: 'Responsáveis na data de entrada' },
   {
     id: 'servicos_tecnico',
     label: 'Serviços por técnico',
     hint: 'Serviços executados registrados no fechamento da OS',
-    icon: <ClipboardList className="h-4 w-4" />,
   },
   {
     id: 'veiculos_entregues',
     label: 'Por veículo entregue',
     hint: 'Cada veículo finalizado com serviço e técnico indicado',
-    icon: <Car className="h-4 w-4" />,
   },
-  { id: 'garantia', label: 'Garantia', hint: 'Marcadas como garantia ou etapa Garantia', icon: <Shield className="h-4 w-4" /> },
+  { id: 'garantia', label: 'Garantia', hint: 'Marcadas como garantia ou etapa Garantia' },
   {
     id: 'laboratorio',
     label: 'Laboratório',
     hint: 'Módulos do laboratório no período',
-    icon: <CircuitBoard className="h-4 w-4" />,
   },
 ];
 
@@ -352,9 +348,6 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
     } catch (_) {}
   }, []);
 
-  const pulseMax = Math.max(entradas.length, fluxo.length, garantia.length, modulosEntradas.length, 1);
-  const pulseWidth = (n: number) => `${Math.max(n > 0 ? 8 : 0, Math.round((n / pulseMax) * 100))}%`;
-
   return (
     <div data-reports-print-root className="reports-view">
       <header className="app-view-page-header reports-toolbar">
@@ -497,15 +490,9 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
             aria-current={activeSection === 'entradas'}
             onClick={() => setActiveSection('entradas')}
           >
-            <span className="reports-flow__kicker">
-              <span className="reports-flow__dot" />
-              Entraram
-            </span>
+            <span className="reports-flow__kicker">Entraram</span>
             <span className="reports-flow__value">{loading ? '—' : entradas.length}</span>
             <span className="reports-flow__caption">veículos criados no período</span>
-            <span className="reports-flow__meter" aria-hidden>
-              <span style={{ width: loading ? '0%' : pulseWidth(entradas.length) }} />
-            </span>
           </button>
           <div className="reports-flow__track" aria-hidden>
             <ArrowRight />
@@ -517,15 +504,9 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
             aria-current={activeSection === 'fluxo'}
             onClick={() => setActiveSection('fluxo')}
           >
-            <span className="reports-flow__kicker">
-              <span className="reports-flow__dot" />
-              Entregues
-            </span>
+            <span className="reports-flow__kicker">Entregues</span>
             <span className="reports-flow__value">{loading ? '—' : fluxo.length}</span>
             <span className="reports-flow__caption">arquivadas neste período</span>
-            <span className="reports-flow__meter" aria-hidden>
-              <span style={{ width: loading ? '0%' : pulseWidth(fluxo.length) }} />
-            </span>
           </button>
         </div>
         <div className="reports-flow__asides">
@@ -537,10 +518,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
             onClick={() => setActiveSection('garantia')}
           >
             <span className="reports-flow__aside-copy">
-              <span className="reports-flow__kicker">
-                <Shield className="h-3.5 w-3.5" />
-                Garantia
-              </span>
+              <span className="reports-flow__kicker">Garantia</span>
               <span className="reports-flow__caption">entre as entradas</span>
             </span>
             <span className="reports-flow__value">{loading ? '—' : garantia.length}</span>
@@ -553,10 +531,7 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
             onClick={() => setActiveSection('laboratorio')}
           >
             <span className="reports-flow__aside-copy">
-              <span className="reports-flow__kicker">
-                <CircuitBoard className="h-3.5 w-3.5" />
-                Laboratório
-              </span>
+              <span className="reports-flow__kicker">Laboratório</span>
               <span className="reports-flow__caption">módulos no período</span>
             </span>
             <span className="reports-flow__value">{loading ? '—' : modulosEntradas.length}</span>
@@ -577,7 +552,6 @@ export const ReportsView: React.FC<{ blurPlates?: boolean; canDeleteOrders?: boo
                 onClick={() => setActiveSection(s.id)}
                 className="reports-sections__btn apple-press"
               >
-                {s.icon}
                 <span>{s.label}</span>
                 <span className="reports-sections__count">{loading ? '—' : sectionCounts[s.id]}</span>
               </button>
@@ -1009,9 +983,6 @@ function OrderTable({
   if (orders.length === 0) return null;
   return (
     <div className="reports-stack">
-      {onOpenDetail ? (
-        <p className="reports-click-hint">Clique na linha para abrir queixa, anexos e orçamentos.</p>
-      ) : null}
       <div className="reports-table-wrap">
         <table className="reports-table">
           <thead>
