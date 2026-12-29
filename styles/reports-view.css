@@ -46,7 +46,7 @@ html[data-device='tablet'] .reports-view {
 }
 
 .reports-toolbar,
-.reports-flow,
+.reports-summary,
 .reports-sections,
 .reports-panel,
 .reports-settings,
@@ -92,16 +92,7 @@ html[data-device='tablet'] .reports-view {
   color: var(--rp-muted);
 }
 
-.reports-toolbar__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.reports-seg,
-.reports-period,
-.reports-actions {
+.reports-seg {
   display: inline-flex;
   align-items: center;
   background: var(--rp-group);
@@ -141,32 +132,6 @@ html[data-device='tablet'] .reports-view {
   box-shadow: 0 0 0 0.5px var(--rp-separator);
 }
 
-.reports-period {
-  padding: 2px 4px;
-  min-height: var(--rp-touch);
-}
-
-.reports-period__label {
-  display: flex;
-  min-width: 7.5rem;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 6px;
-  text-align: center;
-}
-
-.reports-period__short {
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  color: var(--rp-text);
-}
-
-.reports-period__bounds {
-  font-size: 11px;
-  color: var(--rp-muted);
-}
-
 .reports-icon-btn {
   display: inline-flex;
   width: var(--rp-touch);
@@ -200,6 +165,25 @@ html[data-device='tablet'] .reports-view {
   color: var(--rp-action);
 }
 
+.reports-btn--pdf {
+  background: var(--rp-danger);
+  color: #fff;
+}
+
+.reports-btn--pdf:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--rp-danger) 88%, #000);
+  color: #fff;
+}
+
+.reports-section-actions .reports-btn,
+.reports-btn--section {
+  min-height: 28px;
+  padding: 0 9px;
+  gap: 5px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
 .reports-btn--ghost,
 .reports-chip {
   background: var(--rp-group);
@@ -226,15 +210,13 @@ html[data-device='tablet'] .reports-view {
 .reports-flow__stop:focus-visible,
 .reports-flow__aside:focus-visible,
 .reports-sections__btn:focus-visible,
+.reports-period-trigger:focus-visible,
+.reports-more-btn:focus-visible,
+.reports-cal__day:focus-visible,
+.reports-actions-menu__item:focus-visible,
 .reports-table tbody tr:focus-visible {
   outline: 2px solid var(--rp-action);
   outline-offset: 2px;
-}
-
-.reports-actions {
-  gap: 4px;
-  padding: 3px;
-  margin-left: auto;
 }
 
 .reports-settings {
@@ -270,11 +252,74 @@ html[data-device='tablet'] .reports-view {
   cursor: pointer;
 }
 
-/* Faixa de movimento: entrada → entrega, com garantia e lab ao lado */
+.reports-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px;
+}
+
+.reports-summary__tools {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.reports-period-trigger,
+.reports-more-btn {
+  appearance: none;
+  border: 0;
+  background: var(--rp-group);
+  color: var(--rp-text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.reports-period-trigger {
+  display: inline-flex;
+  flex: 1 1 auto;
+  min-height: var(--rp-touch);
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: var(--rp-radius-sm);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.reports-period-trigger__label {
+  white-space: nowrap;
+}
+
+.reports-more-btn {
+  display: inline-flex;
+  width: var(--rp-touch);
+  height: var(--rp-touch);
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--rp-radius-sm);
+  color: var(--rp-text);
+}
+
+.reports-more-btn[aria-expanded='true'],
+.reports-period-trigger[aria-expanded='true'] {
+  background: var(--rp-action-soft);
+  color: var(--rp-action);
+}
+
 .reports-flow {
   display: grid;
+  flex: 1 1 100%;
   gap: 6px;
-  padding: 8px;
+  padding: 0;
+  background: transparent;
 }
 
 .reports-flow__main {
@@ -741,34 +786,52 @@ html[data-device='smartphone'] .reports-flow__track svg {
   transform: rotate(90deg);
 }
 
-html[data-device='smartphone'] .reports-actions {
-  width: 100%;
-  margin-left: 0;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-
 html[data-device='smartphone'] .reports-toolbar h1 {
   font-size: 26px;
 }
 
-html[data-device='desktop'] .reports-flow {
-  display: flex;
-  align-items: stretch;
+html[data-device='tablet'] .reports-flow,
+html[data-device='smartphone'] .reports-flow {
+  flex-basis: 100%;
+}
+
+html[data-device='desktop'] .reports-summary {
+  flex-wrap: nowrap;
+  align-items: center;
   padding: 6px;
   gap: 6px;
 }
 
-html[data-device='desktop'] .reports-flow__main {
-  flex: 1.35;
+html[data-device='desktop'] .reports-flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: 1 1 auto;
   min-width: 0;
+  gap: 6px;
 }
 
+html[data-device='desktop'] .reports-flow__main,
 html[data-device='desktop'] .reports-flow__asides {
-  flex: 1;
-  min-width: 0;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: none;
+  display: contents;
+}
+
+html[data-device='desktop'] .reports-flow__track {
+  display: none;
+}
+
+html[data-device='desktop'] .reports-summary__tools {
+  flex: 0 0 auto;
+}
+
+html[data-device='desktop'] .reports-period-trigger {
+  min-height: 34px;
+  min-width: 8.75rem;
+  flex: 0 0 auto;
+}
+
+html[data-device='desktop'] .reports-more-btn {
+  width: 34px;
+  height: 34px;
 }
 
 html[data-device='desktop'] .reports-flow__aside {
@@ -793,6 +856,13 @@ html[data-device='desktop'] .reports-sections__btn {
   min-height: 32px;
 }
 
+html[data-device='desktop'] .reports-section-actions .reports-btn,
+html[data-device='desktop'] .reports-btn--section {
+  min-height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
 html[data-device='desktop'] .reports-icon-btn {
   width: 32px;
   height: 32px;
@@ -802,8 +872,236 @@ html[data-device='desktop'][data-desktop-shell='true'] .reports-view {
   padding-top: 8px;
 }
 
+.reports-pop {
+  /* O popover vai para o body, fora de .reports-view: os tokens precisam valer aqui. */
+  --rp-surface: var(--rda-surface);
+  --rp-group: var(--rda-group);
+  --rp-text: var(--rda-text);
+  --rp-muted: var(--rda-text-secondary);
+  --rp-separator: var(--rda-separator);
+  --rp-action: var(--rda-action);
+  --rp-action-soft: var(--rda-focus-ring);
+  --rp-danger: var(--rda-danger);
+  --rp-radius: 14px;
+  --rp-radius-sm: 10px;
+  --rp-touch: 44px;
+
+  background: var(--rda-surface);
+  color: var(--rda-text);
+  border-radius: var(--rda-radius-card);
+  box-shadow:
+    0 0 0 0.5px var(--rda-separator),
+    0 10px 28px -16px rgba(0, 0, 0, 0.38);
+  animation: reports-pop-in var(--rda-modal-open-ms) var(--rda-modal-ease) both;
+}
+
+html[data-device='desktop'] .reports-pop {
+  --rp-radius: var(--rda-radius-card);
+  --rp-radius-sm: var(--rda-radius-group);
+  --rp-touch: 34px;
+}
+
+html.dark .reports-pop {
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 12px 28px -14px rgba(0, 0, 0, 0.62);
+}
+
+@keyframes reports-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reports-actions-menu {
+  padding: 4px;
+}
+
+.reports-actions-menu__item {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rda-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reports-actions-menu__item:hover:not(:disabled),
+.reports-actions-menu__item[aria-pressed='true'] {
+  background: var(--rda-group);
+}
+
+.reports-actions-menu__item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+html[data-device='desktop'] .reports-actions-menu__item {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.reports-period-pop {
+  display: flex;
+  max-height: calc(100dvh - 16px);
+  flex-direction: column;
+  padding: 12px;
+  overflow: auto;
+}
+
+.reports-period-pop__shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--rp-group);
+}
+
+.reports-period-pop__shortcuts .reports-chip {
+  margin-left: auto;
+}
+
+.reports-period-pop__shortcuts .reports-seg__btn,
+.reports-period-pop__shortcuts .reports-chip {
+  min-height: 36px;
+}
+
+.reports-period-pop__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.reports-period-pop__month {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-transform: capitalize;
+  color: var(--rda-text);
+}
+
+.reports-cal {
+  margin-top: 8px;
+}
+
+.reports-cal__weekdays,
+.reports-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.reports-cal__wd {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rda-text-secondary);
+  text-transform: uppercase;
+}
+
+.reports-cal__day {
+  appearance: none;
+  border: 0;
+  min-height: 36px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rda-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.reports-cal__day[data-outside='true'] {
+  color: var(--rda-text-secondary);
+  opacity: 0.55;
+}
+
+.reports-cal__day[data-in-range='true'] {
+  background: var(--rda-focus-ring);
+  color: var(--rda-text);
+  border-radius: 0;
+}
+
+.reports-cal__day[data-start='true'],
+.reports-cal__day[data-end='true'] {
+  background: var(--rda-action);
+  color: #fff;
+  border-radius: 8px;
+}
+
+.reports-cal__day[data-today='true']:not([data-start='true']):not([data-end='true']) {
+  box-shadow: inset 0 0 0 1.5px var(--rda-action);
+}
+
+.reports-period-pop__draft {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--rda-text-secondary);
+}
+
+.reports-period-pop__footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  background: var(--rda-surface);
+}
+
+.reports-period-pop__footer .reports-btn--primary {
+  background: var(--rda-action);
+  color: #fff;
+}
+
+.reports-period-pop__footer .reports-btn--ghost {
+  background: var(--rda-group);
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .reports-cal__day,
+html[data-device='desktop'] .reports-period-pop__shortcuts .reports-seg__btn,
+html[data-device='desktop'] .reports-period-pop__shortcuts .reports-chip,
+html[data-device='desktop'] .reports-period-pop__footer .reports-btn {
+  min-height: 32px;
+}
+
+html[data-device='tablet'] .reports-cal__day,
+html[data-device='smartphone'] .reports-cal__day,
+html[data-device='tablet'] .reports-period-pop__shortcuts .reports-seg__btn,
+html[data-device='smartphone'] .reports-period-pop__shortcuts .reports-seg__btn,
+html[data-device='tablet'] .reports-period-pop__shortcuts .reports-chip,
+html[data-device='smartphone'] .reports-period-pop__shortcuts .reports-chip,
+html[data-device='tablet'] .reports-actions-menu__item,
+html[data-device='smartphone'] .reports-actions-menu__item {
+  min-height: 44px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .reports-panel-enter {
+  .reports-panel-enter,
+  .reports-pop {
     animation: none !important;
     transition: none !important;
     transform: none !important;
@@ -818,10 +1116,12 @@ html[data-device='desktop'][data-desktop-shell='true'] .reports-view {
 }
 
 @media print {
+  .reports-summary,
   .reports-flow,
   .reports-toolbar,
   .reports-sections,
-  .reports-panel {
+  .reports-panel,
+  .reports-pop {
     background: #fff !important;
     color: #111 !important;
   }

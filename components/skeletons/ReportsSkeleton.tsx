@@ -13,8 +13,8 @@ export function ReportsSkeleton() {
           <SkeletonBone className="h-5 w-10 rounded-full" />
         </div>
         <div className="reports-section-actions">
-          <SkeletonBone className="h-8 w-[4.75rem] rounded-lg" />
-          <SkeletonBone className="h-8 w-[5.75rem] rounded-lg" />
+          <SkeletonBone className="h-7 w-[3.6rem] rounded-md" />
+          <SkeletonBone className="h-7 w-[4.6rem] rounded-md" />
         </div>
       </div>
       <SkeletonBone className="h-3.5 w-[min(100%,22rem)]" variant="text" />

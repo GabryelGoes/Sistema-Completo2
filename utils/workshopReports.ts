@@ -12,7 +12,7 @@ import { ptBR } from 'date-fns/locale';
 import type { ServiceOrderListItem, TechnicianServiceReportItem } from '../services/apiService';
 import { CANCELLED_STATUS } from '../constants/serviceOrderStages';
 
-export type ReportPeriodMode = 'week' | 'month';
+export type ReportPeriodMode = 'week' | 'month' | 'custom';
 
 export type ReportWeekStart = 'monday' | 'sunday';
 
@@ -46,6 +46,37 @@ export function getPeriodRange(
     shortLabel: format(start, 'MMM/yyyy', { locale: ptBR }),
     longLabel: `${format(start, "MMMM 'de' yyyy", { locale: ptBR })} · ${bounds}`,
   };
+}
+
+/** Intervalo livre (dias civis locais, início e fim inclusive). */
+export function getCustomPeriodRange(
+  startInput: Date,
+  endInput: Date
+): { start: Date; end: Date; shortLabel: string; longLabel: string } {
+  const a = startOfDay(startInput);
+  const b = startOfDay(endInput);
+  const start = a.getTime() <= b.getTime() ? a : b;
+  const end = endOfDay(a.getTime() <= b.getTime() ? b : a);
+  const bounds = formatPeriodBounds(start, end);
+  const sameDay = format(start, 'yyyy-MM-dd') === format(end, 'yyyy-MM-dd');
+  return {
+    start,
+    end,
+    shortLabel: sameDay
+      ? format(start, 'dd/MM/yyyy', { locale: ptBR })
+      : formatCompactPeriodBounds(start, end),
+    longLabel: sameDay
+      ? `${format(start, "d 'de' MMMM yyyy", { locale: ptBR })} (${bounds})`
+      : `${format(start, "d 'de' MMMM", { locale: ptBR })} – ${format(end, "d 'de' MMMM yyyy", { locale: ptBR })} (${bounds})`,
+  };
+}
+
+/** Rótulo curto do controle fechado, ex.: 01/12–31/12. */
+export function formatCompactPeriodBounds(start: Date, end: Date): string {
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const startFmt = sameYear ? 'dd/MM' : 'dd/MM/yy';
+  const endFmt = sameYear ? 'dd/MM' : 'dd/MM/yy';
+  return `${format(start, startFmt, { locale: ptBR })}–${format(end, endFmt, { locale: ptBR })}`;
 }
 
 /** Intervalo legível para conferência (dia civil local). */
