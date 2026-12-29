@@ -71,8 +71,11 @@ export function getCustomPeriodRange(
   };
 }
 
-/** Rótulo curto do controle fechado, ex.: 01/12–31/12. */
+/** Rótulo curto do controle fechado, ex.: 01/12–31/12. Um único dia aparece como 29/12/2026. */
 export function formatCompactPeriodBounds(start: Date, end: Date): string {
+  if (format(start, 'yyyy-MM-dd') === format(end, 'yyyy-MM-dd')) {
+    return format(start, 'dd/MM/yyyy', { locale: ptBR });
+  }
   const sameYear = start.getFullYear() === end.getFullYear();
   const startFmt = sameYear ? 'dd/MM' : 'dd/MM/yy';
   const endFmt = sameYear ? 'dd/MM' : 'dd/MM/yy';
