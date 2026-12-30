@@ -6593,6 +6593,12 @@ export interface TvSlide {
   mediaFullscreen?: boolean;
   /** Para imagem/vídeo: como encaixar na área (cover / contain / fill). */
   mediaObjectFit?: TvMediaObjectFit;
+  /** Alinhamento do título e do texto na TV. */
+  textAlign?: "left" | "center" | "right" | "justify";
+  /** Tamanho do título em px na TV (a tela reduz se não couber). */
+  titleFontSize?: number;
+  /** Tamanho do texto em px na TV (a tela reduz se não couber). */
+  bodyFontSize?: number;
 }
 
 export interface TvWeeklyGoal {

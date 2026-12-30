@@ -1512,32 +1512,103 @@ html[data-device='desktop'] .rda-native-overlay--tv-compose {
   box-shadow: 0 0 0 0.5px var(--rda-separator);
 }
 
-html:not(.dark) .rda-native-overlay--tv-slide-modal .rda-native-modal {
+.rda-native-overlay--tv-slide-modal .rda-native-modal {
   background: var(--rda-surface);
   color: var(--rda-text);
 }
 
-html:not(.dark) .rda-native-overlay--tv-slide-modal .rda-native-modal__body {
+.rda-native-overlay--tv-slide-modal .rda-native-modal__header,
+.rda-native-overlay--tv-slide-modal .rda-native-modal__footer {
   background: var(--rda-surface);
+  color: var(--rda-text);
+  border-color: var(--rda-separator);
 }
 
-html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-input,
-html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-textarea {
+.rda-native-overlay--tv-slide-modal .rda-native-modal__title {
+  color: var(--rda-text);
+}
+
+.rda-native-overlay--tv-slide-modal .rda-native-modal__body {
+  background: var(--rda-surface);
+  color: var(--rda-text);
+}
+
+.rda-native-overlay--tv-slide-modal .tv-admin-label,
+.rda-native-overlay--tv-slide-modal .tv-admin-row__label {
+  color: var(--rda-text-secondary);
+}
+
+.rda-native-overlay--tv-slide-modal .tv-admin-input,
+.rda-native-overlay--tv-slide-modal .tv-admin-textarea,
+.rda-native-overlay--tv-slide-modal .tv-admin-select {
   background: var(--rda-input);
   color: var(--rda-text);
 }
 
-html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-chip,
-html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-picker__opt,
-html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-btn--dashed,
-html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-row {
+.rda-native-overlay--tv-slide-modal .tv-admin-chip,
+.rda-native-overlay--tv-slide-modal .tv-admin-picker__opt,
+.rda-native-overlay--tv-slide-modal .tv-admin-btn--dashed,
+.rda-native-overlay--tv-slide-modal .tv-admin-row,
+.rda-native-overlay--tv-slide-modal .tv-admin-align__btn,
+.rda-native-overlay--tv-slide-modal .tv-admin-stepper__btn {
   background: var(--rda-group);
   color: var(--rda-text);
 }
 
-html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-chip.is-on {
+.rda-native-overlay--tv-slide-modal .tv-admin-chip.is-on,
+.rda-native-overlay--tv-slide-modal .tv-admin-align__btn.is-on {
   background: var(--rda-action);
   color: #fff;
+}
+
+.tv-admin-sheet .tv-admin-align__btn,
+.tv-admin-sheet .tv-admin-stepper__btn {
+  background: var(--rda-group);
+  color: var(--rda-text);
+}
+
+.tv-admin-sheet .tv-admin-align__btn.is-on {
+  background: var(--rda-action);
+  color: #fff;
+}
+
+.tv-admin-align {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tv-admin-align__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tv-admin-touch, 44px);
+  border: 0;
+  border-radius: 10px;
+  background: var(--rda-group);
+  color: var(--rda-text);
+  cursor: pointer;
+}
+
+.tv-admin-align__btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tv-admin-size__value {
+  display: inline-flex;
+  min-width: 2.4em;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rda-text);
+}
+
+html[data-device='desktop'] .tv-admin-align__btn {
+  min-height: var(--rda-field-height);
+  border-radius: var(--rda-radius-field);
 }
 
 html[data-device='desktop'] .rda-native-overlay--tv-compose .rda-native-modal {

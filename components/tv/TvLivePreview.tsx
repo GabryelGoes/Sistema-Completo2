@@ -23,6 +23,9 @@ export type TvPreviewDraft = {
   goalShowValues?: boolean;
   mediaFullscreen?: boolean;
   mediaObjectFit?: TvMediaObjectFit;
+  textAlign?: 'left' | 'center' | 'right' | 'justify';
+  titleFontSize?: number;
+  bodyFontSize?: number;
 };
 
 export function TvLivePreview({
