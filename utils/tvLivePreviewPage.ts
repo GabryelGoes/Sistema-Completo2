@@ -34,7 +34,7 @@ const PREVIEW_BOOT = `
 
   function displayUrl(url) {
     if (!url || typeof url !== 'string') return url;
-    if (url.indexOf('blob:') === 0 || url.indexOf('data:') === 0 || url.indexOf('/api/tv/heic-preview') === 0) return url;
+    if (url.indexOf('blob:') === 0 || url.indexOf('data:') === 0 || url.indexOf('/api/tv/heic-preview') !== -1) return url;
     if (/\\.hei[cf](?:$|\\?)/i.test(url)) {
       return window.location.origin + '/api/tv/heic-preview?url=' + encodeURIComponent(url);
     }
@@ -273,6 +273,126 @@ const PREVIEW_BOOT = `
     if (attempt >= 40) return;
     origSetTimeout(function () { scheduleDraftApply(attempt + 1); }, 100);
   }
+
+  function currentLayoutSlide() {
+    if (draftSlide && draftSlide.id) return draftSlide;
+    if (pinnedSlide && pinnedSlide.id) return pinnedSlide;
+    var root = document.getElementById('root');
+    var title = root && root.querySelector('main h2');
+    var shown = title ? String(title.textContent || '').trim() : '';
+    var slides = Array.isArray(baseSlides) ? baseSlides : [];
+    if (shown) {
+      for (var i = 0; i < slides.length; i++) {
+        var slide = slides[i];
+        if (!slide) continue;
+        var label = String(slide.title || slide.goalLabel || '').trim();
+        if (label && (shown === label || shown === label.toUpperCase())) return slide;
+      }
+    }
+    return null;
+  }
+
+  function stageOverflows(stage) {
+    if (!stage) return false;
+    if (stage.scrollHeight > stage.clientHeight + 1 || stage.scrollWidth > stage.clientWidth + 1) return true;
+    var nodes = stage.querySelectorAll('h2, p');
+    var bounds = stage.getBoundingClientRect();
+    for (var i = 0; i < nodes.length; i++) {
+      var rect = nodes[i].getBoundingClientRect();
+      if (rect.bottom > bounds.bottom + 1 || rect.right > bounds.right + 1 || rect.top < bounds.top - 1 || rect.left < bounds.left - 1) return true;
+      if (nodes[i].scrollWidth > nodes[i].clientWidth + 2) return true;
+      if (nodes[i].scrollHeight > nodes[i].clientHeight + 2) return true;
+    }
+    if (nodes.length >= 2) {
+      var a = nodes[0].getBoundingClientRect();
+      var b = nodes[1].getBoundingClientRect();
+      if (a.bottom > b.top + 1) return true;
+    }
+    return false;
+  }
+
+  function shrinkUntilFits(node, maxPx, minPx, stage) {
+    if (!node) return;
+    var size = maxPx;
+    node.style.fontSize = size + 'px';
+    node.style.lineHeight = '1.15';
+    node.style.maxWidth = '100%';
+    node.style.overflowWrap = 'anywhere';
+    node.style.wordBreak = 'break-word';
+    node.style.whiteSpace = 'pre-wrap';
+    var guard = 0;
+    while (guard < 120 && size > minPx && stageOverflows(stage)) {
+      size -= 1;
+      node.style.fontSize = size + 'px';
+      guard += 1;
+    }
+  }
+
+  function applySlideLayout() {
+    var slide = currentLayoutSlide();
+    var root = document.getElementById('root');
+    if (!root) return;
+    var stage = root.querySelector('main') || root;
+    var titles = root.querySelectorAll('main h2');
+    var bodies = root.querySelectorAll('main p');
+    var align = (slide && slide.textAlign) || 'center';
+    var titleSize = (slide && Number(slide.titleFontSize)) || 72;
+    var bodySize = (slide && Number(slide.bodyFontSize)) || 30;
+    var justify = align === 'justify' ? 'justify' : align;
+    var title = null;
+    var body = null;
+    for (var i = 0; i < titles.length; i++) {
+      var candidate = titles[i];
+      var box = candidate && candidate.parentElement;
+      if (!box || box.querySelector('img') || box.querySelector('video')) continue;
+      title = candidate;
+      title.style.textAlign = justify;
+      title.style.width = '100%';
+      title.style.maxWidth = '100%';
+      title.style.overflowWrap = 'anywhere';
+      title.style.flex = '0 0 auto';
+      title.style.minHeight = 'auto';
+      title.style.height = 'auto';
+      title.style.overflow = 'visible';
+      box.style.alignItems = 'stretch';
+      box.style.width = '100%';
+      box.style.maxWidth = '100%';
+      box.style.height = '100%';
+      box.style.maxHeight = '100%';
+      box.style.minHeight = '0';
+      box.style.overflow = 'hidden';
+      box.style.paddingLeft = '4vw';
+      box.style.paddingRight = '4vw';
+      box.style.boxSizing = 'border-box';
+      box.style.justifyContent = 'center';
+      break;
+    }
+    for (var j = 0; j < bodies.length; j++) {
+      var paragraph = bodies[j];
+      var parent = paragraph && paragraph.parentElement;
+      if (!parent || parent.querySelector('img')) continue;
+      if (!parent.querySelector('h2')) continue;
+      body = paragraph;
+      body.style.textAlign = justify;
+      body.style.width = '100%';
+      body.style.maxWidth = '100%';
+      body.style.flex = '0 0 auto';
+      body.style.minHeight = 'auto';
+      body.style.height = 'auto';
+      body.style.overflow = 'visible';
+      break;
+    }
+    if (title) title.style.fontSize = titleSize + 'px';
+    if (body) body.style.fontSize = bodySize + 'px';
+    if (body) shrinkUntilFits(body, bodySize, 12, stage);
+    if (title) shrinkUntilFits(title, titleSize, 16, stage);
+    if (body && stageOverflows(stage)) shrinkUntilFits(body, parseFloat(body.style.fontSize) || bodySize, 12, stage);
+  }
+
+  var layoutTimer = origSetTimeout(function tick() {
+    applySlideLayout();
+    layoutTimer = origSetTimeout(tick, 250);
+  }, 250);
 
   window.__rdaTvPreviewSkip = skip;
   window.__rdaTvPreviewDraft = function (draft) {

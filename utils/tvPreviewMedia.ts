@@ -18,6 +18,7 @@ export function isTvHeicFile(file: Pick<File, 'type' | 'name'>): boolean {
 export function tvPreviewMediaUrl(url: string | null | undefined): string | null {
   const value = String(url || '').trim();
   if (!value) return null;
+  if (value.includes('/api/tv/heic-preview?')) return value;
   if (!isTvHeicUrl(value)) return value;
   return `/api/tv/heic-preview?url=${encodeURIComponent(value)}`;
 }

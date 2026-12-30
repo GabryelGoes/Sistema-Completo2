@@ -51,6 +51,15 @@ import { DynamicPill } from './ui/DynamicPill';
 import { AnchoredHelp } from './ui/AnchoredHelp';
 import { TvAdminSwitch } from './tv/TvAdminSwitch';
 import { TvVideoMediaBlock } from './tv/TvVideoMediaBlock';
+import { TvSlideTextControls } from './tv/TvSlideTextControls';
+import {
+  TV_BODY_FONT_DEFAULT,
+  TV_TITLE_FONT_DEFAULT,
+  normalizeTvBodyFontSize,
+  normalizeTvTextAlign,
+  normalizeTvTitleFontSize,
+  type TvTextAlign,
+} from '../utils/tvSlideLayout';
 
 const SLIDE_TYPES: { value: TvSlideType; label: string }[] = [
   { value: 'notice', label: 'Aviso' },
@@ -139,6 +148,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   const [newGoalShowValues, setNewGoalShowValues] = useState(false);
   const [newMediaFullscreen, setNewMediaFullscreen] = useState(true);
   const [newMediaObjectFit, setNewMediaObjectFit] = useState<TvMediaObjectFit>('cover');
+  const [newTextAlign, setNewTextAlign] = useState<TvTextAlign>('center');
+  const [newTitleFontSize, setNewTitleFontSize] = useState(TV_TITLE_FONT_DEFAULT);
+  const [newBodyFontSize, setNewBodyFontSize] = useState(TV_BODY_FONT_DEFAULT);
 
   const [slideTypePickerOpen, setSlideTypePickerOpen] = useState(false);
   const [slideEditorOpen, setSlideEditorOpen] = useState(false);
@@ -176,6 +188,8 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
   const [pendingDeleteSlideId, setPendingDeleteSlideId] = useState<string | null>(null);
   const pendingActiveRef = useRef<Record<string, { isActive: boolean; pinImmediate: boolean }>>({});
+  const pendingPinRef = useRef<Record<string, { isActive: boolean; pinImmediate: boolean }>>({});
+  const pinToggleLockRef = useRef<Record<string, boolean>>({});
   const activeToggleGenRef = useRef<Record<string, number>>({});
   const [editForm, setEditForm] = useState<{
     slideType: TvSlideType;
@@ -191,6 +205,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     goalShowValues: boolean;
     mediaFullscreen: boolean;
     mediaObjectFit: TvMediaObjectFit;
+    textAlign: TvTextAlign;
+    titleFontSize: number;
+    bodyFontSize: number;
   } | null>(null);
 
   const [chimeConfig, setChimeConfig] = useState<TvChimeScheduleConfig>(() => defaultTvChimeSchedule());
@@ -241,22 +258,35 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
 
   const load = async (_preferSlideId?: string | null, scope: TvScope = tvScopeRef.current) => {
     const cached = scopeCacheRef.current[scope];
-    if (scope === tvScopeRef.current && cached) {
+    const hasPending =
+      Object.keys(pendingActiveRef.current).length > 0 || Object.keys(pendingPinRef.current).length > 0;
+    if (scope === tvScopeRef.current && cached && !hasPending) {
       applyScopeSnapshot(cached);
-    } else if (scope === tvScopeRef.current) {
+    } else if (scope === tvScopeRef.current && !cached) {
       setLoading(true);
     }
     setError(null);
     try {
       const data = await getTvManage(scope);
       const slidesNext = data.slides.map((slide) => {
+        const pendingPin = pendingPinRef.current[slide.id];
         const pending = pendingActiveRef.current[slide.id];
-        if (!pending) return slide;
-        if ((slide.isActive !== false) === pending.isActive) {
-          delete pendingActiveRef.current[slide.id];
-          return slide;
+        let next = slide;
+        if (pending) {
+          if ((slide.isActive !== false) === pending.isActive) {
+            delete pendingActiveRef.current[slide.id];
+          } else {
+            next = { ...next, isActive: pending.isActive, pinImmediate: pending.pinImmediate };
+          }
         }
-        return { ...slide, isActive: pending.isActive, pinImmediate: pending.pinImmediate };
+        if (pendingPin) {
+          if ((next.pinImmediate === true) === pendingPin.pinImmediate) {
+            delete pendingPinRef.current[slide.id];
+          } else {
+            next = { ...next, isActive: pendingPin.isActive, pinImmediate: pendingPin.pinImmediate };
+          }
+        }
+        return next;
       });
       const snapshot = {
         slides: slidesNext,
@@ -598,11 +628,17 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           goalShowValues: newType === 'goal' ? newGoalShowValues : false,
           mediaFullscreen: (newType === 'image' || newType === 'video') ? newMediaFullscreen : false,
           mediaObjectFit: (newType === 'image' || newType === 'video') ? newMediaObjectFit : undefined,
+          textAlign: newTextAlign,
+          titleFontSize: newTitleFontSize,
+          bodyFontSize: newBodyFontSize,
         },
         tvScope
       );
       setNewTitle('');
       setNewBody('');
+      setNewTextAlign('center');
+      setNewTitleFontSize(TV_TITLE_FONT_DEFAULT);
+      setNewBodyFontSize(TV_BODY_FONT_DEFAULT);
       setNewMediaUrl('');
       setNewMediaPlaylist([]);
       setNewMediaFullscreen(true);
@@ -676,25 +712,33 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
 
   /** Fixa o slide na TV (sem rotação); só um por vez. Slide pausado também pode: fixar reativa e exibe na hora. */
   const togglePinImmediate = (s: TvSlide) => {
+    if (pinToggleLockRef.current[s.id]) return;
+    pinToggleLockRef.current[s.id] = true;
     const currentlyPinned = s.pinImmediate === true;
     const nextPin = !currentlyPinned;
+    const nextActive = nextPin ? true : s.isActive !== false;
     const snapshot = slides.map((slide) => ({
       id: slide.id,
       isActive: slide.isActive !== false,
       pinImmediate: slide.pinImmediate === true,
     }));
-    setSlides((prev) =>
-      prev.map((slide) => {
+    pendingPinRef.current[s.id] = { pinImmediate: nextPin, isActive: nextActive };
+    setSlides((prev) => {
+      const next = prev.map((slide) => {
         if (slide.id === s.id) {
-          return { ...slide, pinImmediate: nextPin, isActive: nextPin ? true : slide.isActive };
+          return { ...slide, pinImmediate: nextPin, isActive: nextActive };
         }
         return nextPin && slide.pinImmediate ? { ...slide, pinImmediate: false } : slide;
-      })
-    );
+      });
+      const cached = scopeCacheRef.current[tvScopeRef.current];
+      if (cached) scopeCacheRef.current[tvScopeRef.current] = { ...cached, slides: next };
+      return next;
+    });
     setError(null);
-    void updateTvSlide(s.id, { pinImmediate: nextPin })
+    void updateTvSlide(s.id, nextPin ? { pinImmediate: true, isActive: true } : { pinImmediate: false })
       .then(() => load())
       .catch((e) => {
+        delete pendingPinRef.current[s.id];
         setSlides((prev) =>
           prev.map((slide) => {
             const before = snapshot.find((item) => item.id === slide.id);
@@ -704,6 +748,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           })
         );
         setError(e instanceof Error ? e.message : 'Erro ao fixar o slide.');
+      })
+      .finally(() => {
+        pinToggleLockRef.current[s.id] = false;
       });
   };
 
@@ -850,6 +897,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       goalShowValues: s.goalShowValues === true,
       mediaFullscreen: s.mediaFullscreen === true,
       mediaObjectFit: normalizeTvMediaObjectFit(s.mediaObjectFit),
+      textAlign: normalizeTvTextAlign(s.textAlign),
+      titleFontSize: normalizeTvTitleFontSize(s.titleFontSize),
+      bodyFontSize: normalizeTvBodyFontSize(s.bodyFontSize),
     });
   };
 
@@ -891,6 +941,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         mediaPlaylist: editForm.slideType === 'video' ? videoMedia!.mediaPlaylist : undefined,
         durationSeconds: Math.min(300, Math.max(3, Number(editForm.durationSeconds) || 10)),
         mediaFullscreen: (editForm.slideType === 'image' || editForm.slideType === 'video') ? editForm.mediaFullscreen : false,
+        textAlign: editForm.textAlign,
+        titleFontSize: editForm.titleFontSize,
+        bodyFontSize: editForm.bodyFontSize,
       };
       if (editForm.slideType === 'image' || editForm.slideType === 'video') {
         patch.mediaObjectFit = editForm.mediaObjectFit;
@@ -1366,6 +1419,19 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                     />
                   </div>
                 )}
+                <TvSlideTextControls
+                  textAlign={editForm.textAlign}
+                  titleFontSize={editForm.titleFontSize}
+                  bodyFontSize={editForm.bodyFontSize}
+                  showBodySize
+                  onAlignChange={(textAlign) => setEditForm((f) => (f ? { ...f, textAlign } : f))}
+                  onTitleSizeChange={(titleFontSize) =>
+                    setEditForm((f) => (f ? { ...f, titleFontSize } : f))
+                  }
+                  onBodySizeChange={(bodyFontSize) =>
+                    setEditForm((f) => (f ? { ...f, bodyFontSize } : f))
+                  }
+                />
                 <div className="tv-admin-inline" style={{ alignItems: 'flex-end' }}>
                   <div style={{ width: 120 }}>
                     <label className="tv-admin-label">Duração (s)</label>
@@ -1731,6 +1797,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       goalShowValues: pinned.goalShowValues,
       mediaFullscreen: pinned.mediaFullscreen,
       mediaObjectFit: pinned.mediaObjectFit,
+      textAlign: normalizeTvTextAlign(pinned.textAlign),
+      titleFontSize: normalizeTvTitleFontSize(pinned.titleFontSize),
+      bodyFontSize: normalizeTvBodyFontSize(pinned.bodyFontSize),
     };
   }, [slides]);
 
@@ -1757,6 +1826,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         goalShowValues: newType === 'goal' ? newGoalShowValues : false,
         mediaFullscreen: newType === 'image' || newType === 'video' ? newMediaFullscreen : false,
         mediaObjectFit: newType === 'image' || newType === 'video' ? newMediaObjectFit : undefined,
+        textAlign: newTextAlign,
+        titleFontSize: newTitleFontSize,
+        bodyFontSize: newBodyFontSize,
       };
     }
     if (editingSlideId && editForm) {
@@ -1783,6 +1855,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           editForm.slideType === 'image' || editForm.slideType === 'video' ? editForm.mediaFullscreen : false,
         mediaObjectFit:
           editForm.slideType === 'image' || editForm.slideType === 'video' ? editForm.mediaObjectFit : undefined,
+        textAlign: editForm.textAlign,
+        titleFontSize: editForm.titleFontSize,
+        bodyFontSize: editForm.bodyFontSize,
       };
     }
     return null;
@@ -1803,6 +1878,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     newGoalShowValues,
     newMediaFullscreen,
     newMediaObjectFit,
+    newTextAlign,
+    newTitleFontSize,
+    newBodyFontSize,
   ]);
 
   useEffect(() => {
@@ -2294,6 +2372,15 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   />
                 </div>
               )}
+              <TvSlideTextControls
+                textAlign={newTextAlign}
+                titleFontSize={newTitleFontSize}
+                bodyFontSize={newBodyFontSize}
+                showBodySize
+                onAlignChange={setNewTextAlign}
+                onTitleSizeChange={setNewTitleFontSize}
+                onBodySizeChange={setNewBodyFontSize}
+              />
               {(newType === 'image' || newType === 'video') && (
                 <div className="tv-admin-stack tv-admin-stack--tight">
                   {newType === 'video' ? (
@@ -2454,6 +2541,15 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                     <textarea value={newBody} onChange={(e) => setNewBody(e.target.value)} rows={3} className="tv-admin-textarea" />
                   </div>
                 )}
+                <TvSlideTextControls
+                  textAlign={newTextAlign}
+                  titleFontSize={newTitleFontSize}
+                  bodyFontSize={newBodyFontSize}
+                  showBodySize
+                  onAlignChange={setNewTextAlign}
+                  onTitleSizeChange={setNewTitleFontSize}
+                  onBodySizeChange={setNewBodyFontSize}
+                />
                 {(newType === 'image' || newType === 'video') && (
                   <div className="tv-admin-stack tv-admin-stack--tight">
                     {newType === 'video' ? (
