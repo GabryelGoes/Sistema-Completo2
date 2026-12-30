@@ -12,7 +12,7 @@ export function TvPanelsSkeleton() {
         <section className="tv-admin-card">
           <div className="mb-3 flex items-center justify-between gap-3">
             <SkeletonBone className="h-4 w-20" variant="text" />
-            <SkeletonBone className="h-8 w-28 rounded-lg" />
+            <SkeletonBone className="ml-auto h-8 w-24 rounded-lg" />
           </div>
           <div className="space-y-2">
             {Array.from({ length: 3 }, (_, i) => (

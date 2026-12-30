@@ -76,6 +76,13 @@ html.dark .anchored-help-pop {
   }
 }
 
+:root {
+  --tv-admin-touch: 44px;
+  --tv-admin-radius: 16px;
+  --tv-admin-group: 12px;
+  --tv-admin-pad: 16px;
+}
+
 .tv-admin {
   --tv-admin-touch: 44px;
   --tv-admin-radius: 16px;
@@ -222,6 +229,18 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
   font-variant-numeric: tabular-nums;
 }
 
+.tv-admin-card__count {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rda-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tv-admin-card__head .tv-admin-btn {
+  margin-left: auto;
+}
+
 .tv-admin-label {
   display: block;
   margin: 0 0 6px;
@@ -284,7 +303,7 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: var(--tv-admin-group);
+  border-radius: var(--tv-admin-group, 12px);
   background: var(--rda-group);
 }
 
@@ -689,9 +708,10 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
   justify-content: center;
   border: 0;
   border-radius: 8px;
-  background: transparent;
+  background: var(--rda-surface);
   color: var(--rda-text-secondary);
   cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--rda-separator);
 }
 
 .tv-admin-icon-btn svg {
@@ -772,11 +792,22 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
   gap: 6px;
 }
 
-.tv-admin-slide__tools,
-.tv-admin-slide__cmds {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.tv-admin-slide .tv-admin-btn {
+  background: var(--rda-surface);
+  box-shadow: inset 0 0 0 1px var(--rda-separator);
+}
+
+.tv-admin-slide .tv-admin-btn--primary,
+.tv-admin-slide .tv-admin-btn.is-on {
+  background: var(--rda-action);
+  color: #fff;
+  box-shadow: none;
+}
+
+.tv-admin-slide .tv-admin-btn--pin.is-on {
+  background: #ff9f0a;
+  color: #fff;
+  box-shadow: none;
 }
 
 @media (max-width: 639px) {
@@ -786,36 +817,8 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
 
   .tv-admin-slide__actions {
     width: 100%;
-    flex-direction: column;
-    align-items: stretch;
     justify-content: flex-start;
-    gap: 8px;
   }
-
-  .tv-admin-slide__tools {
-    justify-content: space-between;
-  }
-
-  .tv-admin-slide__cmds {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .tv-admin-slide__cmds .tv-admin-btn {
-    width: 100%;
-  }
-}
-
-.tv-admin-pin {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.tv-admin-pin span {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--rda-text-secondary);
 }
 
 .tv-admin-empty {
@@ -929,6 +932,13 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
 }
 
 /* Desktop RDA Native */
+html[data-device='desktop'] {
+  --tv-admin-touch: 34px;
+  --tv-admin-radius: var(--rda-radius-card);
+  --tv-admin-group: var(--rda-radius-group);
+  --tv-admin-pad: 14px;
+}
+
 html[data-device='desktop'] .tv-admin {
   --tv-admin-touch: 34px;
   --tv-admin-radius: var(--rda-radius-card);
@@ -1042,9 +1052,10 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
 
 .tv-admin-thumb {
   display: block;
-  width: 72px;
-  height: 42px;
-  flex: 0 0 72px;
+  width: 104px;
+  height: 58px;
+  flex: 0 0 auto;
+  align-self: flex-start;
   overflow: hidden;
   border-radius: 8px;
   background: #111;
@@ -1068,7 +1079,7 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
 }
 
 .tv-admin-thumb__fallback span {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   opacity: 0.7;
 }
@@ -1077,7 +1088,7 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -1102,16 +1113,24 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
 
 .tv-admin-goal-summary__values {
   margin: 2px 0 0;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--rda-text);
 }
 
 .tv-admin-goal-summary__values span {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--rda-text-secondary);
+}
+
+html[data-device='desktop'] .tv-admin-goal-summary__values {
+  font-size: 20px;
+}
+
+html[data-device='desktop'] .tv-admin-goal-summary__values span {
+  font-size: 15px;
 }
 
 .tv-admin-live {
@@ -1159,7 +1178,9 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
 }
 
 .tv-admin-live__screen {
+  position: relative;
   overflow: hidden;
+  flex: 0 0 auto;
   aspect-ratio: 16 / 9;
   width: 100%;
   border-radius: 12px;
@@ -1167,11 +1188,16 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
 }
 
 .tv-admin-live__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 1920px;
+  height: 1080px;
   border: 0;
   background: #000;
+  transform-origin: top left;
+  pointer-events: none;
 }
 
 .tv-admin-picker-overlay,
@@ -1194,11 +1220,78 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
 .tv-admin-picker,
 .tv-admin-sheet {
   width: min(360px, 100%);
+  overflow: hidden;
   border-radius: 16px;
   background: var(--rda-surface);
   color: var(--rda-text);
   box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.45);
   padding: 14px;
+}
+
+.tv-admin-sheet--wide {
+  width: 100%;
+  max-height: min(88vh, 760px);
+}
+
+.tv-admin-stepper {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.tv-admin-stepper .tv-admin-input {
+  min-width: 0;
+  flex: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tv-admin-stepper__btn {
+  display: inline-flex;
+  width: var(--tv-admin-touch, 44px);
+  min-width: var(--tv-admin-touch, 44px);
+  height: var(--tv-admin-touch, 44px);
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--rda-group);
+  color: var(--rda-text);
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tv-admin-stepper__jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tv-admin-stepper__jumps .tv-admin-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.tv-admin-rda-modal .tv-admin-row,
+.tv-admin-sheet .tv-admin-row,
+.tv-admin-picker .tv-admin-row,
+.rda-native-modal .tv-admin-row {
+  border-radius: var(--tv-admin-group, var(--rda-radius-group, 12px));
+}
+
+html[data-device='desktop'] .tv-admin-stepper__btn {
+  width: var(--rda-field-height);
+  min-width: var(--rda-field-height);
+  height: var(--rda-field-height);
+  border-radius: var(--rda-radius-field);
+  font-size: 16px;
+}
+
+html[data-device='desktop'] .tv-admin-stepper__jumps .tv-admin-btn {
+  min-height: var(--rda-button-height);
 }
 
 .tv-admin-sheet {
@@ -1243,6 +1336,12 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
 html[data-device='desktop'] .tv-admin-live__arrow {
   width: 32px;
   height: 32px;
+}
+
+html[data-device='desktop'] .tv-admin-thumb {
+  width: 112px;
+  height: 63px;
+  flex-basis: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
