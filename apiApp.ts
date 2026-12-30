@@ -40,6 +40,7 @@ import {
   rewriteTvLivePreviewHtml,
   tvLivePreviewFallbackHtml,
 } from "./utils/tvLivePreviewPage.js";
+import { convertHeicBufferToJpeg, isAllowedTvHeicSource } from "./utils/tvHeicConvert.js";
 import {
   collectApprovedPartsFromBudgets,
   collectApprovedServicesFromBudgets,
@@ -1402,6 +1403,7 @@ export function createApiApp() {
     // Painel TV HTML (cronômetro vermelho) — sem login; dados vêm de /api/service-orders.
     if (method === "GET" && urlPath === "/api/tv/display") return true;
     if (method === "GET" && urlPath === "/api/tv/live-preview") return true;
+    if (method === "GET" && urlPath === "/api/tv/heic-preview") return true;
     if (
       method === "GET" &&
       (urlPath === "/api/tv/live-upstream/tv/playlist" || urlPath === "/api/tv/live-upstream/service-orders")
@@ -1422,6 +1424,7 @@ export function createApiApp() {
       urlPath === "/api/tv/playlist" ||
       urlPath === "/api/tv/display" ||
       urlPath === "/api/tv/live-preview" ||
+      urlPath === "/api/tv/heic-preview" ||
       urlPath === "/api/tv/live-upstream/tv/playlist" ||
       urlPath === "/api/tv/live-upstream/service-orders" ||
       urlPath === "/api/service-orders"
@@ -5842,6 +5845,80 @@ export function createApiApp() {
       return res.status(500).json({ error: err?.message ?? "Erro" });
     }
   });
+
+  const heicPreviewCache = new Map<string, { buf: Buffer; at: number }>();
+
+  /** JPEG para o preview e as miniaturas: o navegador não mostra HEIC. */
+  app.get("/api/tv/heic-preview", async (req, res) => {
+    const source = String(req.query.url ?? "").trim();
+    if (!isAllowedTvHeicSource(source)) {
+      return res.status(400).json({ error: "URL de imagem inválida." });
+    }
+    try {
+      const cached = heicPreviewCache.get(source);
+      if (cached && Date.now() - cached.at < 10 * 60 * 1000) {
+        res.setHeader("Content-Type", "image/jpeg");
+        res.setHeader("Cache-Control", "private, max-age=300");
+        return res.status(200).send(cached.buf);
+      }
+      const upstream = await fetch(source);
+      if (!upstream.ok) {
+        return res.status(502).json({ error: "Não foi possível ler a imagem." });
+      }
+      const input = Buffer.from(await upstream.arrayBuffer());
+      const jpeg = await convertHeicBufferToJpeg(input);
+      heicPreviewCache.set(source, { buf: jpeg, at: Date.now() });
+      if (heicPreviewCache.size > 24) {
+        const oldest = heicPreviewCache.keys().next().value;
+        if (oldest) heicPreviewCache.delete(oldest);
+      }
+      res.setHeader("Content-Type", "image/jpeg");
+      res.setHeader("Cache-Control", "private, max-age=300");
+      return res.status(200).send(jpeg);
+    } catch (err: any) {
+      console.error("[API] GET /api/tv/heic-preview:", err);
+      return res.status(500).json({ error: err?.message ?? "Falha ao converter a imagem." });
+    }
+  });
+
+  /** Converte HEIC escolhido no modal para JPEG, para o preview aparecer na hora. */
+  app.post(
+    "/api/tv/media/browser-image",
+    (req, res, next) => {
+      tvMediaUpload.single("file")(req, res, (err: unknown) => {
+        if (err) {
+          const msg = err instanceof Error ? err.message : "Falha ao receber o arquivo.";
+          return res.status(400).json({ error: msg });
+        }
+        next();
+      });
+    },
+    async (req, res) => {
+      try {
+        const file = req.file;
+        if (!file?.buffer) {
+          return res.status(400).json({ error: "Envie uma imagem." });
+        }
+        const resolved = resolveTvUploadMime(String(file.mimetype || ""), String(file.originalname || ""));
+        if (resolved.kind !== "image") {
+          return res.status(400).json({ error: "Envie uma imagem." });
+        }
+        const name = String(file.originalname || "").toLowerCase();
+        const mime = String(file.mimetype || "").toLowerCase();
+        const heic = mime.includes("heic") || mime.includes("heif") || name.endsWith(".heic") || name.endsWith(".heif");
+        if (!heic) {
+          res.setHeader("Content-Type", resolved.mime || "application/octet-stream");
+          return res.status(200).send(file.buffer);
+        }
+        const jpeg = await convertHeicBufferToJpeg(file.buffer);
+        res.setHeader("Content-Type", "image/jpeg");
+        return res.status(200).send(jpeg);
+      } catch (err: any) {
+        console.error("[API] POST /api/tv/media/browser-image:", err);
+        return res.status(500).json({ error: err?.message ?? "Falha ao preparar a imagem." });
+      }
+    }
+  );
 
   /** Passo 1: URL assinada para upload direto ao Storage (contorna limite de body na Vercel). */
   app.post("/api/tv/media/upload-init", async (req, res) => {

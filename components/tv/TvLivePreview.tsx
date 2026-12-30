@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { TvMediaObjectFit, TvScope, TvSlideType } from '../../services/apiService';
 import { tvLivePreviewSrc } from '../../utils/tvLiveDisplay';
-import { TV_PREVIEW_DRAFT_MESSAGE } from '../../utils/tvLivePreviewPage';
+import { TV_PREVIEW_DRAFT_MESSAGE, TV_PREVIEW_PIN_MESSAGE } from '../../utils/tvLivePreviewPage';
 
 /** Resolução de palco da TV: o iframe desenha nela e o preview só reduz o quadro inteiro. */
 export const TV_PREVIEW_STAGE_WIDTH = 1920;
@@ -28,32 +28,62 @@ export type TvPreviewDraft = {
 export function TvLivePreview({
   scope,
   active,
+  visible = true,
   draft = null,
+  pinnedSlide = null,
 }: {
   scope: TvScope;
   active: boolean;
+  visible?: boolean;
   draft?: TvPreviewDraft | null;
+  pinnedSlide?: TvPreviewDraft | null;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef(draft);
+  const pinRef = useRef(pinnedSlide);
   const [scale, setScale] = useState(0);
   draftRef.current = draft;
+  pinRef.current = pinnedSlide;
 
-  const postDraft = useCallback((next: TvPreviewDraft | null) => {
+  const postToPreview = useCallback((payload: Record<string, unknown>, apply?: (win: Window) => boolean) => {
     const win = iframeRef.current?.contentWindow;
     if (!win) return;
-    const previewWin = win as Window & { __rdaTvPreviewDraft?: (draft: TvPreviewDraft | null) => void };
     try {
-      if (typeof previewWin.__rdaTvPreviewDraft === 'function') {
-        previewWin.__rdaTvPreviewDraft(next);
-        return;
-      }
+      if (apply?.(win)) return;
     } catch {
       /* iframe ainda carregando */
     }
-    win.postMessage({ type: TV_PREVIEW_DRAFT_MESSAGE, draft: next }, window.location.origin);
+    win.postMessage(payload, window.location.origin);
   }, []);
+
+  const postDraft = useCallback(
+    (next: TvPreviewDraft | null) => {
+      postToPreview({ type: TV_PREVIEW_DRAFT_MESSAGE, draft: next }, (win) => {
+        const previewWin = win as Window & { __rdaTvPreviewDraft?: (draft: TvPreviewDraft | null) => void };
+        if (typeof previewWin.__rdaTvPreviewDraft === 'function') {
+          previewWin.__rdaTvPreviewDraft(next);
+          return true;
+        }
+        return false;
+      });
+    },
+    [postToPreview]
+  );
+
+  const postPin = useCallback(
+    (next: TvPreviewDraft | null) => {
+      postToPreview({ type: TV_PREVIEW_PIN_MESSAGE, slide: next }, (win) => {
+        const previewWin = win as Window & { __rdaTvPreviewPin?: (slide: TvPreviewDraft | null) => void };
+        if (typeof previewWin.__rdaTvPreviewPin === 'function') {
+          previewWin.__rdaTvPreviewPin(next);
+          return true;
+        }
+        return false;
+      });
+    },
+    [postToPreview]
+  );
 
   const skip = useCallback((dir: 1 | -1) => {
     const win = iframeRef.current?.contentWindow;
@@ -71,7 +101,7 @@ export function TvLivePreview({
   }, []);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || !visible) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
@@ -82,12 +112,17 @@ export function TvLivePreview({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active, skip]);
+  }, [active, visible, skip]);
 
   useEffect(() => {
     if (!active) return;
     postDraft(draft);
   }, [active, draft, postDraft, scope]);
+
+  useEffect(() => {
+    if (!active) return;
+    postPin(pinnedSlide);
+  }, [active, pinnedSlide, postPin, scope]);
 
   useLayoutEffect(() => {
     if (!active) {
@@ -106,12 +141,12 @@ export function TvLivePreview({
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [active]);
+  }, [active, visible]);
 
   if (!active) return null;
 
   return (
-    <div className="tv-admin-live">
+    <div className="tv-admin-live" hidden={!visible}>
       <div className="tv-admin-live__bar">
         <h2>Preview</h2>
         <div className="tv-admin-live__arrows">
@@ -135,7 +170,6 @@ export function TvLivePreview({
       </div>
       <div ref={screenRef} className="tv-admin-live__screen" data-tv-board-preview="true">
         <iframe
-          key={scope}
           ref={iframeRef}
           className="tv-admin-live__frame"
           src={tvLivePreviewSrc(scope)}
@@ -143,7 +177,10 @@ export function TvLivePreview({
           allow="autoplay; fullscreen"
           width={TV_PREVIEW_STAGE_WIDTH}
           height={TV_PREVIEW_STAGE_HEIGHT}
-          onLoad={() => postDraft(draftRef.current)}
+          onLoad={() => {
+            postDraft(draftRef.current);
+            postPin(pinRef.current);
+          }}
           style={{
             width: TV_PREVIEW_STAGE_WIDTH,
             height: TV_PREVIEW_STAGE_HEIGHT,

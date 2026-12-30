@@ -38,6 +38,11 @@ import {
   touchModuleOverlayBelowTopbarClass,
 } from '../utils/desktopShellOverlay';
 import { isTvImageFile, isTvVideoFile } from '../utils/tvMediaFile';
+import {
+  prepareTvImageForPreview,
+  tvPreviewMediaPlaylist,
+  tvPreviewMediaUrl,
+} from '../utils/tvPreviewMedia';
 import { selectPcVideoForTvSlide } from '../utils/tvLocalVideoAdmin';
 import { mediaPlaylistForSave, normalizeMediaPlaylist } from '../utils/tvSlideVideo';
 import type { TvVideoLayoutMode } from '../utils/tvVideoSettings';
@@ -141,6 +146,27 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   const editFileInputRef = useRef<HTMLInputElement>(null);
 
   const [mediaLibrary, setMediaLibrary] = useState<TvMediaItem[]>([]);
+  const newPreviewUrlRef = useRef<string | null>(null);
+  const editPreviewUrlRef = useRef<string | null>(null);
+  const scopeCacheRef = useRef<
+    Partial<
+      Record<
+        TvScope,
+        {
+          slides: TvSlide[];
+          videoLayoutMode: TvVideoLayoutMode;
+          chimeConfig: TvChimeScheduleConfig;
+          weeklyLabel: string;
+          weeklyCurrentStr: string;
+          weeklyTargetStr: string;
+          showWeeklyBar: boolean;
+          weeklyGoalSaved: boolean;
+        }
+      >
+    >
+  >({});
+  const tvScopeRef = useRef(tvScope);
+  tvScopeRef.current = tvScope;
   const [mediaLibraryLoading, setMediaLibraryLoading] = useState(false);
   const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null);
   const [uploadFeedback, setUploadFeedback] = useState<{ tone: 'error' | 'success'; text: string } | null>(
@@ -192,43 +218,65 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     }
   };
 
-  const load = async (_preferSlideId?: string | null) => {
-    setLoading(true);
+  const applyScopeSnapshot = (snapshot: {
+    slides: TvSlide[];
+    videoLayoutMode: TvVideoLayoutMode;
+    chimeConfig: TvChimeScheduleConfig;
+    weeklyLabel: string;
+    weeklyCurrentStr: string;
+    weeklyTargetStr: string;
+    showWeeklyBar: boolean;
+    weeklyGoalSaved: boolean;
+  }) => {
+    setSlides(snapshot.slides);
+    setVideoLayoutMode(snapshot.videoLayoutMode);
+    setChimeConfig(snapshot.chimeConfig);
+    setWeeklyLabel(snapshot.weeklyLabel);
+    setWeeklyCurrentStr(snapshot.weeklyCurrentStr);
+    setWeeklyTargetStr(snapshot.weeklyTargetStr);
+    setShowWeeklyBar(snapshot.showWeeklyBar);
+    setWeeklyGoalSaved(snapshot.weeklyGoalSaved);
+    setDataReady(true);
+  };
+
+  const load = async (_preferSlideId?: string | null, scope: TvScope = tvScopeRef.current) => {
+    const cached = scopeCacheRef.current[scope];
+    if (scope === tvScopeRef.current && cached) {
+      applyScopeSnapshot(cached);
+    } else if (scope === tvScopeRef.current) {
+      setLoading(true);
+    }
     setError(null);
     try {
-      const data = await getTvManage(tvScope);
-      setSlides(
-        data.slides.map((slide) => {
-          const pending = pendingActiveRef.current[slide.id];
-          if (!pending) return slide;
-          if ((slide.isActive !== false) === pending.isActive) {
-            delete pendingActiveRef.current[slide.id];
-            return slide;
-          }
-          return { ...slide, isActive: pending.isActive, pinImmediate: pending.pinImmediate };
-        })
-      );
-      setVideoLayoutMode(data.videoSettings?.layoutMode ?? DEFAULT_TV_VIDEO_SETTINGS.layoutMode);
-      setChimeConfig(data.chimeSchedule);
-      if (data.weeklyGoal) {
-        setWeeklyGoalSaved(true);
-        setWeeklyLabel(data.weeklyGoal.label || 'Meta');
-        setWeeklyCurrentStr(String(data.weeklyGoal.currentAmount ?? 0));
-        setWeeklyTargetStr(String(data.weeklyGoal.targetAmount ?? 0));
-        setShowWeeklyBar(data.weeklyGoal.showWeeklyBar !== false);
-      } else {
-        setWeeklyGoalSaved(false);
-        setWeeklyLabel('Meta');
-        setWeeklyCurrentStr('');
-        setWeeklyTargetStr('');
-        setShowWeeklyBar(true);
-      }
-      setDataReady(true);
+      const data = await getTvManage(scope);
+      const slidesNext = data.slides.map((slide) => {
+        const pending = pendingActiveRef.current[slide.id];
+        if (!pending) return slide;
+        if ((slide.isActive !== false) === pending.isActive) {
+          delete pendingActiveRef.current[slide.id];
+          return slide;
+        }
+        return { ...slide, isActive: pending.isActive, pinImmediate: pending.pinImmediate };
+      });
+      const snapshot = {
+        slides: slidesNext,
+        videoLayoutMode: data.videoSettings?.layoutMode ?? DEFAULT_TV_VIDEO_SETTINGS.layoutMode,
+        chimeConfig: data.chimeSchedule,
+        weeklyLabel: data.weeklyGoal ? data.weeklyGoal.label || 'Meta' : 'Meta',
+        weeklyCurrentStr: data.weeklyGoal ? String(data.weeklyGoal.currentAmount ?? 0) : '',
+        weeklyTargetStr: data.weeklyGoal ? String(data.weeklyGoal.targetAmount ?? 0) : '',
+        showWeeklyBar: data.weeklyGoal ? data.weeklyGoal.showWeeklyBar !== false : true,
+        weeklyGoalSaved: Boolean(data.weeklyGoal),
+      };
+      scopeCacheRef.current[scope] = snapshot;
+      if (scope === tvScopeRef.current) applyScopeSnapshot(snapshot);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao carregar.');
-      setDataReady(false);
+      if (scope === tvScopeRef.current && !scopeCacheRef.current[scope]) {
+        setError(e instanceof Error ? e.message : 'Erro ao carregar.');
+        setDataReady(false);
+      }
     } finally {
-      setLoading(false);
+      if (scope === tvScopeRef.current) setLoading(false);
     }
   };
 
@@ -247,14 +295,27 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       setGoalValuesOpen(false);
       pendingActiveRef.current = {};
       activeToggleGenRef.current = {};
+      scopeCacheRef.current = {};
+      if (newPreviewUrlRef.current) {
+        URL.revokeObjectURL(newPreviewUrlRef.current);
+        newPreviewUrlRef.current = null;
+      }
+      if (editPreviewUrlRef.current) {
+        URL.revokeObjectURL(editPreviewUrlRef.current);
+        editPreviewUrlRef.current = null;
+      }
       if (chimeBannerTimerRef.current) {
         window.clearTimeout(chimeBannerTimerRef.current);
         chimeBannerTimerRef.current = null;
       }
       return;
     }
+    const cached = scopeCacheRef.current[tvScope];
+    if (cached) applyScopeSnapshot(cached);
     void load();
     void loadMediaLibrary();
+    const other: TvScope = tvScope === 'patio' ? 'laboratorio' : 'patio';
+    if (!scopeCacheRef.current[other]) void load(null, other);
   }, [isOpen, tvScope]);
 
   const weeklyCurrentNum = useMemo(() => {
@@ -613,20 +674,37 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       });
   };
 
-  /** Fixa o slide na TV (sem rotação); só um por vez. Slide pausado não pode. */
-  const togglePinImmediate = async (s: TvSlide) => {
+  /** Fixa o slide na TV (sem rotação); só um por vez. Slide pausado também pode: fixar reativa e exibe na hora. */
+  const togglePinImmediate = (s: TvSlide) => {
     const currentlyPinned = s.pinImmediate === true;
-    if (s.isActive === false && !currentlyPinned) return;
-    setLoading(true);
+    const nextPin = !currentlyPinned;
+    const snapshot = slides.map((slide) => ({
+      id: slide.id,
+      isActive: slide.isActive !== false,
+      pinImmediate: slide.pinImmediate === true,
+    }));
+    setSlides((prev) =>
+      prev.map((slide) => {
+        if (slide.id === s.id) {
+          return { ...slide, pinImmediate: nextPin, isActive: nextPin ? true : slide.isActive };
+        }
+        return nextPin && slide.pinImmediate ? { ...slide, pinImmediate: false } : slide;
+      })
+    );
     setError(null);
-    try {
-      await updateTvSlide(s.id, { pinImmediate: !currentlyPinned });
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro');
-    } finally {
-      setLoading(false);
-    }
+    void updateTvSlide(s.id, { pinImmediate: nextPin })
+      .then(() => load())
+      .catch((e) => {
+        setSlides((prev) =>
+          prev.map((slide) => {
+            const before = snapshot.find((item) => item.id === slide.id);
+            return before
+              ? { ...slide, isActive: before.isActive, pinImmediate: before.pinImmediate }
+              : slide;
+          })
+        );
+        setError(e instanceof Error ? e.message : 'Erro ao fixar o slide.');
+      });
   };
 
   const handleDeleteMedia = async (item: TvMediaItem) => {
@@ -657,6 +735,12 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     }
   };
 
+  const rememberPreviewUrl = (slot: 'new' | 'edit', url: string | null) => {
+    const ref = slot === 'new' ? newPreviewUrlRef : editPreviewUrlRef;
+    if (ref.current && ref.current !== url) URL.revokeObjectURL(ref.current);
+    ref.current = url && url.startsWith('blob:') ? url : null;
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -665,8 +749,15 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     setError(null);
     setUploadFeedback(null);
     try {
-      const { url } = await uploadTvPatioMedia(file, tvScope);
+      const prepared = isTvImageFile(file) ? await prepareTvImageForPreview(file) : { file, previewUrl: '' };
+      if (prepared.previewUrl) {
+        rememberPreviewUrl('new', prepared.previewUrl);
+        setNewMediaUrl(prepared.previewUrl);
+        setNewType('image');
+      }
+      const { url } = await uploadTvPatioMedia(prepared.file, tvScope);
       setNewMediaUrl(url);
+      rememberPreviewUrl('new', null);
       if (isTvVideoFile(file)) {
         setNewType('video');
         setNewMediaPlaylist((list) => (list.includes(url) ? list : [...list, url]));
@@ -763,6 +854,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   };
 
   const cancelEdit = () => {
+    rememberPreviewUrl('edit', null);
     setEditingSlideId(null);
     setEditForm(null);
   };
@@ -816,6 +908,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       }
       patch.playSound = editForm.playSound === true;
       await updateTvSlide(editingSlideId, patch);
+      rememberPreviewUrl('edit', null);
       setEditingSlideId(null);
       setEditForm(null);
       await load();
@@ -854,7 +947,13 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     setError(null);
     setUploadFeedback(null);
     try {
-      const { url } = await uploadTvPatioMedia(file, tvScope);
+      const prepared = isTvImageFile(file) ? await prepareTvImageForPreview(file) : { file, previewUrl: '' };
+      if (prepared.previewUrl) {
+        rememberPreviewUrl('edit', prepared.previewUrl);
+        setEditForm((prev) => (prev ? { ...prev, mediaUrl: prepared.previewUrl, slideType: 'image' } : prev));
+      }
+      const { url } = await uploadTvPatioMedia(prepared.file, tvScope);
+      rememberPreviewUrl('edit', null);
       setEditForm((prev) => {
         if (!prev) return prev;
         const next = { ...prev, mediaUrl: url };
@@ -875,6 +974,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
 
 
   const setScope = (scope: TvScope) => {
+    if (scope === tvScope) return;
     setTvScope(scope);
     setEditingSlideId(null);
     setEditForm(null);
@@ -885,12 +985,19 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     setGoalValuesOpen(false);
     pendingActiveRef.current = {};
     activeToggleGenRef.current = {};
+    const cached = scopeCacheRef.current[scope];
+    if (cached) applyScopeSnapshot(cached);
+    else {
+      setDataReady(false);
+      setSlides([]);
+    }
   };
 
   const resetNewSlideForm = (type: TvSlideType) => {
     setNewType(type);
     setNewTitle('');
     setNewBody('');
+    rememberPreviewUrl('new', null);
     setNewMediaUrl('');
     setNewMediaPlaylist([]);
     setNewDuration(10);
@@ -1115,7 +1222,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                         <input
                           ref={editFileInputRef}
                           type="file"
-                          accept="image/*"
+                          accept="image/*,.heic,.heif"
                           className="hidden"
                           onChange={handleEditFileChange}
                         />
@@ -1132,6 +1239,13 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                           )}
                           {uploading ? 'Enviando…' : 'Substituir imagem'}
                         </button>
+                        {editForm.mediaUrl ? (
+                          <img
+                            className="tv-admin-modal-thumb"
+                            src={tvPreviewMediaUrl(editForm.mediaUrl) || editForm.mediaUrl}
+                            alt="Miniatura da imagem"
+                          />
+                        ) : null}
                         <div>
                           <label className="tv-admin-label">URL</label>
                           <input
@@ -1597,7 +1711,28 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     </div>
   );
 
-  const composingSlide = slideEditorOpen || Boolean(editingSlideId && editForm);
+  const composingSlide = slideTypePickerOpen || slideEditorOpen || Boolean(editingSlideId && editForm);
+
+  const pinnedPreview = useMemo<TvPreviewDraft | null>(() => {
+    const pinned = slides.find((slide) => slide.pinImmediate === true);
+    if (!pinned) return null;
+    return {
+      id: pinned.id,
+      slideType: pinned.slideType,
+      title: pinned.title,
+      body: pinned.body,
+      mediaUrl: tvPreviewMediaUrl(pinned.mediaUrl),
+      mediaPlaylist: tvPreviewMediaPlaylist(pinned.mediaPlaylist),
+      durationSeconds: pinned.durationSeconds,
+      goalCurrent: pinned.goalCurrent,
+      goalTarget: pinned.goalTarget,
+      goalLabel: pinned.goalLabel,
+      playSound: pinned.playSound,
+      goalShowValues: pinned.goalShowValues,
+      mediaFullscreen: pinned.mediaFullscreen,
+      mediaObjectFit: pinned.mediaObjectFit,
+    };
+  }, [slides]);
 
   const previewDraft = useMemo<TvPreviewDraft | null>(() => {
     if (slideEditorOpen) {
@@ -1609,11 +1744,11 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         body: newBody,
         mediaUrl:
           newType === 'video'
-            ? videoMedia?.mediaUrl ?? null
+            ? tvPreviewMediaUrl(videoMedia?.mediaUrl ?? null)
             : newMediaUrl.trim()
-              ? newMediaUrl.trim()
+              ? tvPreviewMediaUrl(newMediaUrl.trim())
               : null,
-        mediaPlaylist: newType === 'video' ? newMediaPlaylist : undefined,
+        mediaPlaylist: newType === 'video' ? tvPreviewMediaPlaylist(newMediaPlaylist) : undefined,
         durationSeconds: newDuration,
         goalCurrent: newType === 'goal' ? newGoalCurrent : null,
         goalTarget: newType === 'goal' ? newGoalTarget : null,
@@ -1633,11 +1768,11 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         body: editForm.body,
         mediaUrl:
           editForm.slideType === 'video'
-            ? videoMedia?.mediaUrl ?? null
+            ? tvPreviewMediaUrl(videoMedia?.mediaUrl ?? null)
             : editForm.mediaUrl.trim()
-              ? editForm.mediaUrl.trim()
+              ? tvPreviewMediaUrl(editForm.mediaUrl.trim())
               : null,
-        mediaPlaylist: editForm.slideType === 'video' ? editForm.mediaPlaylist : undefined,
+        mediaPlaylist: editForm.slideType === 'video' ? tvPreviewMediaPlaylist(editForm.mediaPlaylist) : undefined,
         durationSeconds: editForm.durationSeconds,
         goalCurrent: editForm.slideType === 'goal' ? editForm.goalCurrent : null,
         goalTarget: editForm.slideType === 'goal' ? editForm.goalTarget : null,
@@ -1673,16 +1808,20 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   useEffect(() => {
     if (!composingSlide) {
       document.documentElement.style.removeProperty('--tv-compose-preview-reserve');
+      document.documentElement.style.removeProperty('--tv-compose-left');
       document.documentElement.style.removeProperty('--tv-compose-sheet-top');
       return;
     }
     const update = () => {
       if (isDesktopShell) {
         const preview = document.querySelector('.tv-admin-live-col');
+        const moduleRoot = document.querySelector('.tv-admin');
         if (!preview) return;
         const rect = preview.getBoundingClientRect();
+        const left = Math.max(0, Math.round(moduleRoot?.getBoundingClientRect().left ?? 0));
         const reserve = Math.max(280, Math.round(window.innerWidth - rect.left + 16));
         document.documentElement.style.setProperty('--tv-compose-preview-reserve', `${reserve}px`);
+        document.documentElement.style.setProperty('--tv-compose-left', `${left}px`);
         return;
       }
       const live = document.querySelector('.tv-admin-live');
@@ -1699,6 +1838,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       window.visualViewport?.removeEventListener('resize', update);
       window.visualViewport?.removeEventListener('scroll', update);
       document.documentElement.style.removeProperty('--tv-compose-preview-reserve');
+      document.documentElement.style.removeProperty('--tv-compose-left');
       document.documentElement.style.removeProperty('--tv-compose-sheet-top');
     };
   }, [composingSlide, isDesktopShell, tvScope]);
@@ -1768,12 +1908,25 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
             isDesktopShell ? 'px-4 py-4' : 'px-4 py-5'
           }`}
         >
-          <TvLivePreview scope={tvScope} active={isOpen} draft={previewDraft} />
+          <TvLivePreview
+            scope="patio"
+            active={isOpen}
+            visible={tvScope === 'patio'}
+            draft={tvScope === 'patio' ? previewDraft : null}
+            pinnedSlide={tvScope === 'patio' ? pinnedPreview : null}
+          />
+          <TvLivePreview
+            scope="laboratorio"
+            active={isOpen}
+            visible={tvScope === 'laboratorio'}
+            draft={tvScope === 'laboratorio' ? previewDraft : null}
+            pinnedSlide={tvScope === 'laboratorio' ? pinnedPreview : null}
+          />
         </div>
 
         <div
           className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain max-lg:portrait:flex-none max-lg:portrait:overflow-visible max-lg:landscape:order-2 max-lg:portrait:order-2 lg:col-start-1 lg:row-start-2 ${
-            isDesktopShell ? 'px-4 pb-4 lg:pr-5' : 'px-4 pb-8 sm:px-5'
+            isDesktopShell ? 'px-4 pb-4 pt-5 lg:pr-5' : 'px-4 pb-8 pt-5 sm:px-5'
           }`}
         >
           <div className="tv-admin-stack tv-hub-panel-in">
@@ -1793,8 +1946,8 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                 <section className="tv-admin-card">
                   <div className="tv-admin-card__head">
                     <h2 className="tv-admin-card__title">Slides</h2>
-                    <span className="tv-admin-card__count">
-                      {slides.length} {slides.length === 1 ? 'slide' : 'slides'}
+                    <span className="tv-admin-card__count" aria-label={`${slides.length} ${slides.length === 1 ? 'slide' : 'slides'}`}>
+                      {slides.length}
                     </span>
                     <AnchoredHelp
                       label="Slides da TV"
@@ -1858,11 +2011,11 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                             </button>
                             <button
                               type="button"
-                              disabled={loading || (s.isActive === false && s.pinImmediate !== true)}
+                              disabled={loading}
                               aria-pressed={s.pinImmediate === true}
                               aria-label={s.pinImmediate ? 'Desafixar este slide' : 'Fixar este slide na TV'}
                               title={s.pinImmediate ? 'Desafixar' : 'Fixar'}
-                              onClick={() => void togglePinImmediate(s)}
+                              onClick={() => togglePinImmediate(s)}
                               className={`tv-admin-btn tv-admin-btn--pin tv-admin-slide__icon-btn apple-press${s.pinImmediate ? ' is-on' : ''}`}
                             >
                               <Pin className="h-3.5 w-3.5" strokeWidth={2.2} />
@@ -2045,6 +2198,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           onClose={() => setSlideTypePickerOpen(false)}
           title="Novo slide"
           width={360}
+          className="rda-native-overlay--tv-compose rda-native-overlay--tv-slide-modal"
         >
           <RdaNativeModalBody>
             <div className="tv-admin tv-admin-picker__grid">
@@ -2111,7 +2265,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           onClose={() => setSlideEditorOpen(false)}
           title={`Novo slide · ${SLIDE_TYPE_LABEL[newType]}`}
           width={520}
-          className="rda-native-overlay--tv-compose"
+          className="rda-native-overlay--tv-compose rda-native-overlay--tv-slide-modal"
           closeOnBackdrop={false}
           footer={
             <RdaNativeFormActions
@@ -2161,7 +2315,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*"
+                        accept="image/*,.heic,.heif"
                         className="hidden"
                         onChange={handleFileChange}
                       />
@@ -2174,6 +2328,13 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                         {uploading ? <DynamicPill decorative /> : <ImagePlus />}
                         {uploading ? 'Enviando…' : 'Escolher imagem'}
                       </button>
+                      {newMediaUrl ? (
+                        <img
+                          className="tv-admin-modal-thumb"
+                          src={tvPreviewMediaUrl(newMediaUrl) || newMediaUrl}
+                          alt="Miniatura da imagem"
+                        />
+                      ) : null}
                       <div>
                         <label className="tv-admin-label">URL</label>
                         <input
@@ -2311,7 +2472,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                       />
                     ) : (
                       <>
-                        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                        <input ref={fileInputRef} type="file" accept="image/*,.heic,.heif" className="hidden" onChange={handleFileChange} />
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
@@ -2320,6 +2481,13 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                         >
                           {uploading ? 'Enviando…' : 'Escolher imagem'}
                         </button>
+                        {newMediaUrl ? (
+                          <img
+                            className="tv-admin-modal-thumb"
+                            src={tvPreviewMediaUrl(newMediaUrl) || newMediaUrl}
+                            alt="Miniatura da imagem"
+                          />
+                        ) : null}
                         <input
                           value={newMediaUrl}
                           onChange={(e) => setNewMediaUrl(e.target.value)}
@@ -2544,7 +2712,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           onClose={cancelEdit}
           title="Editar slide"
           width={520}
-          className="rda-native-overlay--tv-compose"
+          className="rda-native-overlay--tv-compose rda-native-overlay--tv-slide-modal"
           closeOnBackdrop={false}
           footer={
             <RdaNativeFormActions

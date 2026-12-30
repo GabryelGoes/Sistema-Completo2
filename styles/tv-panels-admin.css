@@ -211,9 +211,9 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
 
 .tv-admin-card__title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
   color: var(--rda-text);
 }
 
@@ -546,8 +546,9 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
 
 .tv-admin-collapse__text h2 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
 }
 
 .tv-admin-collapse__text p {
@@ -1030,8 +1031,12 @@ html[data-device='desktop'] .tv-admin-preview-tabs__btn {
   font-size: 12px;
 }
 
-html[data-device='desktop'] .tv-admin-card__title {
-  font-size: 14px;
+html[data-device='desktop'] .tv-admin-card__title,
+html[data-device='desktop'] .tv-admin-collapse__text h2,
+html[data-device='desktop'] .tv-admin-live__bar h2 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
 }
 
 html[data-device='desktop'] .tv-admin-input,
@@ -1233,6 +1238,10 @@ html[data-device='desktop'] .tv-admin-goal-summary__values span {
   gap: 10px;
 }
 
+.tv-admin-live[hidden] {
+  display: none !important;
+}
+
 .tv-admin-live__bar {
   display: flex;
   align-items: center;
@@ -1242,8 +1251,9 @@ html[data-device='desktop'] .tv-admin-goal-summary__values span {
 
 .tv-admin-live__bar h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 650;
+  letter-spacing: -0.015em;
 }
 
 .tv-admin-live__arrows {
@@ -1478,15 +1488,56 @@ html[data-device='desktop'] .tv-admin-thumb {
   }
 }
 
-/* Criar/editar slide: o modal sai da frente do preview. */
+/* Criar/editar slide: o modal fica no centro da coluna esquerda do módulo. */
 html[data-device='desktop'] .rda-native-overlay--tv-compose {
+  top: var(--desktop-topbar-height, 0px);
+  left: var(--tv-compose-left, var(--desktop-sidebar-width, 0px));
   right: var(--tv-compose-preview-reserve, 40vw);
+  bottom: 0;
   width: auto;
-  justify-content: flex-start;
+  height: auto;
+  justify-content: center;
   align-items: center;
-  padding-left: 20px;
-  padding-right: 16px;
+  padding: 16px;
   background: rgba(0, 0, 0, 0.28);
+}
+
+.tv-admin-modal-thumb {
+  display: block;
+  width: min(100%, 220px);
+  height: 124px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--rda-group);
+  box-shadow: 0 0 0 0.5px var(--rda-separator);
+}
+
+html:not(.dark) .rda-native-overlay--tv-slide-modal .rda-native-modal {
+  background: var(--rda-surface);
+  color: var(--rda-text);
+}
+
+html:not(.dark) .rda-native-overlay--tv-slide-modal .rda-native-modal__body {
+  background: var(--rda-surface);
+}
+
+html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-input,
+html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-textarea {
+  background: var(--rda-input);
+  color: var(--rda-text);
+}
+
+html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-chip,
+html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-picker__opt,
+html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-btn--dashed,
+html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-row {
+  background: var(--rda-group);
+  color: var(--rda-text);
+}
+
+html:not(.dark) .rda-native-overlay--tv-slide-modal .tv-admin-chip.is-on {
+  background: var(--rda-action);
+  color: #fff;
 }
 
 html[data-device='desktop'] .rda-native-overlay--tv-compose .rda-native-modal {

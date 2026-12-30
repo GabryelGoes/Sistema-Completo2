@@ -6,6 +6,7 @@
 
 /** Mensagem do admin para o iframe do preview. Não altera a TV física. */
 export const TV_PREVIEW_DRAFT_MESSAGE = 'rda-tv-preview-draft';
+export const TV_PREVIEW_PIN_MESSAGE = 'rda-tv-preview-pin';
 
 export const TV_LIVE_DISPLAY_ORIGIN = 'https://patio-view.vercel.app';
 export const TV_LIVE_API_ORIGIN = 'https://sistema-rda.com';
@@ -23,6 +24,7 @@ const PREVIEW_BOOT = `
   var API_REMOTE = ${JSON.stringify(TV_LIVE_API_ORIGIN + '/api')};
   var origFetch = window.fetch.bind(window);
   var draftSlide = null;
+  var pinnedSlide = null;
   var baseSlides = null;
   var savedBoardSlides = null;
 
@@ -30,16 +32,40 @@ const PREVIEW_BOOT = `
     return typeof url === 'string' && url.indexOf('/tv/playlist') !== -1;
   }
 
+  function displayUrl(url) {
+    if (!url || typeof url !== 'string') return url;
+    if (url.indexOf('blob:') === 0 || url.indexOf('data:') === 0 || url.indexOf('/api/tv/heic-preview') === 0) return url;
+    if (/\\.hei[cf](?:$|\\?)/i.test(url)) {
+      return window.location.origin + '/api/tv/heic-preview?url=' + encodeURIComponent(url);
+    }
+    return url;
+  }
+
+  function rewriteSlideMedia(slide) {
+    if (!slide || typeof slide !== 'object') return slide;
+    var next = Object.assign({}, slide);
+    if (next.mediaUrl) next.mediaUrl = displayUrl(next.mediaUrl);
+    if (Array.isArray(next.mediaPlaylist)) {
+      next.mediaPlaylist = next.mediaPlaylist.map(displayUrl);
+    }
+    return next;
+  }
+
+  function overlaySlide() {
+    return draftSlide || pinnedSlide;
+  }
+
   function mergeDraftSlides(slides, draft) {
     var list = Array.isArray(slides) ? slides.slice() : [];
-    if (!draft || !draft.id) return list;
+    if (!draft || !draft.id) return list.map(rewriteSlideMedia);
     var pin = draft.slideType !== 'goal';
     var next = [];
     var replaced = false;
+    var ready = rewriteSlideMedia(draft);
     for (var i = 0; i < list.length; i++) {
-      var slide = list[i];
-      if (slide && slide.id === draft.id) {
-        next.push(Object.assign({}, slide, draft, { pinImmediate: pin, isActive: true }));
+      var slide = rewriteSlideMedia(list[i]);
+      if (slide && slide.id === ready.id) {
+        next.push(Object.assign({}, slide, ready, { pinImmediate: pin, isActive: true }));
         replaced = true;
       } else if (slide && slide.pinImmediate) {
         next.push(Object.assign({}, slide, { pinImmediate: false }));
@@ -47,7 +73,7 @@ const PREVIEW_BOOT = `
         next.push(slide);
       }
     }
-    if (!replaced) next.push(Object.assign({}, draft, { pinImmediate: pin, isActive: true }));
+    if (!replaced) next.push(Object.assign({}, ready, { pinImmediate: pin, isActive: true }));
     return next;
   }
 
@@ -56,8 +82,8 @@ const PREVIEW_BOOT = `
     return res.clone().json().then(function (data) {
       if (!data || typeof data !== 'object') return res;
       baseSlides = Array.isArray(data.slides) ? data.slides.slice() : [];
-      if (!draftSlide) return res;
-      var payload = Object.assign({}, data, { slides: mergeDraftSlides(baseSlides, draftSlide) });
+      var slides = mergeDraftSlides(baseSlides, overlaySlide());
+      var payload = Object.assign({}, data, { slides: slides });
       return new Response(JSON.stringify(payload), {
         status: 200,
         headers: { 'Content-Type': 'application/json' }
@@ -221,12 +247,13 @@ const PREVIEW_BOOT = `
   function applyDraftToBoard() {
     var hook = findBoardHook();
     if (!hook || !hook.memoizedState) return false;
-    if (draftSlide) {
+    var overlay = overlaySlide();
+    if (overlay) {
       if (!savedBoardSlides) savedBoardSlides = (hook.memoizedState.tvSlides || []).slice();
       var base = savedBoardSlides;
       hook.queue.dispatch(function (prev) {
         if (!prev || typeof prev !== 'object') return prev;
-        return Object.assign({}, prev, { tvSlides: mergeDraftSlides(base, draftSlide) });
+        return Object.assign({}, prev, { tvSlides: mergeDraftSlides(base, overlay) });
       });
       return true;
     }
@@ -252,6 +279,10 @@ const PREVIEW_BOOT = `
     draftSlide = draft && draft.id ? draft : null;
     scheduleDraftApply(0);
   };
+  window.__rdaTvPreviewPin = function (slide) {
+    pinnedSlide = slide && slide.id ? slide : null;
+    scheduleDraftApply(0);
+  };
   window.addEventListener('message', function (event) {
     if (event.origin !== window.location.origin) return;
     if (!event.data) return;
@@ -261,6 +292,9 @@ const PREVIEW_BOOT = `
     }
     if (event.data.type === 'rda-tv-preview-draft') {
       window.__rdaTvPreviewDraft(event.data.draft || null);
+    }
+    if (event.data.type === 'rda-tv-preview-pin') {
+      window.__rdaTvPreviewPin(event.data.slide || null);
     }
   });
 })();
