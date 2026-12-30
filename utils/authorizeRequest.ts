@@ -196,7 +196,16 @@ export function isPublicOrAutomatedRoute(method: string, path: string, actor: Se
   if ((method === "GET" || method === "POST") && path === "/api/rda/proactive/scan/cron") return true;
   if ((method === "GET" || method === "POST") && path === "/api/rda/productivity/deadlines/tick") return true;
   if ((method === "GET" || method === "POST") && path === "/api/quality-radar/weekly-cycle/prepare") return true;
-  if (method === "GET" && (path === "/api/tv/display" || path === "/api/tv/playlist")) return true;
+  if (
+    method === "GET" &&
+    (path === "/api/tv/display" ||
+      path === "/api/tv/playlist" ||
+      path === "/api/tv/live-preview" ||
+      path === "/api/tv/live-upstream/tv/playlist" ||
+      path === "/api/tv/live-upstream/service-orders")
+  ) {
+    return true;
+  }
   // SEC-04: a lista da TV segue sem sessão. Com sessão, a regra de leitura pode valer no futuro.
   if (method === "GET" && path === "/api/service-orders" && !actor) return true;
   return false;

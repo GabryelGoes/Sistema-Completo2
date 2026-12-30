@@ -3,7 +3,6 @@ import { Trash2, Plus, ImagePlus, ChevronUp, ChevronDown, Save, Pin, Bell, Volum
 import type { TvMediaObjectFit, TvMediaItem, TvScope, TvSlide, TvSlideType } from '../services/apiService';
 import {
   getTvManage,
-  getServiceOrders,
   normalizeTvMediaObjectFit,
   putTvWeeklyGoal,
   putTvChimeSchedule,
@@ -22,10 +21,14 @@ import { defaultTvChimeSchedule, normalizeTimeHHmm } from '../utils/tvChimeSched
 import { playTvChimeSound } from '../utils/tvChimeAudio';
 import { useTvChimeSchedule, type TvChimeFirePayload } from '../hooks/useTvChimeSchedule';
 import { TvChimeBannerCard } from './TvChimeBannerCard';
-import { TvPatioPreview } from './TvPatioPreview';
-import { useTvLiveBoardRotation } from '../hooks/useTvLiveBoardRotation';
-import { mapServiceOrdersToTvBoard, type TvBoardItem } from '../utils/tvBoardPreview';
+import { TvLivePreview } from './tv/TvLivePreview';
+import { TvSlideThumb } from './tv/TvSlideThumb';
 import { ModalPortal } from './ui/ModalPortal';
+import {
+  RdaNativeModal,
+  RdaNativeModalBody,
+  RdaNativeFormActions,
+} from './rdaNative';
 import { TvPanelsSkeleton } from './skeletons/TvPanelsSkeleton';
 import { useDesktopShellLayout } from './ui/DesktopShellContext';
 import { SHELL_MODULE_OVERLAY_Z } from './ui/iosModalStyles';
@@ -106,7 +109,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     DEFAULT_TV_VIDEO_SETTINGS.layoutMode
   );
   const [videoSettingsSaving, setVideoSettingsSaving] = useState(false);
-  const [weeklyLabel, setWeeklyLabel] = useState('Meta semanal');
+  const [weeklyLabel, setWeeklyLabel] = useState('Meta');
+  const [weeklyGoalSaved, setWeeklyGoalSaved] = useState(false);
+  const [goalEditorOpen, setGoalEditorOpen] = useState(false);
   /** Texto livre evita "0" colado ao digitar em input type=number. */
   const [weeklyCurrentStr, setWeeklyCurrentStr] = useState('');
   const [weeklyTargetStr, setWeeklyTargetStr] = useState('');
@@ -126,10 +131,8 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   const [newMediaFullscreen, setNewMediaFullscreen] = useState(true);
   const [newMediaObjectFit, setNewMediaObjectFit] = useState<TvMediaObjectFit>('cover');
 
-  const [previewTab, setPreviewTab] = useState<'live' | 'draft' | 'library'>('live');
-  const [libraryPreviewId, setLibraryPreviewId] = useState<string | null>(null);
-  const [boardItems, setBoardItems] = useState<TvBoardItem[]>([]);
-  const [boardLoading, setBoardLoading] = useState(false);
+  const [slideTypePickerOpen, setSlideTypePickerOpen] = useState(false);
+  const [slideEditorOpen, setSlideEditorOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -183,20 +186,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     }
   };
 
-  const loadBoard = useCallback(async () => {
-    setBoardLoading(true);
-    try {
-      const orderType = tvScope === 'laboratorio' ? 'module' : 'vehicle';
-      const rows = await getServiceOrders(undefined, orderType);
-      setBoardItems(mapServiceOrdersToTvBoard(rows, tvScope));
-    } catch {
-      setBoardItems([]);
-    } finally {
-      setBoardLoading(false);
-    }
-  }, [tvScope]);
-
-  const load = async (preferSlideId?: string | null) => {
+  const load = async (_preferSlideId?: string | null) => {
     setLoading(true);
     setError(null);
     try {
@@ -205,17 +195,21 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       setVideoLayoutMode(data.videoSettings?.layoutMode ?? DEFAULT_TV_VIDEO_SETTINGS.layoutMode);
       setChimeConfig(data.chimeSchedule);
       if (data.weeklyGoal) {
-        setWeeklyLabel(data.weeklyGoal.label);
+        setWeeklyGoalSaved(true);
+        setWeeklyLabel(data.weeklyGoal.label || 'Meta');
         setWeeklyCurrentStr(String(data.weeklyGoal.currentAmount ?? 0));
         setWeeklyTargetStr(String(data.weeklyGoal.targetAmount ?? 0));
         setShowWeeklyBar(data.weeklyGoal.showWeeklyBar !== false);
+        setGoalEditorOpen(false);
+      } else {
+        setWeeklyGoalSaved(false);
+        setWeeklyLabel('Meta');
+        setWeeklyCurrentStr('');
+        setWeeklyTargetStr('');
+        setShowWeeklyBar(true);
+        setGoalEditorOpen(true);
       }
       setDataReady(true);
-      const prefer =
-        preferSlideId && data.slides.some((s) => s.id === preferSlideId)
-          ? preferSlideId
-          : data.slides[0]?.id ?? null;
-      if (prefer) setLibraryPreviewId(prefer);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro ao carregar.');
       setDataReady(false);
@@ -228,13 +222,14 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     if (!isOpen) {
       setDataReady(false);
       setError(null);
-      setPreviewTab('live');
       setEditingSlideId(null);
       setEditForm(null);
       setChimeBanner(null);
       setChimeSectionExpanded(false);
       setUploadFeedback(null);
-      setBoardItems([]);
+      setSlideTypePickerOpen(false);
+      setSlideEditorOpen(false);
+      setGoalEditorOpen(false);
       if (chimeBannerTimerRef.current) {
         window.clearTimeout(chimeBannerTimerRef.current);
         chimeBannerTimerRef.current = null;
@@ -243,130 +238,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     }
     void load();
     void loadMediaLibrary();
-    void loadBoard();
-  }, [isOpen, tvScope, loadBoard]);
-
-  /** Atualiza o quadro ao vivo enquanto o preview "Ao vivo" está aberto. */
-  useEffect(() => {
-    if (!isOpen || !dataReady || previewTab !== 'live') return;
-    void loadBoard();
-    const t = window.setInterval(() => void loadBoard(), 15_000);
-    return () => window.clearInterval(t);
-  }, [isOpen, dataReady, previewTab, loadBoard]);
-
-  const draftSlide = useMemo((): TvSlide | null => {
-    if (newType === 'goal') {
-      return {
-        id: 'draft',
-        slideType: 'goal',
-        title: newTitle,
-        body: newBody,
-        mediaUrl: null,
-        durationSeconds: newDuration,
-        sortOrder: 0,
-        goalCurrent: newGoalCurrent,
-        goalTarget: newGoalTarget,
-        goalLabel: newGoalLabel,
-        playSound: newPlaySound,
-        goalShowValues: newGoalShowValues,
-        mediaFullscreen: false,
-      };
-    }
-    if (newType === 'notice' || newType === 'alert') {
-      if (!newTitle.trim() && !newBody.trim()) return null;
-      return {
-        id: 'draft',
-        slideType: newType,
-        title: newTitle,
-        body: newBody,
-        mediaUrl: null,
-        durationSeconds: newDuration,
-        sortOrder: 0,
-        goalCurrent: null,
-        goalTarget: null,
-        goalLabel: null,
-        playSound: newPlaySound,
-        goalShowValues: false,
-        mediaFullscreen: false,
-      };
-    }
-    if ((newType === 'image' && !newMediaUrl.trim()) || (newType === 'video' && newMediaPlaylist.length === 0)) return null;
-    const videoMedia = newType === 'video' ? mediaPlaylistForSave(newMediaPlaylist) : null;
-    return {
-      id: 'draft',
-      slideType: newType,
-      title: newTitle,
-      body: newBody,
-      mediaUrl: newType === 'video' ? videoMedia!.mediaUrl : newMediaUrl.trim() || null,
-      mediaPlaylist: newType === 'video' ? videoMedia!.mediaPlaylist : undefined,
-      durationSeconds: newDuration,
-      sortOrder: 0,
-      goalCurrent: null,
-      goalTarget: null,
-      goalLabel: null,
-      playSound: newPlaySound,
-      goalShowValues: false,
-        mediaFullscreen: newType === 'image' || newType === 'video' ? newMediaFullscreen : false,
-        mediaObjectFit: newType === 'image' || newType === 'video' ? newMediaObjectFit : 'cover',
-    };
-  }, [
-    newType,
-    newTitle,
-    newBody,
-    newMediaUrl,
-    newMediaPlaylist,
-    newDuration,
-    newGoalCurrent,
-    newGoalTarget,
-    newGoalLabel,
-    newPlaySound,
-    newGoalShowValues,
-    newMediaFullscreen,
-    newMediaObjectFit,
-  ]);
-
-  const librarySlide = useMemo(() => {
-    if (!libraryPreviewId) return null;
-    return slides.find((s) => s.id === libraryPreviewId) ?? null;
-  }, [slides, libraryPreviewId]);
-
-  /** Preview “Na fila” reflete rascunho da edição enquanto o formulário está aberto. */
-  const previewSlide = useMemo((): TvSlide | null => {
-    if (previewTab === 'draft') return draftSlide;
-    if (
-      libraryPreviewId &&
-      editingSlideId === libraryPreviewId &&
-      editForm
-    ) {
-      const isGoal = editForm.slideType === 'goal';
-      const videoMedia =
-        editForm.slideType === 'video' ? mediaPlaylistForSave(editForm.mediaPlaylist) : null;
-      return {
-        id: libraryPreviewId,
-        slideType: editForm.slideType,
-        title: editForm.title,
-        body: editForm.body,
-        mediaUrl:
-          editForm.slideType === 'video'
-            ? videoMedia!.mediaUrl
-            : editForm.mediaUrl.trim() || null,
-        mediaPlaylist: editForm.slideType === 'video' ? videoMedia!.mediaPlaylist : undefined,
-        durationSeconds: Math.min(300, Math.max(3, Number(editForm.durationSeconds) || 10)),
-        sortOrder: 0,
-        goalCurrent: isGoal ? editForm.goalCurrent : null,
-        goalTarget: isGoal ? editForm.goalTarget : null,
-        goalLabel: isGoal ? editForm.goalLabel : null,
-        playSound: editForm.playSound,
-        goalShowValues: isGoal ? editForm.goalShowValues : false,
-        mediaFullscreen: (editForm.slideType === 'image' || editForm.slideType === 'video') ? editForm.mediaFullscreen : false,
-        mediaObjectFit:
-          editForm.slideType === 'image' || editForm.slideType === 'video'
-            ? editForm.mediaObjectFit
-            : 'cover',
-      };
-    }
-    return librarySlide;
-  }, [previewTab, draftSlide, librarySlide, libraryPreviewId, editingSlideId, editForm]);
+  }, [isOpen, tvScope]);
 
   const weeklyCurrentNum = useMemo(() => {
     const d = weeklyCurrentStr.replace(/\D/g, '');
@@ -379,32 +251,6 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     if (d === '') return 0;
     return Number(d) || 0;
   }, [weeklyTargetStr]);
-
-  /** No preview: barra só quando simula lista de veículos (não quando há slide em tela cheia). */
-  const liveBoard = useTvLiveBoardRotation(
-    boardItems,
-    slides,
-    isOpen && dataReady && previewTab === 'live'
-  );
-
-  const previewShowsWeeklyStrip = useMemo(
-    () =>
-      showWeeklyBar &&
-      weeklyTargetNum > 0 &&
-      !(
-        (previewTab === 'live' && liveBoard.frame?.kind === 'slide') ||
-        (previewTab === 'draft' && draftSlide !== null) ||
-        (previewTab === 'library' && librarySlide !== null)
-      ),
-    [
-      showWeeklyBar,
-      weeklyTargetNum,
-      previewTab,
-      liveBoard.frame,
-      draftSlide,
-      librarySlide,
-    ]
-  );
 
   const onChimeFire = useCallback((payload: TvChimeFirePayload) => {
     const cfg = chimeConfigRef.current;
@@ -504,8 +350,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
 
   const openPrimaryVideoSlide = () => {
     if (!primaryVideoSlide) {
-      setNewType('video');
-      setPreviewTab('draft');
+      openNewSlideEditor('video');
       return;
     }
     startEdit(primaryVideoSlide);
@@ -563,13 +408,11 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         setEditForm((f) => (f ? { ...f, mediaPlaylist: next, slideType: 'video' } : f));
       }
       await saveVideoPlaylist(slideId, next, successText);
-      setLibraryPreviewId(slideId);
-      setPreviewTab('library');
       return;
     }
     setNewMediaPlaylist((list) => addVideoToPlaylist(list, url));
     setNewType('video');
-    setPreviewTab('draft');
+    setSlideEditorOpen(true);
     setUploadFeedback({
       tone: 'success',
       text: successText ?? 'Vídeo adicionado. Toque em «Adicionar à rotação» para criar o slide.',
@@ -578,24 +421,36 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
 
   if (!isOpen) return null;
 
-  const saveWeekly = async () => {
+  const saveWeekly = async (opts?: { showBar?: boolean }) => {
+    const creating = !weeklyGoalSaved;
+    const nextShowBar = creating ? true : (opts?.showBar ?? showWeeklyBar);
     setLoading(true);
     setError(null);
     try {
       await putTvWeeklyGoal(
         {
-          label: weeklyLabel,
+          label: weeklyLabel.trim() || 'Meta',
           currentAmount: weeklyCurrentNum,
           targetAmount: weeklyTargetNum,
-          showWeeklyBar,
+          showWeeklyBar: nextShowBar,
         },
         tvScope
       );
+      setWeeklyGoalSaved(true);
+      setShowWeeklyBar(nextShowBar);
+      setGoalEditorOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro');
     } finally {
       setLoading(false);
     }
+  };
+
+  const toggleWeeklyBar = async () => {
+    if (!weeklyGoalSaved) return;
+    const next = !showWeeklyBar;
+    setShowWeeklyBar(next);
+    await saveWeekly({ showBar: next });
   };
 
   const saveChime = async () => {
@@ -674,10 +529,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       setNewMediaFullscreen(true);
       setNewMediaObjectFit('cover');
       await load(createdId || null);
-      if (createdId) {
-        setLibraryPreviewId(createdId);
-        setPreviewTab('library');
-      }
+      setSlideEditorOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro');
     } finally {
@@ -767,7 +619,6 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       } else if (isTvImageFile(file)) {
         setNewType('image');
       }
-      setPreviewTab('draft');
       await loadMediaLibrary();
       setUploadFeedback({ tone: 'success', text: `Arquivo enviado: ${file.name}` });
     } catch (err) {
@@ -855,8 +706,6 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       mediaFullscreen: s.mediaFullscreen === true,
       mediaObjectFit: normalizeTvMediaObjectFit(s.mediaObjectFit),
     });
-    setLibraryPreviewId(s.id);
-    setPreviewTab('library');
   };
 
   const cancelEdit = () => {
@@ -971,25 +820,48 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   };
 
 
-  const livePreviewSlide =
-    previewTab === 'live'
-      ? liveBoard.frame?.kind === 'slide'
-        ? liveBoard.frame.slide
-        : null
-      : previewSlide;
-
-  const liveBoardFrame = previewTab === 'live' && liveBoard.frame?.kind === 'board' ? liveBoard.frame : null;
-  const liveBoardPageLabel =
-    liveBoardFrame && liveBoard.totalPages > 0
-      ? `PÁGINA ${liveBoard.page + 1} · ${liveBoard.totalPages}`
-      : null;
-
   const setScope = (scope: TvScope) => {
     setTvScope(scope);
-    setPreviewTab('live');
     setEditingSlideId(null);
     setEditForm(null);
+    setSlideTypePickerOpen(false);
+    setSlideEditorOpen(false);
   };
+
+  const resetNewSlideForm = (type: TvSlideType) => {
+    setNewType(type);
+    setNewTitle('');
+    setNewBody('');
+    setNewMediaUrl('');
+    setNewMediaPlaylist([]);
+    setNewDuration(10);
+    setNewGoalCurrent(0);
+    setNewGoalTarget(100000);
+    setNewGoalLabel('Meta');
+    setNewPlaySound(false);
+    setNewGoalShowValues(false);
+    setNewMediaFullscreen(type === 'image' || type === 'video');
+    setNewMediaObjectFit('cover');
+    setUploadFeedback(null);
+  };
+
+  const openNewSlideEditor = (type: TvSlideType) => {
+    if (type === 'video' && isSingleVideoMode && primaryVideoSlide) {
+      setSlideTypePickerOpen(false);
+      startEdit(primaryVideoSlide);
+      setUploadFeedback({
+        tone: 'success',
+        text: 'Edite o slide de vídeo existente para adicionar ou reordenar arquivos.',
+      });
+      return;
+    }
+    resetNewSlideForm(type);
+    setSlideTypePickerOpen(false);
+    setSlideEditorOpen(true);
+  };
+
+  const formatGoalMoney = (value: number) =>
+    value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
   return (
     <ModalPortal manageBackLayer onRequestClose={onClose}>
@@ -1025,11 +897,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       )}
       <div
         className={`${isDesktopShell ? 'rda-native-tv-admin ' : ''}tv-admin tv-hub-shell-in relative flex min-h-0 flex-1 flex-col overflow-hidden max-lg:portrait:overflow-y-auto max-lg:portrait:overflow-x-hidden max-lg:landscape:flex-col lg:grid lg:min-h-0 h-full w-full max-w-none ${
-          dataReady
-            ? isDesktopShell
-              ? 'lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,40%)]'
-              : 'lg:grid-cols-[minmax(0,1fr)_min(420px,100%)]'
-            : 'lg:grid-cols-1'
+          isDesktopShell
+            ? 'lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,40%)]'
+            : 'lg:grid-cols-[minmax(0,1fr)_min(420px,100%)]'
         } lg:grid-rows-[auto_minmax(0,1fr)]`}
       >
         <header className="tv-admin-header shrink-0 px-4 py-3 max-lg:landscape:order-2 lg:col-start-1 lg:row-start-1 sm:px-5">
@@ -1053,109 +923,16 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           </div>
         </header>
 
-        {dataReady && (
-          <div
-            className={`flex max-lg:landscape:order-1 shrink-0 flex-col border-b border-[var(--rda-separator)] bg-transparent lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-b-0 lg:border-l ${
-              isDesktopShell ? 'px-4 py-4' : 'px-4 py-5'
-            }`}
-          >
-            <div className="portrait:order-2 lg:order-1">
-              <div className="tv-admin-preview-head">
-                <h2>Preview</h2>
-                {previewTab === 'live' && liveBoard.queueLength > 0 ? (
-                  <span className="tv-admin-page-pill">
-                    {liveBoard.page + 1}/{liveBoard.totalPages}
-                    {boardLoading ? ' · …' : ''}
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="tv-admin-preview-tabs" role="tablist" aria-label="Modo do preview" style={{ marginBottom: 12 }}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={previewTab === 'live'}
-                  onClick={() => setPreviewTab('live')}
-                  className="tv-admin-preview-tabs__btn apple-press"
-                >
-                  Ao vivo
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={previewTab === 'draft'}
-                  onClick={() => setPreviewTab('draft')}
-                  className="tv-admin-preview-tabs__btn apple-press"
-                >
-                  Rascunho
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={previewTab === 'library'}
-                  onClick={() => setPreviewTab('library')}
-                  disabled={slides.length === 0}
-                  className="tv-admin-preview-tabs__btn apple-press"
-                >
-                  Na fila
-                </button>
-              </div>
-
-              {previewTab === 'library' && slides.length > 0 && (
-                <select
-                  value={libraryPreviewId ?? ''}
-                  onChange={(e) => setLibraryPreviewId(e.target.value || null)}
-                  className="tv-admin-select"
-                  style={{ marginBottom: 12 }}
-                  aria-label="Slide da fila"
-                >
-                  {slides.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title || SLIDE_TYPE_LABEL[s.slideType]} · {s.isActive === false ? 'pausado' : 'ativo'}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            <div
-              className="portrait:order-1 flex min-h-[200px] flex-1 flex-col justify-center max-lg:portrait:flex-none portrait:w-[80%] portrait:self-center lg:order-2"
-              data-tv-board-preview="true"
-            >
-              <TvPatioPreview
-                weeklyLabel={weeklyLabel}
-                weeklyCurrent={weeklyCurrentNum}
-                weeklyTarget={weeklyTargetNum}
-                showWeeklyStrip={previewShowsWeeklyStrip}
-                slide={livePreviewSlide}
-                showVehiclesPlaceholder={
-                  previewTab === 'live' || (previewTab === 'draft' && !draftSlide)
-                }
-                boardItems={
-                  previewTab === 'live'
-                    ? liveBoardFrame?.items ?? []
-                    : previewTab === 'draft' && !draftSlide
-                      ? boardItems.slice(0, 6)
-                      : []
-                }
-                tvScope={tvScope}
-                boardTotalCount={boardItems.length}
-                boardPageLabel={previewTab === 'live' ? liveBoardPageLabel : null}
-                live={previewTab === 'live'}
-                vehiclesHint={
-                  previewTab === 'live' && boardItems.length === 0 && !boardLoading
-                    ? tvScope === 'laboratorio'
-                      ? 'Nenhuma peça/módulo no Laboratório no momento'
-                      : 'Nenhum veículo no Pátio no momento'
-                    : null
-                }
-              />
-            </div>
-          </div>
-        )}
+        <div
+          className={`flex max-lg:landscape:order-3 max-lg:portrait:order-3 shrink-0 flex-col border-t border-[var(--rda-separator)] bg-transparent lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-t-0 lg:border-l ${
+            isDesktopShell ? 'px-4 py-4' : 'px-4 py-5'
+          }`}
+        >
+          <TvLivePreview scope={tvScope} active={isOpen} />
+        </div>
 
         <div
-          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain max-lg:portrait:flex-none max-lg:portrait:overflow-visible max-lg:landscape:order-3 lg:col-start-1 lg:row-start-2 ${
+          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain max-lg:portrait:flex-none max-lg:portrait:overflow-visible max-lg:landscape:order-2 max-lg:portrait:order-2 lg:col-start-1 lg:row-start-2 ${
             isDesktopShell ? 'px-4 pb-4 lg:pr-5' : 'px-4 pb-8 sm:px-5'
           }`}
         >
@@ -1175,65 +952,463 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
               <>
                 <section className="tv-admin-card">
                   <div className="tv-admin-card__head">
-                    <h2 className="tv-admin-card__title">Meta semanal</h2>
-                  </div>
-                  <div className="tv-admin-row">
-                    <p className="tv-admin-row__label">Barra na TV</p>
-                    <TvAdminSwitch
-                      checked={showWeeklyBar}
-                      onChange={() => setShowWeeklyBar((v) => !v)}
-                      label="Exibir barra de meta na TV"
+                    <h2 className="tv-admin-card__title">Slides</h2>
+                    <AnchoredHelp
+                      label="Slides da TV"
+                      text="Fixar deixa a TV só neste slide até desligar. Pausar tira o slide da rotação. As setas mudam a ordem."
                     />
+                    <span className="tv-admin-card__meta">{slides.length}</span>
+                    <button
+                      type="button"
+                      className="tv-admin-btn tv-admin-btn--primary apple-press"
+                      onClick={() => setSlideTypePickerOpen(true)}
+                    >
+                      <Plus />
+                      Novo slide
+                    </button>
                   </div>
-                  <div className="tv-admin-grid-3" style={{ marginTop: 12 }}>
-                    <div>
-                      <label className="tv-admin-label">Rótulo</label>
-                      <input
-                        value={weeklyLabel}
-                        onChange={(e) => setWeeklyLabel(e.target.value)}
-                        className="tv-admin-input"
-                      />
-                    </div>
-                    <div>
-                      <label className="tv-admin-label">Atual (R$)</label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        value={weeklyCurrentStr}
-                        onChange={(e) => {
-                          const d = e.target.value.replace(/\D/g, '');
-                          setWeeklyCurrentStr(d === '' ? '' : String(Number(d)));
-                        }}
-                        className="tv-admin-input"
-                        placeholder="0"
-                      />
-                    </div>
-                    <div>
-                      <label className="tv-admin-label">Meta (R$)</label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        value={weeklyTargetStr}
-                        onChange={(e) => {
-                          const d = e.target.value.replace(/\D/g, '');
-                          setWeeklyTargetStr(d === '' ? '' : String(Number(d)));
-                        }}
-                        className="tv-admin-input"
-                        placeholder="0"
-                      />
-                    </div>
+                  <ul className="tv-admin-list">
+                    {slides.map((s, idx) => (
+                      <li key={s.id} className="tv-admin-stack tv-admin-stack--tight">
+                        <div
+                          className={`tv-admin-slide${
+                            s.pinImmediate
+                              ? ' is-pinned'
+                              : editingSlideId === s.id
+                                ? ' is-selected'
+                                : ''
+                          }`}
+                        >
+                          <TvSlideThumb slide={s} />
+                          <button
+                            type="button"
+                            onClick={() => startEdit(s)}
+                            className="tv-admin-slide__main"
+                          >
+                            <span className="tv-admin-slide__type">{SLIDE_TYPE_LABEL[s.slideType]}</span>
+                            <p className="tv-admin-slide__title">{s.title || 'Sem título'}</p>
+                            <p className="tv-admin-slide__meta">
+                              {s.durationSeconds}s · {s.isActive === false ? 'pausado' : 'ativo'}
+                              {s.slideType === 'video' && normalizeMediaPlaylist(s).length > 1
+                                ? ` · ${normalizeMediaPlaylist(s).length} vídeos`
+                                : ''}
+                            </p>
+                          </button>
+                          <div className="tv-admin-slide__actions">
+                            <div className="tv-admin-slide__tools">
+                              <div className="tv-admin-pin">
+                                <Pin
+                                  className="h-3.5 w-3.5"
+                                  strokeWidth={2.2}
+                                  style={{ color: s.pinImmediate ? '#ff9f0a' : 'var(--rda-text-secondary)' }}
+                                />
+                                <span>Fixar</span>
+                                <TvAdminSwitch
+                                  compact
+                                  tone="pin"
+                                  checked={s.pinImmediate === true}
+                                  disabled={loading || s.isActive === false}
+                                  onChange={() => void togglePinImmediate(s)}
+                                  label={
+                                    s.pinImmediate
+                                      ? 'Desligar fixação na TV'
+                                      : 'Fixar este slide na TV'
+                                  }
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                title="Subir"
+                                aria-label="Subir slide"
+                                disabled={idx === 0 || loading}
+                                onClick={() => void moveSlide(idx, -1)}
+                                className="tv-admin-icon-btn apple-press"
+                              >
+                                <ChevronUp />
+                              </button>
+                              <button
+                                type="button"
+                                title="Descer"
+                                aria-label="Descer slide"
+                                disabled={idx >= slides.length - 1 || loading}
+                                onClick={() => void moveSlide(idx, 1)}
+                                className="tv-admin-icon-btn apple-press"
+                              >
+                                <ChevronDown />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void removeSlide(s.id)}
+                                className="tv-admin-icon-btn tv-admin-icon-btn--danger apple-press"
+                                aria-label="Excluir slide"
+                              >
+                                <Trash2 />
+                              </button>
+                            </div>
+                            <div className="tv-admin-slide__cmds">
+                              <button
+                                type="button"
+                                onClick={() => startEdit(s)}
+                                className={`tv-admin-btn apple-press${editingSlideId === s.id ? ' tv-admin-btn--primary' : ''}`}
+                              >
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void toggleActive(s)}
+                                disabled={loading}
+                                className="tv-admin-btn apple-press"
+                              >
+                                {s.isActive === false ? 'Ativar' : 'Pausar'}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {editingSlideId === s.id && editForm && (
+                          <div className="tv-admin-card tv-admin-card--edit tv-admin-stack">
+                            <h3 className="tv-admin-card__title">Editar slide</h3>
+                            <div className="tv-admin-chips tv-admin-chips--5">
+                              {SLIDE_TYPES.map((t) => (
+                                <button
+                                  key={t.value}
+                                  type="button"
+                                  onClick={() =>
+                                    setEditForm((prev) =>
+                                      prev
+                                        ? {
+                                            ...prev,
+                                            slideType: t.value,
+                                            goalShowValues: t.value === 'goal' ? prev.goalShowValues : false,
+                                          }
+                                        : prev
+                                    )
+                                  }
+                                  className={`tv-admin-chip apple-press${editForm.slideType === t.value ? ' is-on' : ''}`}
+                                >
+                                  {t.label}
+                                </button>
+                              ))}
+                            </div>
+                            <div>
+                              <label className="tv-admin-label">Título</label>
+                              <input
+                                value={editForm.title}
+                                onChange={(e) => setEditForm((f) => (f ? { ...f, title: e.target.value } : f))}
+                                className="tv-admin-input"
+                              />
+                            </div>
+                            {(editForm.slideType === 'notice' || editForm.slideType === 'alert') && (
+                              <div>
+                                <label className="tv-admin-label">Texto</label>
+                                <textarea
+                                  value={editForm.body}
+                                  onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
+                                  rows={3}
+                                  className="tv-admin-textarea"
+                                />
+                              </div>
+                            )}
+                            {(editForm.slideType === 'image' || editForm.slideType === 'video') && (
+                              <div className="tv-admin-stack tv-admin-stack--tight">
+                                {editForm.slideType === 'video' ? (
+                                  <TvVideoMediaBlock
+                                    cloudFileInputId={`tv-edit-video-cloud-${editingSlideId}`}
+                                    playlist={editForm.mediaPlaylist}
+                                    onPlaylistChange={(urls) => {
+                                      setEditForm((f) => (f ? { ...f, mediaPlaylist: urls } : f));
+                                      if (editingSlideId) void saveVideoPlaylist(editingSlideId, urls);
+                                    }}
+                                    onPickPcVideo={() => void handlePickPcVideo('edit')}
+                                    onCloudFileChange={(e) => void handleVideoFileChange(e, 'edit')}
+                                    uploading={uploading}
+                                    uploadFeedback={uploadFeedback}
+                                    videos={cloudVideos}
+                                    libraryLoading={mediaLibraryLoading}
+                                    onDeleteVideo={(item) => void handleDeleteMedia(item)}
+                                    deletingId={deletingMediaId}
+                                  />
+                                ) : (
+                                  <>
+                                    <input
+                                      ref={editFileInputRef}
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      onChange={handleEditFileChange}
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => editFileInputRef.current?.click()}
+                                      disabled={uploading}
+                                      className="tv-admin-btn tv-admin-btn--dashed apple-press"
+                                    >
+                                      {uploading ? (
+                                        <DynamicPill decorative />
+                                      ) : (
+                                        <ImagePlus />
+                                      )}
+                                      {uploading ? 'Enviando…' : 'Substituir imagem'}
+                                    </button>
+                                    <div>
+                                      <label className="tv-admin-label">URL</label>
+                                      <input
+                                        value={editForm.mediaUrl}
+                                        onChange={(e) =>
+                                          setEditForm((f) => (f ? { ...f, mediaUrl: e.target.value } : f))
+                                        }
+                                        className="tv-admin-input"
+                                        placeholder="https://..."
+                                      />
+                                    </div>
+                                  </>
+                                )}
+                                <div className="tv-admin-row">
+                                  <p className="tv-admin-row__label">Tela cheia</p>
+                                  <TvAdminSwitch
+                                    checked={editForm.mediaFullscreen}
+                                    onChange={() =>
+                                      setEditForm((f) => (f ? { ...f, mediaFullscreen: !f.mediaFullscreen } : f))
+                                    }
+                                    label="Mídia em tela cheia"
+                                  />
+                                </div>
+                                <div>
+                                  <div className="tv-admin-card__head" style={{ marginBottom: 8 }}>
+                                    <p className="tv-admin-label" style={{ margin: 0 }}>Encaixe</p>
+                                    <AnchoredHelp
+                                      label="Encaixe da mídia na TV"
+                                      text="Preencher corta as bordas. Inteira mostra tudo, com faixas se precisar. Esticar ocupa a tela e pode distorcer."
+                                    />
+                                  </div>
+                                  <div className="tv-admin-chips tv-admin-chips--3">
+                                    {MEDIA_FIT_OPTIONS.map((o) => (
+                                      <button
+                                        key={o.value}
+                                        type="button"
+                                        onClick={() =>
+                                          setEditForm((f) => (f ? { ...f, mediaObjectFit: o.value } : f))
+                                        }
+                                        className={`tv-admin-chip apple-press${editForm.mediaObjectFit === o.value ? ' is-on' : ''}`}
+                                      >
+                                        {o.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                            {editForm.slideType === 'goal' && (
+                              <div className="tv-admin-grid-3">
+                                <div>
+                                  <label className="tv-admin-label">Rótulo</label>
+                                  <input
+                                    value={editForm.goalLabel}
+                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalLabel: e.target.value } : f))}
+                                    className="tv-admin-input"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="tv-admin-label">Atual</label>
+                                  <input
+                                    type="number"
+                                    value={editForm.goalCurrent}
+                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalCurrent: Number(e.target.value) } : f))}
+                                    className="tv-admin-input"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="tv-admin-label">Meta</label>
+                                  <input
+                                    type="number"
+                                    value={editForm.goalTarget}
+                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalTarget: Number(e.target.value) } : f))}
+                                    className="tv-admin-input"
+                                  />
+                                </div>
+                              </div>
+                            )}
+                            <div className="tv-admin-row">
+                              <div className="tv-admin-row__aside" style={{ marginRight: 'auto' }}>
+                                <p className="tv-admin-row__label">Som ao exibir</p>
+                                <AnchoredHelp
+                                  label="Som do slide"
+                                  text="A TV precisa estar com o som ligado para o bip tocar ao entrar neste slide."
+                                />
+                              </div>
+                              <TvAdminSwitch
+                                checked={editForm.playSound}
+                                onChange={() =>
+                                  setEditForm((f) => (f ? { ...f, playSound: !f.playSound } : f))
+                                }
+                                label="Som ao exibir este slide"
+                              />
+                            </div>
+                            {editForm.slideType === 'goal' && (
+                              <div className="tv-admin-row">
+                                <p className="tv-admin-row__label">Valores em R$</p>
+                                <TvAdminSwitch
+                                  checked={editForm.goalShowValues}
+                                  onChange={() =>
+                                    setEditForm((f) => (f ? { ...f, goalShowValues: !f.goalShowValues } : f))
+                                  }
+                                  label="Mostrar valores em reais neste slide de meta"
+                                />
+                              </div>
+                            )}
+                            {(editForm.slideType === 'image' ||
+                              editForm.slideType === 'video' ||
+                              editForm.slideType === 'goal') && (
+                              <div>
+                                <label className="tv-admin-label">Texto complementar</label>
+                                <textarea
+                                  value={editForm.body}
+                                  onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
+                                  rows={2}
+                                  className="tv-admin-textarea"
+                                  placeholder="Legenda ou observação"
+                                />
+                              </div>
+                            )}
+                            <div className="tv-admin-inline" style={{ alignItems: 'flex-end' }}>
+                              <div style={{ width: 120 }}>
+                                <label className="tv-admin-label">Duração (s)</label>
+                                <input
+                                  type="number"
+                                  min={3}
+                                  max={300}
+                                  value={editForm.durationSeconds}
+                                  onChange={(e) =>
+                                    setEditForm((f) => (f ? { ...f, durationSeconds: Number(e.target.value) } : f))
+                                  }
+                                  className="tv-admin-input"
+                                />
+                              </div>
+                              <div className="tv-admin-actions">
+                                <button
+                                  type="button"
+                                  onClick={cancelEdit}
+                                  disabled={loading}
+                                  className="tv-admin-btn apple-press"
+                                >
+                                  Cancelar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void saveEdit()}
+                                  disabled={loading}
+                                  className="tv-admin-btn tv-admin-btn--primary apple-press"
+                                >
+                                  <Save />
+                                  Salvar
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {slides.length === 0 && (
+                    <p className="tv-admin-empty">Nenhum slide</p>
+                  )}
+                </section>
+
+                <section className="tv-admin-card">
+                  <div className="tv-admin-card__head">
+                    <h2 className="tv-admin-card__title">Meta</h2>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void saveWeekly()}
-                    disabled={loading}
-                    className="tv-admin-btn tv-admin-btn--primary apple-press"
-                    style={{ marginTop: 12 }}
-                  >
-                    Salvar meta
-                  </button>
+                  {weeklyGoalSaved && !goalEditorOpen ? (
+                    <div className="tv-admin-goal-summary">
+                      <div>
+                        <p className="tv-admin-goal-summary__label">{weeklyLabel || 'Meta'}</p>
+                        <p className="tv-admin-goal-summary__values">
+                          {formatGoalMoney(weeklyCurrentNum)}
+                          <span> de {formatGoalMoney(weeklyTargetNum)}</span>
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="tv-admin-btn tv-admin-btn--primary apple-press"
+                        onClick={() => setGoalEditorOpen(true)}
+                      >
+                        Atualizar valores
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="tv-admin-grid-3">
+                        <div>
+                          <label className="tv-admin-label">Rótulo</label>
+                          <input
+                            value={weeklyLabel}
+                            onChange={(e) => setWeeklyLabel(e.target.value)}
+                            className="tv-admin-input"
+                          />
+                        </div>
+                        <div>
+                          <label className="tv-admin-label">Atual (R$)</label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            value={weeklyCurrentStr}
+                            onChange={(e) => {
+                              const d = e.target.value.replace(/\D/g, '');
+                              setWeeklyCurrentStr(d === '' ? '' : String(Number(d)));
+                            }}
+                            className="tv-admin-input"
+                            placeholder="0"
+                          />
+                        </div>
+                        <div>
+                          <label className="tv-admin-label">Objetivo (R$)</label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            value={weeklyTargetStr}
+                            onChange={(e) => {
+                              const d = e.target.value.replace(/\D/g, '');
+                              setWeeklyTargetStr(d === '' ? '' : String(Number(d)));
+                            }}
+                            className="tv-admin-input"
+                            placeholder="0"
+                          />
+                        </div>
+                      </div>
+                      <div className="tv-admin-actions" style={{ marginTop: 12 }}>
+                        {weeklyGoalSaved && (
+                          <button
+                            type="button"
+                            onClick={() => setGoalEditorOpen(false)}
+                            disabled={loading}
+                            className="tv-admin-btn apple-press"
+                          >
+                            Cancelar
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void saveWeekly()}
+                          disabled={loading}
+                          className="tv-admin-btn tv-admin-btn--primary apple-press"
+                        >
+                          {weeklyGoalSaved ? 'Salvar valores' : 'Salvar meta'}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  {weeklyGoalSaved && (
+                    <div className="tv-admin-row" style={{ marginTop: 12 }}>
+                      <p className="tv-admin-row__label">Barra na TV</p>
+                      <TvAdminSwitch
+                        checked={showWeeklyBar}
+                        onChange={() => void toggleWeeklyBar()}
+                        label="Exibir barra de meta na TV"
+                      />
+                    </div>
+                  )}
                 </section>
 
                 <section className="tv-admin-card">
@@ -1645,585 +1820,6 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   )}
                 </section>
 
-                <section className="tv-admin-card">
-                  <div className="tv-admin-card__head">
-                    <h2 className="tv-admin-card__title">Novo slide</h2>
-                  </div>
-                  <div className="tv-admin-chips tv-admin-chips--5" style={{ marginBottom: 12 }}>
-                    {SLIDE_TYPES.map((t) => {
-                      const videoLocked =
-                        t.value === 'video' && isSingleVideoMode && !!primaryVideoSlide;
-                      return (
-                        <button
-                          key={t.value}
-                          type="button"
-                          onClick={() => {
-                            if (videoLocked) {
-                              openPrimaryVideoSlide();
-                              setUploadFeedback({
-                                tone: 'success',
-                                text: 'Edite o slide de vídeo existente para adicionar ou reordenar arquivos.',
-                              });
-                              return;
-                            }
-                            setNewType(t.value);
-                            if (t.value === 'image' || t.value === 'video') setNewMediaFullscreen(true);
-                          }}
-                          className={`tv-admin-chip apple-press${
-                            newType === t.value ? ' is-on' : ''
-                          }${videoLocked && newType !== t.value ? ' is-locked' : ''}`}
-                        >
-                          {videoLocked ? 'Vídeo' : t.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="tv-admin-stack">
-                    <div>
-                      <label className="tv-admin-label">Título</label>
-                      <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className="tv-admin-input" placeholder="Promoção do mês" />
-                    </div>
-
-                    {(newType === 'notice' || newType === 'alert') && (
-                      <div>
-                        <label className="tv-admin-label">Texto</label>
-                        <textarea
-                          value={newBody}
-                          onChange={(e) => setNewBody(e.target.value)}
-                          rows={3}
-                          className="tv-admin-textarea"
-                          placeholder="Mensagem na TV"
-                        />
-                      </div>
-                    )}
-
-                    {(newType === 'image' || newType === 'video') && (
-                      <div className="tv-admin-stack tv-admin-stack--tight">
-                        {newType === 'video' ? (
-                          isSingleVideoMode && primaryVideoSlide ? (
-                            <TvVideoMediaBlock
-                              cloudFileInputId="tv-primary-video-cloud"
-                              playlist={normalizeMediaPlaylist(primaryVideoSlide)}
-                              onPlaylistChange={(urls) =>
-                                void saveVideoPlaylist(primaryVideoSlide.id, urls)
-                              }
-                              onPickPcVideo={() => void handlePickPcVideo('primary')}
-                              onCloudFileChange={(e) => void handleVideoFileChange(e, 'primary')}
-                              uploading={uploading}
-                              uploadFeedback={uploadFeedback}
-                              videos={cloudVideos}
-                              libraryLoading={mediaLibraryLoading}
-                              onDeleteVideo={(item) => void handleDeleteMedia(item)}
-                              deletingId={deletingMediaId}
-                            />
-                          ) : (
-                          <TvVideoMediaBlock
-                            cloudFileInputId="tv-new-video-cloud"
-                            playlist={newMediaPlaylist}
-                            onPlaylistChange={setNewMediaPlaylist}
-                            onPickPcVideo={() => void handlePickPcVideo('new')}
-                            onCloudFileChange={(e) => void handleVideoFileChange(e, 'new')}
-                            uploading={uploading}
-                            uploadFeedback={uploadFeedback}
-                            videos={cloudVideos}
-                            libraryLoading={mediaLibraryLoading}
-                            onDeleteVideo={(item) => void handleDeleteMedia(item)}
-                            deletingId={deletingMediaId}
-                          />
-                          )
-                        ) : (
-                          <>
-                            <input
-                              ref={fileInputRef}
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={handleFileChange}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => fileInputRef.current?.click()}
-                              disabled={uploading}
-                              className="tv-admin-btn tv-admin-btn--dashed apple-press"
-                            >
-                              {uploading ? (
-                                <DynamicPill decorative />
-                              ) : (
-                                <ImagePlus />
-                              )}
-                              {uploading ? 'Enviando…' : 'Escolher imagem'}
-                            </button>
-                            <div>
-                              <label className="tv-admin-label">URL</label>
-                              <input
-                                value={newMediaUrl}
-                                onChange={(e) => setNewMediaUrl(e.target.value)}
-                                className="tv-admin-input"
-                                placeholder="https://..."
-                              />
-                            </div>
-                          </>
-                        )}
-                        <div className="tv-admin-row">
-                          <p className="tv-admin-row__label">Tela cheia</p>
-                          <TvAdminSwitch
-                            checked={newMediaFullscreen}
-                            onChange={() => setNewMediaFullscreen((v) => !v)}
-                            label="Mídia em tela cheia"
-                          />
-                        </div>
-                        <div>
-                          <div className="tv-admin-card__head" style={{ marginBottom: 8 }}>
-                            <p className="tv-admin-label" style={{ margin: 0 }}>Encaixe</p>
-                            <AnchoredHelp
-                              label="Encaixe da mídia na TV"
-                              text="Preencher corta as bordas. Inteira mostra tudo, com faixas se precisar. Esticar ocupa a tela e pode distorcer. YouTube usa a proporção do próprio player."
-                            />
-                          </div>
-                          <div className="tv-admin-chips tv-admin-chips--3">
-                            {MEDIA_FIT_OPTIONS.map((o) => (
-                              <button
-                                key={o.value}
-                                type="button"
-                                onClick={() => setNewMediaObjectFit(o.value)}
-                                className={`tv-admin-chip apple-press${newMediaObjectFit === o.value ? ' is-on' : ''}`}
-                              >
-                                {o.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {newType === 'goal' && (
-                      <div className="tv-admin-grid-3">
-                        <div>
-                          <label className="tv-admin-label">Rótulo</label>
-                          <input value={newGoalLabel} onChange={(e) => setNewGoalLabel(e.target.value)} className="tv-admin-input" />
-                        </div>
-                        <div>
-                          <label className="tv-admin-label">Atual</label>
-                          <input type="number" value={newGoalCurrent} onChange={(e) => setNewGoalCurrent(Number(e.target.value))} className="tv-admin-input" />
-                        </div>
-                        <div>
-                          <label className="tv-admin-label">Meta</label>
-                          <input type="number" value={newGoalTarget} onChange={(e) => setNewGoalTarget(Number(e.target.value))} className="tv-admin-input" />
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="tv-admin-row">
-                      <div className="tv-admin-row__aside" style={{ marginRight: 'auto' }}>
-                        <p className="tv-admin-row__label">Som ao exibir</p>
-                        <AnchoredHelp
-                          label="Som do slide"
-                          text="A TV precisa estar com o som ligado para o bip tocar ao entrar neste slide."
-                        />
-                      </div>
-                      <TvAdminSwitch
-                        checked={newPlaySound}
-                        onChange={() => setNewPlaySound((v) => !v)}
-                        label="Som ao exibir este slide"
-                      />
-                    </div>
-                    {newType === 'goal' && (
-                      <div className="tv-admin-row">
-                        <p className="tv-admin-row__label">Valores em R$</p>
-                        <TvAdminSwitch
-                          checked={newGoalShowValues}
-                          onChange={() => setNewGoalShowValues((v) => !v)}
-                          label="Mostrar valores em reais neste slide de meta"
-                        />
-                      </div>
-                    )}
-
-                    <div className="tv-admin-inline" style={{ alignItems: 'flex-end' }}>
-                      <div style={{ width: 120 }}>
-                        <label className="tv-admin-label">Duração (s)</label>
-                        <input
-                          type="number"
-                          min={3}
-                          max={300}
-                          value={newDuration}
-                          onChange={(e) => setNewDuration(Number(e.target.value))}
-                          className="tv-admin-input"
-                        />
-                      </div>
-                      {!(newType === 'video' && isSingleVideoMode && primaryVideoSlide) && (
-                      <button
-                        type="button"
-                        onClick={() => void addSlide()}
-                        disabled={loading}
-                        className="tv-admin-btn tv-admin-btn--primary apple-press"
-                      >
-                        <Plus />
-                        Adicionar à rotação
-                      </button>
-                      )}
-                    </div>
-                  </div>
-                </section>
-
-                <section className="tv-admin-card">
-                  <div className="tv-admin-card__head">
-                    <h2 className="tv-admin-card__title">Fila</h2>
-                    <AnchoredHelp
-                      label="Fila da TV"
-                      text="Fixar deixa a TV só neste slide até desligar. Pausar tira o slide da rotação. As setas mudam a ordem."
-                    />
-                    <span className="tv-admin-card__meta">{slides.length}</span>
-                  </div>
-                  <ul className="tv-admin-list">
-                    {slides.map((s, idx) => (
-                      <li key={s.id} className="tv-admin-stack tv-admin-stack--tight">
-                        <div
-                          className={`tv-admin-slide${
-                            s.pinImmediate
-                              ? ' is-pinned'
-                              : libraryPreviewId === s.id && previewTab === 'library'
-                                ? ' is-selected'
-                                : ''
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setLibraryPreviewId(s.id);
-                              setPreviewTab('library');
-                            }}
-                            className="tv-admin-slide__main"
-                          >
-                            <span className="tv-admin-slide__type">{SLIDE_TYPE_LABEL[s.slideType]}</span>
-                            <p className="tv-admin-slide__title">{s.title || 'Sem título'}</p>
-                            <p className="tv-admin-slide__meta">
-                              {s.durationSeconds}s · {s.isActive === false ? 'pausado' : 'ativo'}
-                              {s.slideType === 'video' && normalizeMediaPlaylist(s).length > 1
-                                ? ` · ${normalizeMediaPlaylist(s).length} vídeos`
-                                : ''}
-                            </p>
-                          </button>
-                          <div className="tv-admin-slide__actions">
-                            <div className="tv-admin-slide__tools">
-                              <div className="tv-admin-pin">
-                                <Pin
-                                  className="h-3.5 w-3.5"
-                                  strokeWidth={2.2}
-                                  style={{ color: s.pinImmediate ? '#ff9f0a' : 'var(--rda-text-secondary)' }}
-                                />
-                                <span>Fixar</span>
-                                <TvAdminSwitch
-                                  compact
-                                  tone="pin"
-                                  checked={s.pinImmediate === true}
-                                  disabled={loading || s.isActive === false}
-                                  onChange={() => void togglePinImmediate(s)}
-                                  label={
-                                    s.pinImmediate
-                                      ? 'Desligar fixação na TV'
-                                      : 'Fixar este slide na TV'
-                                  }
-                                />
-                              </div>
-                              <button
-                                type="button"
-                                title="Subir"
-                                aria-label="Subir slide"
-                                disabled={idx === 0 || loading}
-                                onClick={() => void moveSlide(idx, -1)}
-                                className="tv-admin-icon-btn apple-press"
-                              >
-                                <ChevronUp />
-                              </button>
-                              <button
-                                type="button"
-                                title="Descer"
-                                aria-label="Descer slide"
-                                disabled={idx >= slides.length - 1 || loading}
-                                onClick={() => void moveSlide(idx, 1)}
-                                className="tv-admin-icon-btn apple-press"
-                              >
-                                <ChevronDown />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void removeSlide(s.id)}
-                                className="tv-admin-icon-btn tv-admin-icon-btn--danger apple-press"
-                                aria-label="Excluir slide"
-                              >
-                                <Trash2 />
-                              </button>
-                            </div>
-                            <div className="tv-admin-slide__cmds">
-                              <button
-                                type="button"
-                                onClick={() => startEdit(s)}
-                                className={`tv-admin-btn apple-press${editingSlideId === s.id ? ' tv-admin-btn--primary' : ''}`}
-                              >
-                                Editar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void toggleActive(s)}
-                                disabled={loading}
-                                className="tv-admin-btn apple-press"
-                              >
-                                {s.isActive === false ? 'Ativar' : 'Pausar'}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-
-                        {editingSlideId === s.id && editForm && (
-                          <div className="tv-admin-card tv-admin-card--edit tv-admin-stack">
-                            <h3 className="tv-admin-card__title">Editar slide</h3>
-                            <div className="tv-admin-chips tv-admin-chips--5">
-                              {SLIDE_TYPES.map((t) => (
-                                <button
-                                  key={t.value}
-                                  type="button"
-                                  onClick={() =>
-                                    setEditForm((prev) =>
-                                      prev
-                                        ? {
-                                            ...prev,
-                                            slideType: t.value,
-                                            goalShowValues: t.value === 'goal' ? prev.goalShowValues : false,
-                                          }
-                                        : prev
-                                    )
-                                  }
-                                  className={`tv-admin-chip apple-press${editForm.slideType === t.value ? ' is-on' : ''}`}
-                                >
-                                  {t.label}
-                                </button>
-                              ))}
-                            </div>
-                            <div>
-                              <label className="tv-admin-label">Título</label>
-                              <input
-                                value={editForm.title}
-                                onChange={(e) => setEditForm((f) => (f ? { ...f, title: e.target.value } : f))}
-                                className="tv-admin-input"
-                              />
-                            </div>
-                            {(editForm.slideType === 'notice' || editForm.slideType === 'alert') && (
-                              <div>
-                                <label className="tv-admin-label">Texto</label>
-                                <textarea
-                                  value={editForm.body}
-                                  onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
-                                  rows={3}
-                                  className="tv-admin-textarea"
-                                />
-                              </div>
-                            )}
-                            {(editForm.slideType === 'image' || editForm.slideType === 'video') && (
-                              <div className="tv-admin-stack tv-admin-stack--tight">
-                                {editForm.slideType === 'video' ? (
-                                  <TvVideoMediaBlock
-                                    cloudFileInputId={`tv-edit-video-cloud-${editingSlideId}`}
-                                    playlist={editForm.mediaPlaylist}
-                                    onPlaylistChange={(urls) => {
-                                      setEditForm((f) => (f ? { ...f, mediaPlaylist: urls } : f));
-                                      if (editingSlideId) void saveVideoPlaylist(editingSlideId, urls);
-                                    }}
-                                    onPickPcVideo={() => void handlePickPcVideo('edit')}
-                                    onCloudFileChange={(e) => void handleVideoFileChange(e, 'edit')}
-                                    uploading={uploading}
-                                    uploadFeedback={uploadFeedback}
-                                    videos={cloudVideos}
-                                    libraryLoading={mediaLibraryLoading}
-                                    onDeleteVideo={(item) => void handleDeleteMedia(item)}
-                                    deletingId={deletingMediaId}
-                                  />
-                                ) : (
-                                  <>
-                                    <input
-                                      ref={editFileInputRef}
-                                      type="file"
-                                      accept="image/*"
-                                      className="hidden"
-                                      onChange={handleEditFileChange}
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => editFileInputRef.current?.click()}
-                                      disabled={uploading}
-                                      className="tv-admin-btn tv-admin-btn--dashed apple-press"
-                                    >
-                                      {uploading ? (
-                                        <DynamicPill decorative />
-                                      ) : (
-                                        <ImagePlus />
-                                      )}
-                                      {uploading ? 'Enviando…' : 'Substituir imagem'}
-                                    </button>
-                                    <div>
-                                      <label className="tv-admin-label">URL</label>
-                                      <input
-                                        value={editForm.mediaUrl}
-                                        onChange={(e) =>
-                                          setEditForm((f) => (f ? { ...f, mediaUrl: e.target.value } : f))
-                                        }
-                                        className="tv-admin-input"
-                                        placeholder="https://..."
-                                      />
-                                    </div>
-                                  </>
-                                )}
-                                <div className="tv-admin-row">
-                                  <p className="tv-admin-row__label">Tela cheia</p>
-                                  <TvAdminSwitch
-                                    checked={editForm.mediaFullscreen}
-                                    onChange={() =>
-                                      setEditForm((f) => (f ? { ...f, mediaFullscreen: !f.mediaFullscreen } : f))
-                                    }
-                                    label="Mídia em tela cheia"
-                                  />
-                                </div>
-                                <div>
-                                  <div className="tv-admin-card__head" style={{ marginBottom: 8 }}>
-                                    <p className="tv-admin-label" style={{ margin: 0 }}>Encaixe</p>
-                                    <AnchoredHelp
-                                      label="Encaixe da mídia na TV"
-                                      text="Preencher corta as bordas. Inteira mostra tudo, com faixas se precisar. Esticar ocupa a tela e pode distorcer."
-                                    />
-                                  </div>
-                                  <div className="tv-admin-chips tv-admin-chips--3">
-                                    {MEDIA_FIT_OPTIONS.map((o) => (
-                                      <button
-                                        key={o.value}
-                                        type="button"
-                                        onClick={() =>
-                                          setEditForm((f) => (f ? { ...f, mediaObjectFit: o.value } : f))
-                                        }
-                                        className={`tv-admin-chip apple-press${editForm.mediaObjectFit === o.value ? ' is-on' : ''}`}
-                                      >
-                                        {o.label}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {editForm.slideType === 'goal' && (
-                              <div className="tv-admin-grid-3">
-                                <div>
-                                  <label className="tv-admin-label">Rótulo</label>
-                                  <input
-                                    value={editForm.goalLabel}
-                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalLabel: e.target.value } : f))}
-                                    className="tv-admin-input"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="tv-admin-label">Atual</label>
-                                  <input
-                                    type="number"
-                                    value={editForm.goalCurrent}
-                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalCurrent: Number(e.target.value) } : f))}
-                                    className="tv-admin-input"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="tv-admin-label">Meta</label>
-                                  <input
-                                    type="number"
-                                    value={editForm.goalTarget}
-                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalTarget: Number(e.target.value) } : f))}
-                                    className="tv-admin-input"
-                                  />
-                                </div>
-                              </div>
-                            )}
-                            <div className="tv-admin-row">
-                              <div className="tv-admin-row__aside" style={{ marginRight: 'auto' }}>
-                                <p className="tv-admin-row__label">Som ao exibir</p>
-                                <AnchoredHelp
-                                  label="Som do slide"
-                                  text="A TV precisa estar com o som ligado para o bip tocar ao entrar neste slide."
-                                />
-                              </div>
-                              <TvAdminSwitch
-                                checked={editForm.playSound}
-                                onChange={() =>
-                                  setEditForm((f) => (f ? { ...f, playSound: !f.playSound } : f))
-                                }
-                                label="Som ao exibir este slide"
-                              />
-                            </div>
-                            {editForm.slideType === 'goal' && (
-                              <div className="tv-admin-row">
-                                <p className="tv-admin-row__label">Valores em R$</p>
-                                <TvAdminSwitch
-                                  checked={editForm.goalShowValues}
-                                  onChange={() =>
-                                    setEditForm((f) => (f ? { ...f, goalShowValues: !f.goalShowValues } : f))
-                                  }
-                                  label="Mostrar valores em reais neste slide de meta"
-                                />
-                              </div>
-                            )}
-                            {(editForm.slideType === 'image' ||
-                              editForm.slideType === 'video' ||
-                              editForm.slideType === 'goal') && (
-                              <div>
-                                <label className="tv-admin-label">Texto complementar</label>
-                                <textarea
-                                  value={editForm.body}
-                                  onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
-                                  rows={2}
-                                  className="tv-admin-textarea"
-                                  placeholder="Legenda ou observação"
-                                />
-                              </div>
-                            )}
-                            <div className="tv-admin-inline" style={{ alignItems: 'flex-end' }}>
-                              <div style={{ width: 120 }}>
-                                <label className="tv-admin-label">Duração (s)</label>
-                                <input
-                                  type="number"
-                                  min={3}
-                                  max={300}
-                                  value={editForm.durationSeconds}
-                                  onChange={(e) =>
-                                    setEditForm((f) => (f ? { ...f, durationSeconds: Number(e.target.value) } : f))
-                                  }
-                                  className="tv-admin-input"
-                                />
-                              </div>
-                              <div className="tv-admin-actions">
-                                <button
-                                  type="button"
-                                  onClick={cancelEdit}
-                                  disabled={loading}
-                                  className="tv-admin-btn apple-press"
-                                >
-                                  Cancelar
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void saveEdit()}
-                                  disabled={loading}
-                                  className="tv-admin-btn tv-admin-btn--primary apple-press"
-                                >
-                                  <Save />
-                                  Salvar
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                  {slides.length === 0 && (
-                    <p className="tv-admin-empty">Nenhum slide</p>
-                  )}
-                </section>
-
                 {error && <p className="tv-admin-error">{error}</p>}
               </>
             )}
@@ -2231,6 +1827,302 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         </div>
       </div>
       </div>
+
+      {slideTypePickerOpen && (
+        <ModalPortal>
+          <div
+            className="tv-admin-picker-overlay"
+            role="presentation"
+            onClick={() => setSlideTypePickerOpen(false)}
+          >
+            <div
+              className="tv-admin-picker"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="tv-slide-type-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="tv-admin-picker__head">
+                <h2 id="tv-slide-type-title">Novo slide</h2>
+                <button
+                  type="button"
+                  className="tv-admin-icon-btn apple-press"
+                  aria-label="Fechar"
+                  onClick={() => setSlideTypePickerOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+              <div className="tv-admin-picker__grid">
+                {SLIDE_TYPES.map((t) => (
+                  <button
+                    key={t.value}
+                    type="button"
+                    className="tv-admin-picker__opt apple-press"
+                    onClick={() => openNewSlideEditor(t.value)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {slideEditorOpen && isDesktopShell && (
+        <RdaNativeModal
+          open
+          onClose={() => setSlideEditorOpen(false)}
+          title={`Novo slide · ${SLIDE_TYPE_LABEL[newType]}`}
+          width={560}
+          footer={
+            <RdaNativeFormActions
+              onCancel={() => setSlideEditorOpen(false)}
+              onSave={() => void addSlide()}
+              saveLabel="Adicionar"
+              saving={loading}
+            />
+          }
+        >
+          <RdaNativeModalBody>
+            <div className="tv-admin-stack">
+              <div>
+                <label className="tv-admin-label">Título</label>
+                <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className="tv-admin-input" placeholder="Promoção do mês" />
+              </div>
+              {(newType === 'notice' || newType === 'alert') && (
+                <div>
+                  <label className="tv-admin-label">Texto</label>
+                  <textarea
+                    value={newBody}
+                    onChange={(e) => setNewBody(e.target.value)}
+                    rows={3}
+                    className="tv-admin-textarea"
+                    placeholder="Mensagem na TV"
+                  />
+                </div>
+              )}
+              {(newType === 'image' || newType === 'video') && (
+                <div className="tv-admin-stack tv-admin-stack--tight">
+                  {newType === 'video' ? (
+                    <TvVideoMediaBlock
+                      cloudFileInputId="tv-new-video-cloud"
+                      playlist={newMediaPlaylist}
+                      onPlaylistChange={setNewMediaPlaylist}
+                      onPickPcVideo={() => void handlePickPcVideo('new')}
+                      onCloudFileChange={(e) => void handleVideoFileChange(e, 'new')}
+                      uploading={uploading}
+                      uploadFeedback={uploadFeedback}
+                      videos={cloudVideos}
+                      libraryLoading={mediaLibraryLoading}
+                      onDeleteVideo={(item) => void handleDeleteMedia(item)}
+                      deletingId={deletingMediaId}
+                    />
+                  ) : (
+                    <>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleFileChange}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploading}
+                        className="tv-admin-btn tv-admin-btn--dashed apple-press"
+                      >
+                        {uploading ? <DynamicPill decorative /> : <ImagePlus />}
+                        {uploading ? 'Enviando…' : 'Escolher imagem'}
+                      </button>
+                      <div>
+                        <label className="tv-admin-label">URL</label>
+                        <input
+                          value={newMediaUrl}
+                          onChange={(e) => setNewMediaUrl(e.target.value)}
+                          className="tv-admin-input"
+                          placeholder="https://..."
+                        />
+                      </div>
+                    </>
+                  )}
+                  <div className="tv-admin-row">
+                    <p className="tv-admin-row__label">Tela cheia</p>
+                    <TvAdminSwitch
+                      checked={newMediaFullscreen}
+                      onChange={() => setNewMediaFullscreen((v) => !v)}
+                      label="Mídia em tela cheia"
+                    />
+                  </div>
+                  <div>
+                    <p className="tv-admin-label">Encaixe</p>
+                    <div className="tv-admin-chips tv-admin-chips--3">
+                      {MEDIA_FIT_OPTIONS.map((o) => (
+                        <button
+                          key={o.value}
+                          type="button"
+                          onClick={() => setNewMediaObjectFit(o.value)}
+                          className={`tv-admin-chip apple-press${newMediaObjectFit === o.value ? ' is-on' : ''}`}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {newType === 'goal' && (
+                <div className="tv-admin-grid-3">
+                  <div>
+                    <label className="tv-admin-label">Rótulo</label>
+                    <input value={newGoalLabel} onChange={(e) => setNewGoalLabel(e.target.value)} className="tv-admin-input" />
+                  </div>
+                  <div>
+                    <label className="tv-admin-label">Atual</label>
+                    <input type="number" value={newGoalCurrent} onChange={(e) => setNewGoalCurrent(Number(e.target.value))} className="tv-admin-input" />
+                  </div>
+                  <div>
+                    <label className="tv-admin-label">Meta</label>
+                    <input type="number" value={newGoalTarget} onChange={(e) => setNewGoalTarget(Number(e.target.value))} className="tv-admin-input" />
+                  </div>
+                </div>
+              )}
+              <div className="tv-admin-row">
+                <p className="tv-admin-row__label">Som ao exibir</p>
+                <TvAdminSwitch
+                  checked={newPlaySound}
+                  onChange={() => setNewPlaySound((v) => !v)}
+                  label="Som ao exibir este slide"
+                />
+              </div>
+              {newType === 'goal' && (
+                <div className="tv-admin-row">
+                  <p className="tv-admin-row__label">Valores em R$</p>
+                  <TvAdminSwitch
+                    checked={newGoalShowValues}
+                    onChange={() => setNewGoalShowValues((v) => !v)}
+                    label="Mostrar valores em reais neste slide de meta"
+                  />
+                </div>
+              )}
+              <div style={{ width: 120 }}>
+                <label className="tv-admin-label">Duração (s)</label>
+                <input
+                  type="number"
+                  min={3}
+                  max={300}
+                  value={newDuration}
+                  onChange={(e) => setNewDuration(Number(e.target.value))}
+                  className="tv-admin-input"
+                />
+              </div>
+            </div>
+          </RdaNativeModalBody>
+        </RdaNativeModal>
+      )}
+
+      {slideEditorOpen && !isDesktopShell && (
+        <ModalPortal>
+          <div className="tv-admin-sheet-overlay" role="presentation" onClick={() => setSlideEditorOpen(false)}>
+            <div
+              className="tv-admin-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Novo slide ${SLIDE_TYPE_LABEL[newType]}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="tv-admin-picker__head">
+                <h2>Novo slide · {SLIDE_TYPE_LABEL[newType]}</h2>
+                <button
+                  type="button"
+                  className="tv-admin-icon-btn apple-press"
+                  aria-label="Fechar"
+                  onClick={() => setSlideEditorOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+              <div className="tv-admin-stack">
+                <div>
+                  <label className="tv-admin-label">Título</label>
+                  <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className="tv-admin-input" />
+                </div>
+                {(newType === 'notice' || newType === 'alert') && (
+                  <div>
+                    <label className="tv-admin-label">Texto</label>
+                    <textarea value={newBody} onChange={(e) => setNewBody(e.target.value)} rows={3} className="tv-admin-textarea" />
+                  </div>
+                )}
+                {(newType === 'image' || newType === 'video') && (
+                  <div className="tv-admin-stack tv-admin-stack--tight">
+                    {newType === 'video' ? (
+                      <TvVideoMediaBlock
+                        cloudFileInputId="tv-new-video-cloud-touch"
+                        playlist={newMediaPlaylist}
+                        onPlaylistChange={setNewMediaPlaylist}
+                        onPickPcVideo={() => void handlePickPcVideo('new')}
+                        onCloudFileChange={(e) => void handleVideoFileChange(e, 'new')}
+                        uploading={uploading}
+                        uploadFeedback={uploadFeedback}
+                        videos={cloudVideos}
+                        libraryLoading={mediaLibraryLoading}
+                        onDeleteVideo={(item) => void handleDeleteMedia(item)}
+                        deletingId={deletingMediaId}
+                      />
+                    ) : (
+                      <>
+                        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={uploading}
+                          className="tv-admin-btn tv-admin-btn--dashed apple-press"
+                        >
+                          {uploading ? 'Enviando…' : 'Escolher imagem'}
+                        </button>
+                        <input
+                          value={newMediaUrl}
+                          onChange={(e) => setNewMediaUrl(e.target.value)}
+                          className="tv-admin-input"
+                          placeholder="URL da imagem"
+                        />
+                      </>
+                    )}
+                  </div>
+                )}
+                {newType === 'goal' && (
+                  <div className="tv-admin-grid-3">
+                    <input value={newGoalLabel} onChange={(e) => setNewGoalLabel(e.target.value)} className="tv-admin-input" aria-label="Rótulo" />
+                    <input type="number" value={newGoalCurrent} onChange={(e) => setNewGoalCurrent(Number(e.target.value))} className="tv-admin-input" aria-label="Atual" />
+                    <input type="number" value={newGoalTarget} onChange={(e) => setNewGoalTarget(Number(e.target.value))} className="tv-admin-input" aria-label="Meta" />
+                  </div>
+                )}
+                <div style={{ width: 120 }}>
+                  <label className="tv-admin-label">Duração (s)</label>
+                  <input
+                    type="number"
+                    min={3}
+                    max={300}
+                    value={newDuration}
+                    onChange={(e) => setNewDuration(Number(e.target.value))}
+                    className="tv-admin-input"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void addSlide()}
+                  disabled={loading}
+                  className="tv-admin-btn tv-admin-btn--primary apple-press"
+                >
+                  Adicionar
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
     </ModalPortal>
   );
 };

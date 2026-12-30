@@ -35,6 +35,12 @@ import { buildWorkshopPartsAnalytics } from "./utils/workshopPartsAnalytics.js";
 import { resolveTvUploadMime } from "./utils/tvMediaFile.js";
 import { buildTvPatioDisplayHtml } from "./utils/tvPatioDisplayHtml.js";
 import {
+  TV_LIVE_DISPLAY_ORIGIN,
+  normalizeTvLivePreviewMode,
+  rewriteTvLivePreviewHtml,
+  tvLivePreviewFallbackHtml,
+} from "./utils/tvLivePreviewPage.js";
+import {
   collectApprovedPartsFromBudgets,
   collectApprovedServicesFromBudgets,
   mergeFinalizeStockDraftLines,
@@ -1395,6 +1401,13 @@ export function createApiApp() {
     }
     // Painel TV HTML (cronômetro vermelho) — sem login; dados vêm de /api/service-orders.
     if (method === "GET" && urlPath === "/api/tv/display") return true;
+    if (method === "GET" && urlPath === "/api/tv/live-preview") return true;
+    if (
+      method === "GET" &&
+      (urlPath === "/api/tv/live-upstream/tv/playlist" || urlPath === "/api/tv/live-upstream/service-orders")
+    ) {
+      return true;
+    }
     return false;
   }
 
@@ -1408,6 +1421,9 @@ export function createApiApp() {
     return (
       urlPath === "/api/tv/playlist" ||
       urlPath === "/api/tv/display" ||
+      urlPath === "/api/tv/live-preview" ||
+      urlPath === "/api/tv/live-upstream/tv/playlist" ||
+      urlPath === "/api/tv/live-upstream/service-orders" ||
       urlPath === "/api/service-orders"
     );
   }
@@ -5238,6 +5254,60 @@ export function createApiApp() {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).send(buildTvPatioDisplayHtml());
+  });
+
+  /**
+   * Preview da administração: a mesma tela da TV física
+   * (https://patio-view.vercel.app), só enquanto o módulo estiver aberto.
+   */
+  app.get("/api/tv/live-preview", async (req, res) => {
+    const mode = normalizeTvLivePreviewMode(req.query.mode ?? req.query.scope);
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      const upstream = await fetch(`${TV_LIVE_DISPLAY_ORIGIN}/?mode=${mode}`, {
+        headers: { Accept: "text/html" },
+      });
+      if (!upstream.ok) {
+        return res.status(200).send(tvLivePreviewFallbackHtml(mode));
+      }
+      const html = await upstream.text();
+      return res.status(200).send(rewriteTvLivePreviewHtml(html));
+    } catch (err) {
+      console.error("[API] GET /api/tv/live-preview:", err);
+      return res.status(200).send(tvLivePreviewFallbackHtml(mode));
+    }
+  });
+
+  /** Encaminha leitura pública da TV quando este deploy ainda não tem API própria. */
+  const proxyTvLiveUpstream = async (
+    req: { url: string; query: Record<string, unknown> },
+    res: {
+      status: (code: number) => { json: (body: unknown) => unknown; send: (body: string) => unknown };
+      setHeader: (name: string, value: string) => void;
+      send: (body: string) => unknown;
+    },
+    apiPath: "tv/playlist" | "service-orders"
+  ) => {
+    const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+    const target = `https://sistema-rda.com/api/${apiPath}${qs}`;
+    try {
+      const upstream = await fetch(target, { headers: { Accept: "application/json" } });
+      const body = await upstream.text();
+      res.status(upstream.status);
+      res.setHeader("Content-Type", upstream.headers.get("content-type") || "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      return res.send(body);
+    } catch (err) {
+      console.error("[API] GET /api/tv/live-upstream:", err);
+      return res.status(502).json({ error: "Não foi possível ler a TV." });
+    }
+  };
+  app.get("/api/tv/live-upstream/tv/playlist", (req, res) => {
+    void proxyTvLiveUpstream(req, res, "tv/playlist");
+  });
+  app.get("/api/tv/live-upstream/service-orders", (req, res) => {
+    void proxyTvLiveUpstream(req, res, "service-orders");
   });
 
   /** Lista completa (inclui inativos) para gestão no app (?scope=patio | laboratorio). */
