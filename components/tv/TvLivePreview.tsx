@@ -1,22 +1,59 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { TvScope } from '../../services/apiService';
+import type { TvMediaObjectFit, TvScope, TvSlideType } from '../../services/apiService';
 import { tvLivePreviewSrc } from '../../utils/tvLiveDisplay';
+import { TV_PREVIEW_DRAFT_MESSAGE } from '../../utils/tvLivePreviewPage';
 
 /** Resolução de palco da TV: o iframe desenha nela e o preview só reduz o quadro inteiro. */
 export const TV_PREVIEW_STAGE_WIDTH = 1920;
 export const TV_PREVIEW_STAGE_HEIGHT = 1080;
 
+export type TvPreviewDraft = {
+  id: string;
+  slideType: TvSlideType;
+  title: string;
+  body: string;
+  mediaUrl: string | null;
+  mediaPlaylist?: string[];
+  durationSeconds: number;
+  goalCurrent: number | null;
+  goalTarget: number | null;
+  goalLabel: string | null;
+  playSound?: boolean;
+  goalShowValues?: boolean;
+  mediaFullscreen?: boolean;
+  mediaObjectFit?: TvMediaObjectFit;
+};
+
 export function TvLivePreview({
   scope,
   active,
+  draft = null,
 }: {
   scope: TvScope;
   active: boolean;
+  draft?: TvPreviewDraft | null;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
+  const draftRef = useRef(draft);
   const [scale, setScale] = useState(0);
+  draftRef.current = draft;
+
+  const postDraft = useCallback((next: TvPreviewDraft | null) => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    const previewWin = win as Window & { __rdaTvPreviewDraft?: (draft: TvPreviewDraft | null) => void };
+    try {
+      if (typeof previewWin.__rdaTvPreviewDraft === 'function') {
+        previewWin.__rdaTvPreviewDraft(next);
+        return;
+      }
+    } catch {
+      /* iframe ainda carregando */
+    }
+    win.postMessage({ type: TV_PREVIEW_DRAFT_MESSAGE, draft: next }, window.location.origin);
+  }, []);
 
   const skip = useCallback((dir: 1 | -1) => {
     const win = iframeRef.current?.contentWindow;
@@ -46,6 +83,11 @@ export function TvLivePreview({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [active, skip]);
+
+  useEffect(() => {
+    if (!active) return;
+    postDraft(draft);
+  }, [active, draft, postDraft, scope]);
 
   useLayoutEffect(() => {
     if (!active) {
@@ -101,6 +143,7 @@ export function TvLivePreview({
           allow="autoplay; fullscreen"
           width={TV_PREVIEW_STAGE_WIDTH}
           height={TV_PREVIEW_STAGE_HEIGHT}
+          onLoad={() => postDraft(draftRef.current)}
           style={{
             width: TV_PREVIEW_STAGE_WIDTH,
             height: TV_PREVIEW_STAGE_HEIGHT,
