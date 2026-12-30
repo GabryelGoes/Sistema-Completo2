@@ -589,6 +589,36 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
   color: var(--rda-text-secondary);
 }
 
+.tv-admin-alert__enable {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tv-admin-alert__enable-btn {
+  min-height: var(--tv-admin-touch);
+  border: 0;
+  border-radius: 10px;
+  background: var(--rda-surface);
+  color: var(--rda-text-secondary);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--rda-separator);
+}
+
+.tv-admin-alert__enable-btn.is-on {
+  background: #34c759;
+  color: #fff;
+  box-shadow: none;
+}
+
+.tv-admin-alert__enable-btn.is-off {
+  background: var(--rda-danger);
+  color: #fff;
+  box-shadow: none;
+}
+
 .tv-admin-weekdays {
   display: flex;
   flex-wrap: wrap;
@@ -792,6 +822,24 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
   gap: 6px;
 }
 
+.tv-admin-slide__actions .tv-admin-icon-btn,
+.tv-admin-slide__actions .tv-admin-btn {
+  height: var(--tv-admin-touch);
+  min-height: var(--tv-admin-touch);
+}
+
+.tv-admin-slide__icon-btn,
+.tv-admin-slide__actions .tv-admin-icon-btn {
+  width: var(--tv-admin-touch);
+  min-width: var(--tv-admin-touch);
+  padding: 0;
+}
+
+.tv-admin-slide__text-btn {
+  min-width: 72px;
+  padding: 0 12px;
+}
+
 .tv-admin-slide .tv-admin-btn {
   background: var(--rda-surface);
   box-shadow: inset 0 0 0 1px var(--rda-separator);
@@ -808,6 +856,18 @@ html:not([data-device='desktop']) .tv-admin-stack > .tv-admin-btn--primary {
   background: #ff9f0a;
   color: #fff;
   box-shadow: none;
+}
+
+.tv-admin-slide .tv-admin-btn--danger {
+  background: var(--rda-danger-soft);
+  color: var(--rda-danger);
+  box-shadow: none;
+}
+
+.tv-admin-slide .tv-admin-btn--danger svg,
+.tv-admin-slide__icon-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 @media (max-width: 639px) {
@@ -1016,6 +1076,24 @@ html[data-device='desktop'] .tv-admin-slide__title {
 html[data-device='desktop'] .tv-admin-icon-btn {
   width: 28px;
   height: 28px;
+}
+
+html[data-device='desktop'] .tv-admin-slide__actions .tv-admin-icon-btn,
+html[data-device='desktop'] .tv-admin-slide__icon-btn {
+  width: var(--rda-button-height);
+  min-width: var(--rda-button-height);
+  height: var(--rda-button-height);
+  min-height: var(--rda-button-height);
+}
+
+html[data-device='desktop'] .tv-admin-slide__text-btn {
+  min-width: 64px;
+}
+
+html[data-device='desktop'] .tv-admin-alert__enable-btn {
+  min-height: var(--rda-button-height);
+  border-radius: var(--rda-radius-button);
+  font-size: 12px;
 }
 
 html[data-device='desktop'] .tv-admin-switch {
@@ -1300,6 +1378,30 @@ html[data-device='desktop'] .tv-admin-stepper__jumps .tv-admin-btn {
   overflow: auto;
   border-radius: 16px 16px 0 0;
   padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.tv-admin-sheet--scroll {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(88dvh, 760px);
+}
+
+.tv-admin-sheet--scroll .tv-admin-picker__head {
+  flex-shrink: 0;
+}
+
+.tv-admin-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tv-admin-sheet__footer {
+  flex-shrink: 0;
+  margin-top: 12px;
 }
 
 .tv-admin-picker__head {

@@ -216,6 +216,10 @@ html.dark .deliver-confirm-alert {
   font-weight: 600;
 }
 
+.deliver-confirm-touch__confirm--danger {
+  color: var(--rda-danger);
+}
+
 .deliver-confirm-touch__cancel:active,
 .deliver-confirm-touch__confirm:active {
   background: color-mix(in srgb, var(--rda-text) 8%, transparent);
@@ -343,8 +347,20 @@ html.dark .deliver-confirm-alert {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: var(--rda-modal-pad);
   background: var(--rda-canvas);
+}
+
+/* O modal já envolve o conteúdo. Um segundo body interno, com overscroll contain,
+   impedia a rolagem do body externo (o interno crescia com o conteúdo e não rolava). */
+.rda-native-modal__body > .rda-native-modal__body {
+  flex: none;
+  min-height: auto;
+  overflow: visible;
+  overscroll-behavior: auto;
+  padding: 0;
+  background: transparent;
 }
 
 .rda-native-modal__footer {
