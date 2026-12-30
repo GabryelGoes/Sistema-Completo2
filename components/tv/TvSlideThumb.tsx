@@ -1,6 +1,7 @@
 import React from 'react';
 import type { TvSlide } from '../../services/apiService';
 import { normalizeMediaPlaylist } from '../../utils/tvSlideVideo';
+import { tvPreviewMediaUrl } from '../../utils/tvPreviewMedia';
 
 const TYPE_LABEL: Record<TvSlide['slideType'], string> = {
   notice: 'Aviso',
@@ -20,7 +21,7 @@ function youtubeThumb(url: string): string | null {
 export function TvSlideThumb({ slide }: { slide: TvSlide }) {
   const type = slide.slideType;
   const playlist = type === 'video' ? normalizeMediaPlaylist(slide) : [];
-  const media = (type === 'video' ? playlist[0] : slide.mediaUrl)?.trim() || '';
+  const media = tvPreviewMediaUrl((type === 'video' ? playlist[0] : slide.mediaUrl)?.trim() || '') || '';
   const yt = media ? youtubeThumb(media) : null;
   const isImage = type === 'image' && !!media;
   const isVideoFile = type === 'video' && !!media && !media.toLowerCase().startsWith('local:') && !yt;

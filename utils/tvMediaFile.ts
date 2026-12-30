@@ -12,7 +12,7 @@ const VIDEO_EXTENSIONS = new Set([
   ".mpg",
 ]);
 
-const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"]);
+const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".heic", ".heif"]);
 
 export const TV_VIDEO_ACCEPT = "video/*,.mp4,.mov,.m4v,.webm,.avi,.mkv,.3gp";
 
@@ -52,6 +52,8 @@ const IMAGE_MIME_BY_EXT: Record<string, string> = {
   ".webp": "image/webp",
   ".gif": "image/gif",
   ".bmp": "image/bmp",
+  ".heic": "image/heic",
+  ".heif": "image/heif",
 };
 
 export type TvUploadMediaKind = "video" | "image";
