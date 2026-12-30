@@ -21,7 +21,7 @@ import { defaultTvChimeSchedule, normalizeTimeHHmm } from '../utils/tvChimeSched
 import { playTvChimeSound } from '../utils/tvChimeAudio';
 import { useTvChimeSchedule, type TvChimeFirePayload } from '../hooks/useTvChimeSchedule';
 import { TvChimeBannerCard } from './TvChimeBannerCard';
-import { TvLivePreview } from './tv/TvLivePreview';
+import { TvLivePreview, type TvPreviewDraft } from './tv/TvLivePreview';
 import { TvSlideThumb } from './tv/TvSlideThumb';
 import { ModalPortal } from './ui/ModalPortal';
 import { SystemConfirmModal } from './ui/SystemConfirmModal';
@@ -78,6 +78,8 @@ const SLIDE_TYPE_LABEL: Record<TvSlideType, string> = {
   video: 'Vídeo',
   goal: 'Meta',
 };
+
+const TV_PREVIEW_DRAFT_NEW_ID = '__tv-preview-draft__';
 
 function addVideoToPlaylist(playlist: string[], url: string): string[] {
   const trimmed = url.trim();
@@ -147,6 +149,8 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
 
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
   const [pendingDeleteSlideId, setPendingDeleteSlideId] = useState<string | null>(null);
+  const pendingActiveRef = useRef<Record<string, { isActive: boolean; pinImmediate: boolean }>>({});
+  const activeToggleGenRef = useRef<Record<string, number>>({});
   const [editForm, setEditForm] = useState<{
     slideType: TvSlideType;
     title: string;
@@ -193,7 +197,17 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     setError(null);
     try {
       const data = await getTvManage(tvScope);
-      setSlides(data.slides);
+      setSlides(
+        data.slides.map((slide) => {
+          const pending = pendingActiveRef.current[slide.id];
+          if (!pending) return slide;
+          if ((slide.isActive !== false) === pending.isActive) {
+            delete pendingActiveRef.current[slide.id];
+            return slide;
+          }
+          return { ...slide, isActive: pending.isActive, pinImmediate: pending.pinImmediate };
+        })
+      );
       setVideoLayoutMode(data.videoSettings?.layoutMode ?? DEFAULT_TV_VIDEO_SETTINGS.layoutMode);
       setChimeConfig(data.chimeSchedule);
       if (data.weeklyGoal) {
@@ -231,6 +245,8 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       setSlideTypePickerOpen(false);
       setSlideEditorOpen(false);
       setGoalValuesOpen(false);
+      pendingActiveRef.current = {};
+      activeToggleGenRef.current = {};
       if (chimeBannerTimerRef.current) {
         window.clearTimeout(chimeBannerTimerRef.current);
         chimeBannerTimerRef.current = null;
@@ -566,13 +582,35 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     }
   };
 
-  const toggleActive = async (s: TvSlide) => {
-    try {
-      await updateTvSlide(s.id, { isActive: !s.isActive });
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro');
-    }
+  const toggleActive = (s: TvSlide) => {
+    const nextActive = s.isActive === false;
+    const nextPin = nextActive ? s.pinImmediate === true : false;
+    const gen = (activeToggleGenRef.current[s.id] ?? 0) + 1;
+    activeToggleGenRef.current[s.id] = gen;
+    const snapshot = { isActive: s.isActive !== false, pinImmediate: s.pinImmediate === true };
+    pendingActiveRef.current[s.id] = { isActive: nextActive, pinImmediate: nextPin };
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.id === s.id ? { ...slide, isActive: nextActive, pinImmediate: nextPin } : slide
+      )
+    );
+    setError(null);
+    void updateTvSlide(s.id, { isActive: nextActive })
+      .then(() => {
+        if (activeToggleGenRef.current[s.id] !== gen) return;
+      })
+      .catch((e) => {
+        if (activeToggleGenRef.current[s.id] !== gen) return;
+        delete pendingActiveRef.current[s.id];
+        setSlides((prev) =>
+          prev.map((slide) =>
+            slide.id === s.id
+              ? { ...slide, isActive: snapshot.isActive, pinImmediate: snapshot.pinImmediate }
+              : slide
+          )
+        );
+        setError(e instanceof Error ? e.message : 'Erro ao atualizar o slide.');
+      });
   };
 
   /** Fixa o slide na TV (sem rotação); só um por vez. Slide pausado não pode. */
@@ -845,6 +883,8 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     setSlideEditorOpen(false);
     setChimeModalOpen(false);
     setGoalValuesOpen(false);
+    pendingActiveRef.current = {};
+    activeToggleGenRef.current = {};
   };
 
   const resetNewSlideForm = (type: TvSlideType) => {
@@ -1557,6 +1597,112 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     </div>
   );
 
+  const composingSlide = slideEditorOpen || Boolean(editingSlideId && editForm);
+
+  const previewDraft = useMemo<TvPreviewDraft | null>(() => {
+    if (slideEditorOpen) {
+      const videoMedia = newType === 'video' ? mediaPlaylistForSave(newMediaPlaylist) : null;
+      return {
+        id: TV_PREVIEW_DRAFT_NEW_ID,
+        slideType: newType,
+        title: newTitle,
+        body: newBody,
+        mediaUrl:
+          newType === 'video'
+            ? videoMedia?.mediaUrl ?? null
+            : newMediaUrl.trim()
+              ? newMediaUrl.trim()
+              : null,
+        mediaPlaylist: newType === 'video' ? newMediaPlaylist : undefined,
+        durationSeconds: newDuration,
+        goalCurrent: newType === 'goal' ? newGoalCurrent : null,
+        goalTarget: newType === 'goal' ? newGoalTarget : null,
+        goalLabel: newType === 'goal' ? newGoalLabel : null,
+        playSound: newPlaySound,
+        goalShowValues: newType === 'goal' ? newGoalShowValues : false,
+        mediaFullscreen: newType === 'image' || newType === 'video' ? newMediaFullscreen : false,
+        mediaObjectFit: newType === 'image' || newType === 'video' ? newMediaObjectFit : undefined,
+      };
+    }
+    if (editingSlideId && editForm) {
+      const videoMedia = editForm.slideType === 'video' ? mediaPlaylistForSave(editForm.mediaPlaylist) : null;
+      return {
+        id: editingSlideId,
+        slideType: editForm.slideType,
+        title: editForm.title,
+        body: editForm.body,
+        mediaUrl:
+          editForm.slideType === 'video'
+            ? videoMedia?.mediaUrl ?? null
+            : editForm.mediaUrl.trim()
+              ? editForm.mediaUrl.trim()
+              : null,
+        mediaPlaylist: editForm.slideType === 'video' ? editForm.mediaPlaylist : undefined,
+        durationSeconds: editForm.durationSeconds,
+        goalCurrent: editForm.slideType === 'goal' ? editForm.goalCurrent : null,
+        goalTarget: editForm.slideType === 'goal' ? editForm.goalTarget : null,
+        goalLabel: editForm.slideType === 'goal' ? editForm.goalLabel : null,
+        playSound: editForm.playSound,
+        goalShowValues: editForm.slideType === 'goal' ? editForm.goalShowValues : false,
+        mediaFullscreen:
+          editForm.slideType === 'image' || editForm.slideType === 'video' ? editForm.mediaFullscreen : false,
+        mediaObjectFit:
+          editForm.slideType === 'image' || editForm.slideType === 'video' ? editForm.mediaObjectFit : undefined,
+      };
+    }
+    return null;
+  }, [
+    slideEditorOpen,
+    editingSlideId,
+    editForm,
+    newType,
+    newTitle,
+    newBody,
+    newMediaUrl,
+    newMediaPlaylist,
+    newDuration,
+    newGoalCurrent,
+    newGoalTarget,
+    newGoalLabel,
+    newPlaySound,
+    newGoalShowValues,
+    newMediaFullscreen,
+    newMediaObjectFit,
+  ]);
+
+  useEffect(() => {
+    if (!composingSlide) {
+      document.documentElement.style.removeProperty('--tv-compose-preview-reserve');
+      document.documentElement.style.removeProperty('--tv-compose-sheet-top');
+      return;
+    }
+    const update = () => {
+      if (isDesktopShell) {
+        const preview = document.querySelector('.tv-admin-live-col');
+        if (!preview) return;
+        const rect = preview.getBoundingClientRect();
+        const reserve = Math.max(280, Math.round(window.innerWidth - rect.left + 16));
+        document.documentElement.style.setProperty('--tv-compose-preview-reserve', `${reserve}px`);
+        return;
+      }
+      const live = document.querySelector('.tv-admin-live');
+      if (!live) return;
+      const bottom = Math.round(live.getBoundingClientRect().bottom);
+      document.documentElement.style.setProperty('--tv-compose-sheet-top', `${bottom}px`);
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('scroll', update);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('scroll', update);
+      document.documentElement.style.removeProperty('--tv-compose-preview-reserve');
+      document.documentElement.style.removeProperty('--tv-compose-sheet-top');
+    };
+  }, [composingSlide, isDesktopShell, tvScope]);
+
   return (
     <ModalPortal manageBackLayer onRequestClose={onClose}>
       <div
@@ -1594,7 +1740,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           isDesktopShell
             ? 'lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,40%)]'
             : 'lg:grid-cols-[minmax(0,1fr)_min(420px,100%)]'
-        } lg:grid-rows-[auto_minmax(0,1fr)]`}
+        } lg:grid-rows-[auto_minmax(0,1fr)]${composingSlide ? ' tv-admin--compose' : ''}`}
       >
         <header className="tv-admin-header shrink-0 px-4 py-3 max-lg:landscape:order-2 lg:col-start-1 lg:row-start-1 sm:px-5">
           <div className="tv-admin-segment" role="group" aria-label="Escopo da TV">
@@ -1618,11 +1764,11 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         </header>
 
         <div
-          className={`flex max-lg:landscape:order-3 max-lg:portrait:order-3 shrink-0 flex-col border-t border-[var(--rda-separator)] bg-transparent lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-t-0 lg:border-l ${
+          className={`tv-admin-live-col flex max-lg:landscape:order-3 max-lg:portrait:order-3 shrink-0 flex-col border-t border-[var(--rda-separator)] bg-transparent lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-t-0 lg:border-l ${
             isDesktopShell ? 'px-4 py-4' : 'px-4 py-5'
           }`}
         >
-          <TvLivePreview scope={tvScope} active={isOpen} />
+          <TvLivePreview scope={tvScope} active={isOpen} draft={previewDraft} />
         </div>
 
         <div
@@ -1730,8 +1876,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                             </button>
                             <button
                               type="button"
-                              onClick={() => void toggleActive(s)}
-                              disabled={loading}
+                              onClick={() => toggleActive(s)}
                               className="tv-admin-btn tv-admin-slide__text-btn apple-press"
                             >
                               {s.isActive === false ? 'Ativar' : 'Pausar'}
@@ -1965,7 +2110,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           open
           onClose={() => setSlideEditorOpen(false)}
           title={`Novo slide · ${SLIDE_TYPE_LABEL[newType]}`}
-          width={560}
+          width={520}
+          className="rda-native-overlay--tv-compose"
+          closeOnBackdrop={false}
           footer={
             <RdaNativeFormActions
               onCancel={() => setSlideEditorOpen(false)}
@@ -2115,9 +2262,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
 
       {slideEditorOpen && !isDesktopShell && (
         <ModalPortal>
-          <div className="tv-admin-sheet-overlay" role="presentation" onClick={() => setSlideEditorOpen(false)}>
+          <div className="tv-admin-sheet-overlay tv-admin-sheet-overlay--compose" role="presentation" onClick={() => setSlideEditorOpen(false)}>
             <div
-              className="tv-admin tv-admin-sheet"
+              className="tv-admin tv-admin-sheet tv-admin-sheet--wide tv-admin-sheet--scroll"
               role="dialog"
               aria-modal="true"
               aria-label={`Novo slide ${SLIDE_TYPE_LABEL[newType]}`}
@@ -2134,6 +2281,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   ×
                 </button>
               </div>
+              <div className="tv-admin-sheet__body">
               <div className="tv-admin-stack">
                 <div>
                   <label className="tv-admin-label">Título</label>
@@ -2245,6 +2393,17 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                     className="tv-admin-input"
                   />
                 </div>
+              </div>
+              </div>
+              <div className="tv-admin-actions tv-admin-sheet__footer">
+                <button
+                  type="button"
+                  className="tv-admin-btn apple-press"
+                  onClick={() => setSlideEditorOpen(false)}
+                  disabled={loading}
+                >
+                  Cancelar
+                </button>
                 <button
                   type="button"
                   onClick={() => void addSlide()}
@@ -2384,7 +2543,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           open
           onClose={cancelEdit}
           title="Editar slide"
-          width={560}
+          width={520}
+          className="rda-native-overlay--tv-compose"
+          closeOnBackdrop={false}
           footer={
             <RdaNativeFormActions
               onCancel={cancelEdit}
@@ -2400,7 +2561,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
 
       {editingSlideId && editForm && !isDesktopShell && (
         <ModalPortal>
-          <div className="tv-admin-sheet-overlay" role="presentation" onClick={cancelEdit}>
+          <div className="tv-admin-sheet-overlay tv-admin-sheet-overlay--compose" role="presentation" onClick={cancelEdit}>
             <div
               className="tv-admin tv-admin-sheet tv-admin-sheet--wide tv-admin-sheet--scroll"
               role="dialog"

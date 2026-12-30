@@ -1,7 +1,11 @@
 /**
  * Preview ao vivo da TV: reaproveita o HTML/JS do painel real
- * (https://patio-view.vercel.app) e injeta só o controle de página do admin.
+ * (https://patio-view.vercel.app) e injeta o controle de página do admin
+ * e o rascunho do slide em criação ou edição.
  */
+
+/** Mensagem do admin para o iframe do preview. Não altera a TV física. */
+export const TV_PREVIEW_DRAFT_MESSAGE = 'rda-tv-preview-draft';
 
 export const TV_LIVE_DISPLAY_ORIGIN = 'https://patio-view.vercel.app';
 export const TV_LIVE_API_ORIGIN = 'https://sistema-rda.com';
@@ -18,18 +22,68 @@ const PREVIEW_BOOT = `
 (function () {
   var API_REMOTE = ${JSON.stringify(TV_LIVE_API_ORIGIN + '/api')};
   var origFetch = window.fetch.bind(window);
+  var draftSlide = null;
+  var baseSlides = null;
+  var savedBoardSlides = null;
+
+  function isPlaylistUrl(url) {
+    return typeof url === 'string' && url.indexOf('/tv/playlist') !== -1;
+  }
+
+  function mergeDraftSlides(slides, draft) {
+    var list = Array.isArray(slides) ? slides.slice() : [];
+    if (!draft || !draft.id) return list;
+    var pin = draft.slideType !== 'goal';
+    var next = [];
+    var replaced = false;
+    for (var i = 0; i < list.length; i++) {
+      var slide = list[i];
+      if (slide && slide.id === draft.id) {
+        next.push(Object.assign({}, slide, draft, { pinImmediate: pin, isActive: true }));
+        replaced = true;
+      } else if (slide && slide.pinImmediate) {
+        next.push(Object.assign({}, slide, { pinImmediate: false }));
+      } else {
+        next.push(slide);
+      }
+    }
+    if (!replaced) next.push(Object.assign({}, draft, { pinImmediate: pin, isActive: true }));
+    return next;
+  }
+
+  function rewritePlaylistResponse(url, res) {
+    if (!isPlaylistUrl(url) || !res || !res.ok) return Promise.resolve(res);
+    return res.clone().json().then(function (data) {
+      if (!data || typeof data !== 'object') return res;
+      baseSlides = Array.isArray(data.slides) ? data.slides.slice() : [];
+      if (!draftSlide) return res;
+      var payload = Object.assign({}, data, { slides: mergeDraftSlides(baseSlides, draftSlide) });
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }).catch(function () {
+      return res;
+    });
+  }
+
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) ? input.url : '';
+    var request;
     if (url.indexOf(API_REMOTE) === 0) {
       var local = window.location.origin + '/api' + url.slice(API_REMOTE.length);
-      return origFetch(local, init).then(function (res) {
+      request = origFetch(local, init).then(function (res) {
         if (res && res.ok) return res;
         return origFetch(window.location.origin + '/api/tv/live-upstream' + url.slice(API_REMOTE.length), init);
       }).catch(function () {
         return origFetch(window.location.origin + '/api/tv/live-upstream' + url.slice(API_REMOTE.length), init);
       });
+    } else {
+      request = origFetch(input, init);
     }
-    return origFetch(input, init);
+    return request.then(function (res) {
+      return rewritePlaylistResponse(url, res);
+    });
   };
 
   var pending = [];
@@ -71,7 +125,11 @@ const PREVIEW_BOOT = `
     if (!node) return null;
     var keys = Object.keys(node);
     for (var i = 0; i < keys.length; i++) {
-      if (keys[i].indexOf('__reactFiber$') === 0 || keys[i].indexOf('__reactInternalInstance$') === 0) {
+      if (
+        keys[i].indexOf('__reactFiber$') === 0 ||
+        keys[i].indexOf('__reactInternalInstance$') === 0 ||
+        keys[i].indexOf('__reactContainer$') === 0
+      ) {
         return node[keys[i]];
       }
     }
@@ -130,10 +188,80 @@ const PREVIEW_BOOT = `
     step();
   }
 
+  function findBoardHook() {
+    var root = document.getElementById('root');
+    var fiber = reactFiber(root);
+    if (!fiber) return null;
+    var found = null;
+    function walk(node) {
+      if (!node || found) return;
+      var hook = node.memoizedState;
+      while (hook) {
+        var state = hook.memoizedState;
+        if (
+          state &&
+          typeof state === 'object' &&
+          Array.isArray(state.tvSlides) &&
+          Array.isArray(state.vehicles) &&
+          hook.queue &&
+          typeof hook.queue.dispatch === 'function'
+        ) {
+          found = hook;
+          return;
+        }
+        hook = hook.next;
+      }
+      walk(node.child);
+      walk(node.sibling);
+    }
+    walk(fiber);
+    return found;
+  }
+
+  function applyDraftToBoard() {
+    var hook = findBoardHook();
+    if (!hook || !hook.memoizedState) return false;
+    if (draftSlide) {
+      if (!savedBoardSlides) savedBoardSlides = (hook.memoizedState.tvSlides || []).slice();
+      var base = savedBoardSlides;
+      hook.queue.dispatch(function (prev) {
+        if (!prev || typeof prev !== 'object') return prev;
+        return Object.assign({}, prev, { tvSlides: mergeDraftSlides(base, draftSlide) });
+      });
+      return true;
+    }
+    if (savedBoardSlides) {
+      var restore = savedBoardSlides;
+      savedBoardSlides = null;
+      hook.queue.dispatch(function (prev) {
+        if (!prev || typeof prev !== 'object') return prev;
+        return Object.assign({}, prev, { tvSlides: restore.slice() });
+      });
+    }
+    return true;
+  }
+
+  function scheduleDraftApply(attempt) {
+    if (applyDraftToBoard()) return;
+    if (attempt >= 40) return;
+    origSetTimeout(function () { scheduleDraftApply(attempt + 1); }, 100);
+  }
+
   window.__rdaTvPreviewSkip = skip;
+  window.__rdaTvPreviewDraft = function (draft) {
+    draftSlide = draft && draft.id ? draft : null;
+    scheduleDraftApply(0);
+  };
   window.addEventListener('message', function (event) {
-    if (!event.data || event.data.type !== 'rda-tv-preview-skip') return;
-    skip(event.data.dir > 0 ? 1 : -1);
+    if (event.origin !== window.location.origin) return;
+    if (!event.data) return;
+    if (event.data.type === 'rda-tv-preview-skip') {
+      skip(event.data.dir > 0 ? 1 : -1);
+      return;
+    }
+    if (event.data.type === 'rda-tv-preview-draft') {
+      window.__rdaTvPreviewDraft(event.data.draft || null);
+    }
   });
 })();
 `;

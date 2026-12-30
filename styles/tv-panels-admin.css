@@ -1134,16 +1134,30 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
   height: 58px;
   flex: 0 0 auto;
   align-self: flex-start;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 8px;
   background: #111;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 1px 1px rgba(0, 0, 0, 0.05),
+    0 6px 12px -8px rgba(0, 0, 0, 0.28);
+}
+
+html.dark .tv-admin-thumb {
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 1px 1px rgba(0, 0, 0, 0.24),
+    0 7px 14px -8px rgba(0, 0, 0, 0.5);
 }
 
 .tv-admin-thumb img,
-.tv-admin-thumb video {
+.tv-admin-thumb video,
+.tv-admin-thumb__fallback {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 .tv-admin-thumb__fallback {
@@ -1263,6 +1277,17 @@ html[data-device='desktop'] .tv-admin-goal-summary__values span {
   width: 100%;
   border-radius: 12px;
   background: #000;
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--rda-separator) 80%, transparent),
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 10px 22px -16px rgba(0, 0, 0, 0.34);
+}
+
+html.dark .tv-admin-live__screen {
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 12px 24px -16px rgba(0, 0, 0, 0.55);
 }
 
 .tv-admin-live__frame {
@@ -1450,5 +1475,58 @@ html[data-device='desktop'] .tv-admin-thumb {
   .tv-admin-picker,
   .tv-admin-sheet {
     animation: none;
+  }
+}
+
+/* Criar/editar slide: o modal sai da frente do preview. */
+html[data-device='desktop'] .rda-native-overlay--tv-compose {
+  right: var(--tv-compose-preview-reserve, 40vw);
+  width: auto;
+  justify-content: flex-start;
+  align-items: center;
+  padding-left: 20px;
+  padding-right: 16px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+html[data-device='desktop'] .rda-native-overlay--tv-compose .rda-native-modal {
+  width: min(100%, var(--rda-modal-width, 520px));
+}
+
+@media (max-width: 1023px) {
+  .tv-admin--compose .tv-admin-live-col {
+    order: -1;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    border-top: 0;
+    background: var(--rda-canvas);
+  }
+
+  .tv-admin--compose .tv-admin-live__screen {
+    width: min(100%, calc(26dvh * 16 / 9));
+    margin-inline: auto;
+  }
+
+  .tv-admin-sheet-overlay--compose {
+    top: var(--tv-compose-sheet-top, 38dvh);
+    align-items: stretch;
+    padding: 0;
+    background: transparent;
+  }
+
+  .tv-admin-sheet-overlay--compose .tv-admin-sheet {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .tv-admin-thumb,
+  .tv-admin-live__screen {
+    box-shadow: none;
+    outline: 1px solid var(--rda-text);
   }
 }
