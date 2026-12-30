@@ -138,11 +138,19 @@ const PREVIEW_BOOT = `
 })();
 `;
 
+const PREVIEW_VIEWPORT =
+  '<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />';
+
 export function rewriteTvLivePreviewHtml(sourceHtml: string): string {
-  const rewritten = sourceHtml.replace(
+  let rewritten = sourceHtml.replace(
     /\b(href|src)="\/(?!\/)/g,
     `$1="${TV_LIVE_DISPLAY_ORIGIN}/`
   );
+  if (/<meta\s+name=["']viewport["'][^>]*>/i.test(rewritten)) {
+    rewritten = rewritten.replace(/<meta\s+name=["']viewport["'][^>]*>/i, PREVIEW_VIEWPORT);
+  } else if (rewritten.includes('<head>')) {
+    rewritten = rewritten.replace('<head>', () => `<head>${PREVIEW_VIEWPORT}`);
+  }
   const boot = `<script>${PREVIEW_BOOT}</script>`;
   if (rewritten.includes('<head>')) {
     // Função evita que `$` do script seja tratado como padrão de String.replace.
@@ -157,7 +165,7 @@ export function tvLivePreviewFallbackHtml(mode: 'patio' | 'laboratorio'): string
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
   <title>Preview da TV</title>
   <style>html,body,iframe{margin:0;width:100%;height:100%;border:0;background:#000}</style>
 </head>

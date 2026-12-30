@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Trash2, Plus, ImagePlus, ChevronUp, ChevronDown, Save, Pin, Bell, Volume2, ChevronDown as ChevronDownIcon } from 'lucide-react';
+import { Trash2, Plus, ImagePlus, ChevronUp, ChevronDown, ChevronRight, Save, Pin, Bell, Volume2, Minus } from 'lucide-react';
 import type { TvMediaObjectFit, TvMediaItem, TvScope, TvSlide, TvSlideType } from '../services/apiService';
 import {
   getTvManage,
@@ -111,7 +111,8 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   const [videoSettingsSaving, setVideoSettingsSaving] = useState(false);
   const [weeklyLabel, setWeeklyLabel] = useState('Meta');
   const [weeklyGoalSaved, setWeeklyGoalSaved] = useState(false);
-  const [goalEditorOpen, setGoalEditorOpen] = useState(false);
+  const [goalValuesOpen, setGoalValuesOpen] = useState(false);
+  const goalSnapshotRef = useRef({ label: 'Meta', current: '', target: '' });
   /** Texto livre evita "0" colado ao digitar em input type=number. */
   const [weeklyCurrentStr, setWeeklyCurrentStr] = useState('');
   const [weeklyTargetStr, setWeeklyTargetStr] = useState('');
@@ -168,8 +169,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     kind: TvChimeKind;
     phase: 'pre' | 'main';
   } | null>(null);
-  /** Secção de avisos programados: minimizada por defeito. */
-  const [chimeSectionExpanded, setChimeSectionExpanded] = useState(false);
+  const [chimeModalOpen, setChimeModalOpen] = useState(false);
   const chimeConfigRef = useRef(chimeConfig);
   chimeConfigRef.current = chimeConfig;
   const chimeBannerTimerRef = useRef<number | null>(null);
@@ -200,14 +200,12 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         setWeeklyCurrentStr(String(data.weeklyGoal.currentAmount ?? 0));
         setWeeklyTargetStr(String(data.weeklyGoal.targetAmount ?? 0));
         setShowWeeklyBar(data.weeklyGoal.showWeeklyBar !== false);
-        setGoalEditorOpen(false);
       } else {
         setWeeklyGoalSaved(false);
         setWeeklyLabel('Meta');
         setWeeklyCurrentStr('');
         setWeeklyTargetStr('');
         setShowWeeklyBar(true);
-        setGoalEditorOpen(true);
       }
       setDataReady(true);
     } catch (e) {
@@ -225,11 +223,11 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       setEditingSlideId(null);
       setEditForm(null);
       setChimeBanner(null);
-      setChimeSectionExpanded(false);
+      setChimeModalOpen(false);
       setUploadFeedback(null);
       setSlideTypePickerOpen(false);
       setSlideEditorOpen(false);
-      setGoalEditorOpen(false);
+      setGoalValuesOpen(false);
       if (chimeBannerTimerRef.current) {
         window.clearTimeout(chimeBannerTimerRef.current);
         chimeBannerTimerRef.current = null;
@@ -438,7 +436,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       );
       setWeeklyGoalSaved(true);
       setShowWeeklyBar(nextShowBar);
-      setGoalEditorOpen(false);
+      setGoalValuesOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro');
     } finally {
@@ -459,6 +457,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     try {
       const saved = await putTvChimeSchedule(chimeConfig, tvScope);
       setChimeConfig(saved);
+      setChimeModalOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro ao salvar horários da TV.');
     } finally {
@@ -826,6 +825,8 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     setEditForm(null);
     setSlideTypePickerOpen(false);
     setSlideEditorOpen(false);
+    setChimeModalOpen(false);
+    setGoalValuesOpen(false);
   };
 
   const resetNewSlideForm = (type: TvSlideType) => {
@@ -863,595 +864,135 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   const formatGoalMoney = (value: number) =>
     value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
-  return (
-    <ModalPortal manageBackLayer onRequestClose={onClose}>
-      <div
-        className={`${
-          isDesktopShell
-            ? desktopShellViewportOverlayClass(true, SHELL_MODULE_OVERLAY_Z)
-            : touchModuleOverlayBelowTopbarClass(SHELL_MODULE_OVERLAY_Z)
-        } flex min-h-0 w-full min-w-0 flex-1 flex-col items-stretch justify-stretch overflow-hidden bg-black/45 backdrop-blur-[20px]`}
-      >
-      {chimeBanner && (
-        <div
-          className={`pointer-events-none z-[125] flex items-center justify-center bg-black/55 p-3 sm:p-6 ${
-            isDesktopShell ? 'absolute inset-0' : 'fixed inset-0'
-          }`}
-        >
-          <TvChimeBannerCard
-            variant="display"
-            phase={chimeBanner.phase}
-            kind={chimeBanner.kind}
-            title={chimeBanner.title}
-            message={chimeBanner.message}
-            className="pointer-events-auto w-full"
-            onDismiss={() => {
-              setChimeBanner(null);
-              if (chimeBannerTimerRef.current) {
-                window.clearTimeout(chimeBannerTimerRef.current);
-                chimeBannerTimerRef.current = null;
-              }
+  const openGoalValues = () => {
+    goalSnapshotRef.current = {
+      label: weeklyLabel,
+      current: weeklyCurrentStr,
+      target: weeklyTargetStr,
+    };
+    setGoalValuesOpen(true);
+  };
+
+  const cancelGoalValues = () => {
+    setWeeklyLabel(goalSnapshotRef.current.label);
+    setWeeklyCurrentStr(goalSnapshotRef.current.current);
+    setWeeklyTargetStr(goalSnapshotRef.current.target);
+    setGoalValuesOpen(false);
+  };
+
+  const bumpGoalAmount = (which: 'current' | 'target', delta: number) => {
+    const base = which === 'current' ? weeklyCurrentNum : weeklyTargetNum;
+    const next = String(Math.max(0, base + delta));
+    if (which === 'current') setWeeklyCurrentStr(next);
+    else setWeeklyTargetStr(next);
+  };
+
+  const goalValuesFields = (
+    <div className="tv-admin tv-admin-stack">
+      <div>
+        <label className="tv-admin-label">Rótulo</label>
+        <input
+          value={weeklyLabel}
+          onChange={(e) => setWeeklyLabel(e.target.value)}
+          className="tv-admin-input"
+        />
+      </div>
+      <div>
+        <label className="tv-admin-label">Atual (R$)</label>
+        <div className="tv-admin-stepper">
+          <button
+            type="button"
+            className="tv-admin-stepper__btn apple-press"
+            aria-label="Diminuir valor atual"
+            onClick={() => bumpGoalAmount('current', -1000)}
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={weeklyCurrentStr}
+            onChange={(e) => {
+              const d = e.target.value.replace(/\D/g, '');
+              setWeeklyCurrentStr(d === '' ? '' : String(Number(d)));
             }}
+            className="tv-admin-input"
+            placeholder="0"
           />
+          <button
+            type="button"
+            className="tv-admin-stepper__btn apple-press"
+            aria-label="Aumentar valor atual"
+            onClick={() => bumpGoalAmount('current', 1000)}
+          >
+            <Plus className="h-4 w-4" />
+          </button>
         </div>
-      )}
-      <div
-        className={`${isDesktopShell ? 'rda-native-tv-admin ' : ''}tv-admin tv-hub-shell-in relative flex min-h-0 flex-1 flex-col overflow-hidden max-lg:portrait:overflow-y-auto max-lg:portrait:overflow-x-hidden max-lg:landscape:flex-col lg:grid lg:min-h-0 h-full w-full max-w-none ${
-          isDesktopShell
-            ? 'lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,40%)]'
-            : 'lg:grid-cols-[minmax(0,1fr)_min(420px,100%)]'
-        } lg:grid-rows-[auto_minmax(0,1fr)]`}
-      >
-        <header className="tv-admin-header shrink-0 px-4 py-3 max-lg:landscape:order-2 lg:col-start-1 lg:row-start-1 sm:px-5">
-          <div className="tv-admin-segment" role="group" aria-label="Escopo da TV">
+        <div className="tv-admin-stepper__jumps">
+          {[1000, 5000, 10000].map((step) => (
             <button
+              key={`cur-${step}`}
               type="button"
-              onClick={() => setScope('patio')}
-              className="tv-admin-segment__btn apple-press"
-              aria-pressed={tvScope === 'patio'}
+              className="tv-admin-btn apple-press"
+              onClick={() => bumpGoalAmount('current', step)}
             >
-              Pátio
+              +{step.toLocaleString('pt-BR')}
             </button>
-            <button
-              type="button"
-              onClick={() => setScope('laboratorio')}
-              className="tv-admin-segment__btn tv-admin-segment__btn--lab apple-press"
-              aria-pressed={tvScope === 'laboratorio'}
-            >
-              Laboratório
-            </button>
-          </div>
-        </header>
-
-        <div
-          className={`flex max-lg:landscape:order-3 max-lg:portrait:order-3 shrink-0 flex-col border-t border-[var(--rda-separator)] bg-transparent lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-t-0 lg:border-l ${
-            isDesktopShell ? 'px-4 py-4' : 'px-4 py-5'
-          }`}
-        >
-          <TvLivePreview scope={tvScope} active={isOpen} />
+          ))}
         </div>
+      </div>
+      <div>
+        <label className="tv-admin-label">Objetivo (R$)</label>
+        <div className="tv-admin-stepper">
+          <button
+            type="button"
+            className="tv-admin-stepper__btn apple-press"
+            aria-label="Diminuir objetivo"
+            onClick={() => bumpGoalAmount('target', -1000)}
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={weeklyTargetStr}
+            onChange={(e) => {
+              const d = e.target.value.replace(/\D/g, '');
+              setWeeklyTargetStr(d === '' ? '' : String(Number(d)));
+            }}
+            className="tv-admin-input"
+            placeholder="0"
+          />
+          <button
+            type="button"
+            className="tv-admin-stepper__btn apple-press"
+            aria-label="Aumentar objetivo"
+            onClick={() => bumpGoalAmount('target', 1000)}
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="tv-admin-stepper__jumps">
+          {[1000, 5000, 10000].map((step) => (
+            <button
+              key={`tgt-${step}`}
+              type="button"
+              className="tv-admin-btn apple-press"
+              onClick={() => bumpGoalAmount('target', step)}
+            >
+              +{step.toLocaleString('pt-BR')}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 
-        <div
-          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain max-lg:portrait:flex-none max-lg:portrait:overflow-visible max-lg:landscape:order-2 max-lg:portrait:order-2 lg:col-start-1 lg:row-start-2 ${
-            isDesktopShell ? 'px-4 pb-4 lg:pr-5' : 'px-4 pb-8 sm:px-5'
-          }`}
-        >
-          <div className="tv-admin-stack tv-hub-panel-in">
-            {!dataReady &&
-              (error ? (
-                <div className="tv-admin-card tv-admin-card--status">
-                  <p className="tv-admin-error">{error}</p>
-                  <button type="button" onClick={() => void load()} className="tv-admin-btn tv-admin-btn--primary apple-press">
-                    Tentar novamente
-                  </button>
-                </div>
-              ) : (
-                <TvPanelsSkeleton />
-              ))}
-            {dataReady && (
-              <>
-                <section className="tv-admin-card">
-                  <div className="tv-admin-card__head">
-                    <h2 className="tv-admin-card__title">Slides</h2>
-                    <AnchoredHelp
-                      label="Slides da TV"
-                      text="Fixar deixa a TV só neste slide até desligar. Pausar tira o slide da rotação. As setas mudam a ordem."
-                    />
-                    <span className="tv-admin-card__meta">{slides.length}</span>
-                    <button
-                      type="button"
-                      className="tv-admin-btn tv-admin-btn--primary apple-press"
-                      onClick={() => setSlideTypePickerOpen(true)}
-                    >
-                      <Plus />
-                      Novo slide
-                    </button>
-                  </div>
-                  <ul className="tv-admin-list">
-                    {slides.map((s, idx) => (
-                      <li key={s.id} className="tv-admin-stack tv-admin-stack--tight">
-                        <div
-                          className={`tv-admin-slide${
-                            s.pinImmediate
-                              ? ' is-pinned'
-                              : editingSlideId === s.id
-                                ? ' is-selected'
-                                : ''
-                          }`}
-                        >
-                          <TvSlideThumb slide={s} />
-                          <button
-                            type="button"
-                            onClick={() => startEdit(s)}
-                            className="tv-admin-slide__main"
-                          >
-                            <span className="tv-admin-slide__type">{SLIDE_TYPE_LABEL[s.slideType]}</span>
-                            <p className="tv-admin-slide__title">{s.title || 'Sem título'}</p>
-                            <p className="tv-admin-slide__meta">
-                              {s.durationSeconds}s · {s.isActive === false ? 'pausado' : 'ativo'}
-                              {s.slideType === 'video' && normalizeMediaPlaylist(s).length > 1
-                                ? ` · ${normalizeMediaPlaylist(s).length} vídeos`
-                                : ''}
-                            </p>
-                          </button>
-                          <div className="tv-admin-slide__actions">
-                            <div className="tv-admin-slide__tools">
-                              <div className="tv-admin-pin">
-                                <Pin
-                                  className="h-3.5 w-3.5"
-                                  strokeWidth={2.2}
-                                  style={{ color: s.pinImmediate ? '#ff9f0a' : 'var(--rda-text-secondary)' }}
-                                />
-                                <span>Fixar</span>
-                                <TvAdminSwitch
-                                  compact
-                                  tone="pin"
-                                  checked={s.pinImmediate === true}
-                                  disabled={loading || s.isActive === false}
-                                  onChange={() => void togglePinImmediate(s)}
-                                  label={
-                                    s.pinImmediate
-                                      ? 'Desligar fixação na TV'
-                                      : 'Fixar este slide na TV'
-                                  }
-                                />
-                              </div>
-                              <button
-                                type="button"
-                                title="Subir"
-                                aria-label="Subir slide"
-                                disabled={idx === 0 || loading}
-                                onClick={() => void moveSlide(idx, -1)}
-                                className="tv-admin-icon-btn apple-press"
-                              >
-                                <ChevronUp />
-                              </button>
-                              <button
-                                type="button"
-                                title="Descer"
-                                aria-label="Descer slide"
-                                disabled={idx >= slides.length - 1 || loading}
-                                onClick={() => void moveSlide(idx, 1)}
-                                className="tv-admin-icon-btn apple-press"
-                              >
-                                <ChevronDown />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void removeSlide(s.id)}
-                                className="tv-admin-icon-btn tv-admin-icon-btn--danger apple-press"
-                                aria-label="Excluir slide"
-                              >
-                                <Trash2 />
-                              </button>
-                            </div>
-                            <div className="tv-admin-slide__cmds">
-                              <button
-                                type="button"
-                                onClick={() => startEdit(s)}
-                                className={`tv-admin-btn apple-press${editingSlideId === s.id ? ' tv-admin-btn--primary' : ''}`}
-                              >
-                                Editar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void toggleActive(s)}
-                                disabled={loading}
-                                className="tv-admin-btn apple-press"
-                              >
-                                {s.isActive === false ? 'Ativar' : 'Pausar'}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
+  const chimeSettingsBody = (
+    <div className="tv-admin tv-admin-stack">
 
-                        {editingSlideId === s.id && editForm && (
-                          <div className="tv-admin-card tv-admin-card--edit tv-admin-stack">
-                            <h3 className="tv-admin-card__title">Editar slide</h3>
-                            <div className="tv-admin-chips tv-admin-chips--5">
-                              {SLIDE_TYPES.map((t) => (
-                                <button
-                                  key={t.value}
-                                  type="button"
-                                  onClick={() =>
-                                    setEditForm((prev) =>
-                                      prev
-                                        ? {
-                                            ...prev,
-                                            slideType: t.value,
-                                            goalShowValues: t.value === 'goal' ? prev.goalShowValues : false,
-                                          }
-                                        : prev
-                                    )
-                                  }
-                                  className={`tv-admin-chip apple-press${editForm.slideType === t.value ? ' is-on' : ''}`}
-                                >
-                                  {t.label}
-                                </button>
-                              ))}
-                            </div>
-                            <div>
-                              <label className="tv-admin-label">Título</label>
-                              <input
-                                value={editForm.title}
-                                onChange={(e) => setEditForm((f) => (f ? { ...f, title: e.target.value } : f))}
-                                className="tv-admin-input"
-                              />
-                            </div>
-                            {(editForm.slideType === 'notice' || editForm.slideType === 'alert') && (
-                              <div>
-                                <label className="tv-admin-label">Texto</label>
-                                <textarea
-                                  value={editForm.body}
-                                  onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
-                                  rows={3}
-                                  className="tv-admin-textarea"
-                                />
-                              </div>
-                            )}
-                            {(editForm.slideType === 'image' || editForm.slideType === 'video') && (
-                              <div className="tv-admin-stack tv-admin-stack--tight">
-                                {editForm.slideType === 'video' ? (
-                                  <TvVideoMediaBlock
-                                    cloudFileInputId={`tv-edit-video-cloud-${editingSlideId}`}
-                                    playlist={editForm.mediaPlaylist}
-                                    onPlaylistChange={(urls) => {
-                                      setEditForm((f) => (f ? { ...f, mediaPlaylist: urls } : f));
-                                      if (editingSlideId) void saveVideoPlaylist(editingSlideId, urls);
-                                    }}
-                                    onPickPcVideo={() => void handlePickPcVideo('edit')}
-                                    onCloudFileChange={(e) => void handleVideoFileChange(e, 'edit')}
-                                    uploading={uploading}
-                                    uploadFeedback={uploadFeedback}
-                                    videos={cloudVideos}
-                                    libraryLoading={mediaLibraryLoading}
-                                    onDeleteVideo={(item) => void handleDeleteMedia(item)}
-                                    deletingId={deletingMediaId}
-                                  />
-                                ) : (
-                                  <>
-                                    <input
-                                      ref={editFileInputRef}
-                                      type="file"
-                                      accept="image/*"
-                                      className="hidden"
-                                      onChange={handleEditFileChange}
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => editFileInputRef.current?.click()}
-                                      disabled={uploading}
-                                      className="tv-admin-btn tv-admin-btn--dashed apple-press"
-                                    >
-                                      {uploading ? (
-                                        <DynamicPill decorative />
-                                      ) : (
-                                        <ImagePlus />
-                                      )}
-                                      {uploading ? 'Enviando…' : 'Substituir imagem'}
-                                    </button>
-                                    <div>
-                                      <label className="tv-admin-label">URL</label>
-                                      <input
-                                        value={editForm.mediaUrl}
-                                        onChange={(e) =>
-                                          setEditForm((f) => (f ? { ...f, mediaUrl: e.target.value } : f))
-                                        }
-                                        className="tv-admin-input"
-                                        placeholder="https://..."
-                                      />
-                                    </div>
-                                  </>
-                                )}
-                                <div className="tv-admin-row">
-                                  <p className="tv-admin-row__label">Tela cheia</p>
-                                  <TvAdminSwitch
-                                    checked={editForm.mediaFullscreen}
-                                    onChange={() =>
-                                      setEditForm((f) => (f ? { ...f, mediaFullscreen: !f.mediaFullscreen } : f))
-                                    }
-                                    label="Mídia em tela cheia"
-                                  />
-                                </div>
-                                <div>
-                                  <div className="tv-admin-card__head" style={{ marginBottom: 8 }}>
-                                    <p className="tv-admin-label" style={{ margin: 0 }}>Encaixe</p>
-                                    <AnchoredHelp
-                                      label="Encaixe da mídia na TV"
-                                      text="Preencher corta as bordas. Inteira mostra tudo, com faixas se precisar. Esticar ocupa a tela e pode distorcer."
-                                    />
-                                  </div>
-                                  <div className="tv-admin-chips tv-admin-chips--3">
-                                    {MEDIA_FIT_OPTIONS.map((o) => (
-                                      <button
-                                        key={o.value}
-                                        type="button"
-                                        onClick={() =>
-                                          setEditForm((f) => (f ? { ...f, mediaObjectFit: o.value } : f))
-                                        }
-                                        className={`tv-admin-chip apple-press${editForm.mediaObjectFit === o.value ? ' is-on' : ''}`}
-                                      >
-                                        {o.label}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {editForm.slideType === 'goal' && (
-                              <div className="tv-admin-grid-3">
-                                <div>
-                                  <label className="tv-admin-label">Rótulo</label>
-                                  <input
-                                    value={editForm.goalLabel}
-                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalLabel: e.target.value } : f))}
-                                    className="tv-admin-input"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="tv-admin-label">Atual</label>
-                                  <input
-                                    type="number"
-                                    value={editForm.goalCurrent}
-                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalCurrent: Number(e.target.value) } : f))}
-                                    className="tv-admin-input"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="tv-admin-label">Meta</label>
-                                  <input
-                                    type="number"
-                                    value={editForm.goalTarget}
-                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalTarget: Number(e.target.value) } : f))}
-                                    className="tv-admin-input"
-                                  />
-                                </div>
-                              </div>
-                            )}
-                            <div className="tv-admin-row">
-                              <div className="tv-admin-row__aside" style={{ marginRight: 'auto' }}>
-                                <p className="tv-admin-row__label">Som ao exibir</p>
-                                <AnchoredHelp
-                                  label="Som do slide"
-                                  text="A TV precisa estar com o som ligado para o bip tocar ao entrar neste slide."
-                                />
-                              </div>
-                              <TvAdminSwitch
-                                checked={editForm.playSound}
-                                onChange={() =>
-                                  setEditForm((f) => (f ? { ...f, playSound: !f.playSound } : f))
-                                }
-                                label="Som ao exibir este slide"
-                              />
-                            </div>
-                            {editForm.slideType === 'goal' && (
-                              <div className="tv-admin-row">
-                                <p className="tv-admin-row__label">Valores em R$</p>
-                                <TvAdminSwitch
-                                  checked={editForm.goalShowValues}
-                                  onChange={() =>
-                                    setEditForm((f) => (f ? { ...f, goalShowValues: !f.goalShowValues } : f))
-                                  }
-                                  label="Mostrar valores em reais neste slide de meta"
-                                />
-                              </div>
-                            )}
-                            {(editForm.slideType === 'image' ||
-                              editForm.slideType === 'video' ||
-                              editForm.slideType === 'goal') && (
-                              <div>
-                                <label className="tv-admin-label">Texto complementar</label>
-                                <textarea
-                                  value={editForm.body}
-                                  onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
-                                  rows={2}
-                                  className="tv-admin-textarea"
-                                  placeholder="Legenda ou observação"
-                                />
-                              </div>
-                            )}
-                            <div className="tv-admin-inline" style={{ alignItems: 'flex-end' }}>
-                              <div style={{ width: 120 }}>
-                                <label className="tv-admin-label">Duração (s)</label>
-                                <input
-                                  type="number"
-                                  min={3}
-                                  max={300}
-                                  value={editForm.durationSeconds}
-                                  onChange={(e) =>
-                                    setEditForm((f) => (f ? { ...f, durationSeconds: Number(e.target.value) } : f))
-                                  }
-                                  className="tv-admin-input"
-                                />
-                              </div>
-                              <div className="tv-admin-actions">
-                                <button
-                                  type="button"
-                                  onClick={cancelEdit}
-                                  disabled={loading}
-                                  className="tv-admin-btn apple-press"
-                                >
-                                  Cancelar
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void saveEdit()}
-                                  disabled={loading}
-                                  className="tv-admin-btn tv-admin-btn--primary apple-press"
-                                >
-                                  <Save />
-                                  Salvar
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                  {slides.length === 0 && (
-                    <p className="tv-admin-empty">Nenhum slide</p>
-                  )}
-                </section>
-
-                <section className="tv-admin-card">
-                  <div className="tv-admin-card__head">
-                    <h2 className="tv-admin-card__title">Meta</h2>
-                  </div>
-                  {weeklyGoalSaved && !goalEditorOpen ? (
-                    <div className="tv-admin-goal-summary">
-                      <div>
-                        <p className="tv-admin-goal-summary__label">{weeklyLabel || 'Meta'}</p>
-                        <p className="tv-admin-goal-summary__values">
-                          {formatGoalMoney(weeklyCurrentNum)}
-                          <span> de {formatGoalMoney(weeklyTargetNum)}</span>
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        className="tv-admin-btn tv-admin-btn--primary apple-press"
-                        onClick={() => setGoalEditorOpen(true)}
-                      >
-                        Atualizar valores
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="tv-admin-grid-3">
-                        <div>
-                          <label className="tv-admin-label">Rótulo</label>
-                          <input
-                            value={weeklyLabel}
-                            onChange={(e) => setWeeklyLabel(e.target.value)}
-                            className="tv-admin-input"
-                          />
-                        </div>
-                        <div>
-                          <label className="tv-admin-label">Atual (R$)</label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="off"
-                            value={weeklyCurrentStr}
-                            onChange={(e) => {
-                              const d = e.target.value.replace(/\D/g, '');
-                              setWeeklyCurrentStr(d === '' ? '' : String(Number(d)));
-                            }}
-                            className="tv-admin-input"
-                            placeholder="0"
-                          />
-                        </div>
-                        <div>
-                          <label className="tv-admin-label">Objetivo (R$)</label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="off"
-                            value={weeklyTargetStr}
-                            onChange={(e) => {
-                              const d = e.target.value.replace(/\D/g, '');
-                              setWeeklyTargetStr(d === '' ? '' : String(Number(d)));
-                            }}
-                            className="tv-admin-input"
-                            placeholder="0"
-                          />
-                        </div>
-                      </div>
-                      <div className="tv-admin-actions" style={{ marginTop: 12 }}>
-                        {weeklyGoalSaved && (
-                          <button
-                            type="button"
-                            onClick={() => setGoalEditorOpen(false)}
-                            disabled={loading}
-                            className="tv-admin-btn apple-press"
-                          >
-                            Cancelar
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => void saveWeekly()}
-                          disabled={loading}
-                          className="tv-admin-btn tv-admin-btn--primary apple-press"
-                        >
-                          {weeklyGoalSaved ? 'Salvar valores' : 'Salvar meta'}
-                        </button>
-                      </div>
-                    </>
-                  )}
-                  {weeklyGoalSaved && (
-                    <div className="tv-admin-row" style={{ marginTop: 12 }}>
-                      <p className="tv-admin-row__label">Barra na TV</p>
-                      <TvAdminSwitch
-                        checked={showWeeklyBar}
-                        onChange={() => void toggleWeeklyBar()}
-                        label="Exibir barra de meta na TV"
-                      />
-                    </div>
-                  )}
-                </section>
-
-                <section className="tv-admin-card">
-                  <div className="tv-admin-row" style={{ background: 'transparent', padding: 0 }}>
-                    <button
-                      type="button"
-                      onClick={() => setChimeSectionExpanded((v) => !v)}
-                      className="tv-admin-collapse apple-press"
-                      aria-expanded={chimeSectionExpanded}
-                      aria-controls="tv-chime-settings-panel"
-                      id="tv-chime-settings-summary"
-                    >
-                      <div className="tv-admin-collapse__text">
-                        <h2>Avisos programados</h2>
-                        <p>
-                          {enabledChimeAlerts.length} ativo{enabledChimeAlerts.length === 1 ? '' : 's'} · rotina{' '}
-                          {chimeConfig.masterEnabled ? 'ligada' : 'desligada'}
-                        </p>
-                      </div>
-                      <ChevronDownIcon aria-hidden />
-                    </button>
-                    <div className="tv-admin-row__aside">
-                      <AnchoredHelp
-                        label="Como funcionam os avisos"
-                        text="No horário, a TV mostra uma faixa e pode tocar um som. Os horários seguem o relógio do aparelho da TV. O aviso antecipado sai alguns minutos antes."
-                      />
-                      <TvAdminSwitch
-                        checked={chimeConfig.masterEnabled}
-                        disabled={chimeSaving}
-                        onChange={() => void toggleChimeMasterEnabled()}
-                        label="Ativar rotina de avisos"
-                      />
-                    </div>
-                  </div>
-
-                  {chimeSectionExpanded ? (
-                    <div
-                      id="tv-chime-settings-panel"
-                      role="region"
-                      aria-labelledby="tv-chime-settings-summary"
-                      className="tv-admin-stack"
-                      style={{ marginTop: 12 }}
-                    >
                       <div className="tv-admin-grid-2">
                         <div>
                           <label className="tv-admin-label">
@@ -1752,24 +1293,527 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                         <Plus />
                         Adicionar horário
                       </button>
+    </div>
+  );
 
+  return (
+    <ModalPortal manageBackLayer onRequestClose={onClose}>
+      <div
+        className={`${
+          isDesktopShell
+            ? desktopShellViewportOverlayClass(true, SHELL_MODULE_OVERLAY_Z)
+            : touchModuleOverlayBelowTopbarClass(SHELL_MODULE_OVERLAY_Z)
+        } flex min-h-0 w-full min-w-0 flex-1 flex-col items-stretch justify-stretch overflow-hidden bg-black/45 backdrop-blur-[20px]`}
+      >
+      {chimeBanner && (
+        <div
+          className={`pointer-events-none z-[125] flex items-center justify-center bg-black/55 p-3 sm:p-6 ${
+            isDesktopShell ? 'absolute inset-0' : 'fixed inset-0'
+          }`}
+        >
+          <TvChimeBannerCard
+            variant="display"
+            phase={chimeBanner.phase}
+            kind={chimeBanner.kind}
+            title={chimeBanner.title}
+            message={chimeBanner.message}
+            className="pointer-events-auto w-full"
+            onDismiss={() => {
+              setChimeBanner(null);
+              if (chimeBannerTimerRef.current) {
+                window.clearTimeout(chimeBannerTimerRef.current);
+                chimeBannerTimerRef.current = null;
+              }
+            }}
+          />
+        </div>
+      )}
+      <div
+        className={`${isDesktopShell ? 'rda-native-tv-admin ' : ''}tv-admin tv-hub-shell-in relative flex min-h-0 flex-1 flex-col overflow-hidden max-lg:portrait:overflow-y-auto max-lg:portrait:overflow-x-hidden max-lg:landscape:flex-col lg:grid lg:min-h-0 h-full w-full max-w-none ${
+          isDesktopShell
+            ? 'lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,40%)]'
+            : 'lg:grid-cols-[minmax(0,1fr)_min(420px,100%)]'
+        } lg:grid-rows-[auto_minmax(0,1fr)]`}
+      >
+        <header className="tv-admin-header shrink-0 px-4 py-3 max-lg:landscape:order-2 lg:col-start-1 lg:row-start-1 sm:px-5">
+          <div className="tv-admin-segment" role="group" aria-label="Escopo da TV">
+            <button
+              type="button"
+              onClick={() => setScope('patio')}
+              className="tv-admin-segment__btn apple-press"
+              aria-pressed={tvScope === 'patio'}
+            >
+              Pátio
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope('laboratorio')}
+              className="tv-admin-segment__btn tv-admin-segment__btn--lab apple-press"
+              aria-pressed={tvScope === 'laboratorio'}
+            >
+              Laboratório
+            </button>
+          </div>
+        </header>
+
+        <div
+          className={`flex max-lg:landscape:order-3 max-lg:portrait:order-3 shrink-0 flex-col border-t border-[var(--rda-separator)] bg-transparent lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-t-0 lg:border-l ${
+            isDesktopShell ? 'px-4 py-4' : 'px-4 py-5'
+          }`}
+        >
+          <TvLivePreview scope={tvScope} active={isOpen} />
+        </div>
+
+        <div
+          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain max-lg:portrait:flex-none max-lg:portrait:overflow-visible max-lg:landscape:order-2 max-lg:portrait:order-2 lg:col-start-1 lg:row-start-2 ${
+            isDesktopShell ? 'px-4 pb-4 lg:pr-5' : 'px-4 pb-8 sm:px-5'
+          }`}
+        >
+          <div className="tv-admin-stack tv-hub-panel-in">
+            {!dataReady &&
+              (error ? (
+                <div className="tv-admin-card tv-admin-card--status">
+                  <p className="tv-admin-error">{error}</p>
+                  <button type="button" onClick={() => void load()} className="tv-admin-btn tv-admin-btn--primary apple-press">
+                    Tentar novamente
+                  </button>
+                </div>
+              ) : (
+                <TvPanelsSkeleton />
+              ))}
+            {dataReady && (
+              <>
+                <section className="tv-admin-card">
+                  <div className="tv-admin-card__head">
+                    <h2 className="tv-admin-card__title">Slides</h2>
+                    <span className="tv-admin-card__count">
+                      {slides.length} {slides.length === 1 ? 'slide' : 'slides'}
+                    </span>
+                    <AnchoredHelp
+                      label="Slides da TV"
+                      text="Fixar deixa a TV só neste slide até desligar. Pausar tira o slide da rotação. As setas mudam a ordem."
+                    />
+                    <button
+                      type="button"
+                      className="tv-admin-btn tv-admin-btn--primary apple-press"
+                      onClick={() => setSlideTypePickerOpen(true)}
+                    >
+                      Novo slide
+                    </button>
+                  </div>
+                  <ul className="tv-admin-list">
+                    {slides.map((s, idx) => (
+                      <li key={s.id} className="tv-admin-stack tv-admin-stack--tight">
+                        <div
+                          className={`tv-admin-slide${
+                            s.pinImmediate
+                              ? ' is-pinned'
+                              : editingSlideId === s.id
+                                ? ' is-selected'
+                                : ''
+                          }`}
+                        >
+                          <TvSlideThumb slide={s} />
+                          <button
+                            type="button"
+                            onClick={() => startEdit(s)}
+                            className="tv-admin-slide__main"
+                          >
+                            <span className="tv-admin-slide__type">{SLIDE_TYPE_LABEL[s.slideType]}</span>
+                            <p className="tv-admin-slide__title">{s.title || 'Sem título'}</p>
+                            <p className="tv-admin-slide__meta">
+                              {s.durationSeconds}s · {s.isActive === false ? 'pausado' : 'ativo'}
+                              {s.slideType === 'video' && normalizeMediaPlaylist(s).length > 1
+                                ? ` · ${normalizeMediaPlaylist(s).length} vídeos`
+                                : ''}
+                            </p>
+                          </button>
+                          <div className="tv-admin-slide__actions">
+                            <button
+                              type="button"
+                              title="Subir"
+                              aria-label="Subir slide"
+                              disabled={idx === 0 || loading}
+                              onClick={() => void moveSlide(idx, -1)}
+                              className="tv-admin-icon-btn apple-press"
+                            >
+                              <ChevronUp />
+                            </button>
+                            <button
+                              type="button"
+                              title="Descer"
+                              aria-label="Descer slide"
+                              disabled={idx >= slides.length - 1 || loading}
+                              onClick={() => void moveSlide(idx, 1)}
+                              className="tv-admin-icon-btn apple-press"
+                            >
+                              <ChevronDown />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={loading || (s.isActive === false && s.pinImmediate !== true)}
+                              aria-pressed={s.pinImmediate === true}
+                              onClick={() => void togglePinImmediate(s)}
+                              className={`tv-admin-btn tv-admin-btn--pin apple-press${s.pinImmediate ? ' is-on' : ''}`}
+                            >
+                              <Pin className="h-3.5 w-3.5" strokeWidth={2.2} />
+                              {s.pinImmediate ? 'Fixado' : 'Fixar'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startEdit(s)}
+                              className={`tv-admin-btn apple-press${editingSlideId === s.id ? ' tv-admin-btn--primary' : ''}`}
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void toggleActive(s)}
+                              disabled={loading}
+                              className="tv-admin-btn apple-press"
+                            >
+                              {s.isActive === false ? 'Ativar' : 'Pausar'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void removeSlide(s.id)}
+                              className="tv-admin-icon-btn tv-admin-icon-btn--danger apple-press"
+                              aria-label="Excluir slide"
+                            >
+                              <Trash2 />
+                            </button>
+                          </div>
+                        </div>
+
+                        {editingSlideId === s.id && editForm && (
+                          <div className="tv-admin-card tv-admin-card--edit tv-admin-stack">
+                            <h3 className="tv-admin-card__title">Editar slide</h3>
+                            <div className="tv-admin-chips tv-admin-chips--5">
+                              {SLIDE_TYPES.map((t) => (
+                                <button
+                                  key={t.value}
+                                  type="button"
+                                  onClick={() =>
+                                    setEditForm((prev) =>
+                                      prev
+                                        ? {
+                                            ...prev,
+                                            slideType: t.value,
+                                            goalShowValues: t.value === 'goal' ? prev.goalShowValues : false,
+                                          }
+                                        : prev
+                                    )
+                                  }
+                                  className={`tv-admin-chip apple-press${editForm.slideType === t.value ? ' is-on' : ''}`}
+                                >
+                                  {t.label}
+                                </button>
+                              ))}
+                            </div>
+                            <div>
+                              <label className="tv-admin-label">Título</label>
+                              <input
+                                value={editForm.title}
+                                onChange={(e) => setEditForm((f) => (f ? { ...f, title: e.target.value } : f))}
+                                className="tv-admin-input"
+                              />
+                            </div>
+                            {(editForm.slideType === 'notice' || editForm.slideType === 'alert') && (
+                              <div>
+                                <label className="tv-admin-label">Texto</label>
+                                <textarea
+                                  value={editForm.body}
+                                  onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
+                                  rows={3}
+                                  className="tv-admin-textarea"
+                                />
+                              </div>
+                            )}
+                            {(editForm.slideType === 'image' || editForm.slideType === 'video') && (
+                              <div className="tv-admin-stack tv-admin-stack--tight">
+                                {editForm.slideType === 'video' ? (
+                                  <TvVideoMediaBlock
+                                    cloudFileInputId={`tv-edit-video-cloud-${editingSlideId}`}
+                                    playlist={editForm.mediaPlaylist}
+                                    onPlaylistChange={(urls) => {
+                                      setEditForm((f) => (f ? { ...f, mediaPlaylist: urls } : f));
+                                      if (editingSlideId) void saveVideoPlaylist(editingSlideId, urls);
+                                    }}
+                                    onPickPcVideo={() => void handlePickPcVideo('edit')}
+                                    onCloudFileChange={(e) => void handleVideoFileChange(e, 'edit')}
+                                    uploading={uploading}
+                                    uploadFeedback={uploadFeedback}
+                                    videos={cloudVideos}
+                                    libraryLoading={mediaLibraryLoading}
+                                    onDeleteVideo={(item) => void handleDeleteMedia(item)}
+                                    deletingId={deletingMediaId}
+                                  />
+                                ) : (
+                                  <>
+                                    <input
+                                      ref={editFileInputRef}
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      onChange={handleEditFileChange}
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => editFileInputRef.current?.click()}
+                                      disabled={uploading}
+                                      className="tv-admin-btn tv-admin-btn--dashed apple-press"
+                                    >
+                                      {uploading ? (
+                                        <DynamicPill decorative />
+                                      ) : (
+                                        <ImagePlus />
+                                      )}
+                                      {uploading ? 'Enviando…' : 'Substituir imagem'}
+                                    </button>
+                                    <div>
+                                      <label className="tv-admin-label">URL</label>
+                                      <input
+                                        value={editForm.mediaUrl}
+                                        onChange={(e) =>
+                                          setEditForm((f) => (f ? { ...f, mediaUrl: e.target.value } : f))
+                                        }
+                                        className="tv-admin-input"
+                                        placeholder="https://..."
+                                      />
+                                    </div>
+                                  </>
+                                )}
+                                <div className="tv-admin-row">
+                                  <p className="tv-admin-row__label">Tela cheia</p>
+                                  <TvAdminSwitch
+                                    checked={editForm.mediaFullscreen}
+                                    onChange={() =>
+                                      setEditForm((f) => (f ? { ...f, mediaFullscreen: !f.mediaFullscreen } : f))
+                                    }
+                                    label="Mídia em tela cheia"
+                                  />
+                                </div>
+                                <div>
+                                  <div className="tv-admin-card__head" style={{ marginBottom: 8 }}>
+                                    <p className="tv-admin-label" style={{ margin: 0 }}>Encaixe</p>
+                                    <AnchoredHelp
+                                      label="Encaixe da mídia na TV"
+                                      text="Preencher corta as bordas. Inteira mostra tudo, com faixas se precisar. Esticar ocupa a tela e pode distorcer."
+                                    />
+                                  </div>
+                                  <div className="tv-admin-chips tv-admin-chips--3">
+                                    {MEDIA_FIT_OPTIONS.map((o) => (
+                                      <button
+                                        key={o.value}
+                                        type="button"
+                                        onClick={() =>
+                                          setEditForm((f) => (f ? { ...f, mediaObjectFit: o.value } : f))
+                                        }
+                                        className={`tv-admin-chip apple-press${editForm.mediaObjectFit === o.value ? ' is-on' : ''}`}
+                                      >
+                                        {o.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                            {editForm.slideType === 'goal' && (
+                              <div className="tv-admin-grid-3">
+                                <div>
+                                  <label className="tv-admin-label">Rótulo</label>
+                                  <input
+                                    value={editForm.goalLabel}
+                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalLabel: e.target.value } : f))}
+                                    className="tv-admin-input"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="tv-admin-label">Atual</label>
+                                  <input
+                                    type="number"
+                                    value={editForm.goalCurrent}
+                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalCurrent: Number(e.target.value) } : f))}
+                                    className="tv-admin-input"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="tv-admin-label">Meta</label>
+                                  <input
+                                    type="number"
+                                    value={editForm.goalTarget}
+                                    onChange={(e) => setEditForm((f) => (f ? { ...f, goalTarget: Number(e.target.value) } : f))}
+                                    className="tv-admin-input"
+                                  />
+                                </div>
+                              </div>
+                            )}
+                            <div className="tv-admin-row">
+                              <div className="tv-admin-row__aside" style={{ marginRight: 'auto' }}>
+                                <p className="tv-admin-row__label">Som ao exibir</p>
+                                <AnchoredHelp
+                                  label="Som do slide"
+                                  text="A TV precisa estar com o som ligado para o bip tocar ao entrar neste slide."
+                                />
+                              </div>
+                              <TvAdminSwitch
+                                checked={editForm.playSound}
+                                onChange={() =>
+                                  setEditForm((f) => (f ? { ...f, playSound: !f.playSound } : f))
+                                }
+                                label="Som ao exibir este slide"
+                              />
+                            </div>
+                            {editForm.slideType === 'goal' && (
+                              <div className="tv-admin-row">
+                                <p className="tv-admin-row__label">Valores em R$</p>
+                                <TvAdminSwitch
+                                  checked={editForm.goalShowValues}
+                                  onChange={() =>
+                                    setEditForm((f) => (f ? { ...f, goalShowValues: !f.goalShowValues } : f))
+                                  }
+                                  label="Mostrar valores em reais neste slide de meta"
+                                />
+                              </div>
+                            )}
+                            {(editForm.slideType === 'image' ||
+                              editForm.slideType === 'video' ||
+                              editForm.slideType === 'goal') && (
+                              <div>
+                                <label className="tv-admin-label">Texto complementar</label>
+                                <textarea
+                                  value={editForm.body}
+                                  onChange={(e) => setEditForm((f) => (f ? { ...f, body: e.target.value } : f))}
+                                  rows={2}
+                                  className="tv-admin-textarea"
+                                  placeholder="Legenda ou observação"
+                                />
+                              </div>
+                            )}
+                            <div className="tv-admin-inline" style={{ alignItems: 'flex-end' }}>
+                              <div style={{ width: 120 }}>
+                                <label className="tv-admin-label">Duração (s)</label>
+                                <input
+                                  type="number"
+                                  min={3}
+                                  max={300}
+                                  value={editForm.durationSeconds}
+                                  onChange={(e) =>
+                                    setEditForm((f) => (f ? { ...f, durationSeconds: Number(e.target.value) } : f))
+                                  }
+                                  className="tv-admin-input"
+                                />
+                              </div>
+                              <div className="tv-admin-actions">
+                                <button
+                                  type="button"
+                                  onClick={cancelEdit}
+                                  disabled={loading}
+                                  className="tv-admin-btn apple-press"
+                                >
+                                  Cancelar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void saveEdit()}
+                                  disabled={loading}
+                                  className="tv-admin-btn tv-admin-btn--primary apple-press"
+                                >
+                                  <Save />
+                                  Salvar
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {slides.length === 0 && (
+                    <p className="tv-admin-empty">Nenhum slide</p>
+                  )}
+                </section>
+
+                <section className="tv-admin-card">
+                  <div className="tv-admin-card__head">
+                    <h2 className="tv-admin-card__title">Meta</h2>
+                  </div>
+                  {weeklyGoalSaved ? (
+                    <div className="tv-admin-goal-summary">
+                      <div>
+                        <p className="tv-admin-goal-summary__label">{weeklyLabel || 'Meta'}</p>
+                        <p className="tv-admin-goal-summary__values">
+                          {formatGoalMoney(weeklyCurrentNum)}
+                          <span> de {formatGoalMoney(weeklyTargetNum)}</span>
+                        </p>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => void saveChime()}
-                        disabled={chimeSaving || loading}
                         className="tv-admin-btn tv-admin-btn--primary apple-press"
+                        onClick={openGoalValues}
                       >
-                        {chimeSaving ? (
-                          <span className="inline-flex items-center justify-center gap-2">
-                            <DynamicPill decorative />
-                            Salvando…
-                          </span>
-                        ) : (
-                          'Salvar horários'
-                        )}
+                        Atualizar valores
                       </button>
                     </div>
-                  ) : null}
+                  ) : (
+                    <>
+                      {goalValuesFields}
+                      <div className="tv-admin-actions" style={{ marginTop: 12 }}>
+                        <button
+                          type="button"
+                          onClick={() => void saveWeekly()}
+                          disabled={loading}
+                          className="tv-admin-btn tv-admin-btn--primary apple-press"
+                        >
+                          Salvar meta
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  {weeklyGoalSaved && (
+                    <div className="tv-admin-row" style={{ marginTop: 12 }}>
+                      <p className="tv-admin-row__label">Barra na TV</p>
+                      <TvAdminSwitch
+                        checked={showWeeklyBar}
+                        onChange={() => void toggleWeeklyBar()}
+                        label="Exibir barra de meta na TV"
+                      />
+                    </div>
+                  )}
+                </section>
+
+                <section className="tv-admin-card">
+                  <div className="tv-admin-row" style={{ background: 'transparent', padding: 0 }}>
+                    <button
+                      type="button"
+                      onClick={() => setChimeModalOpen(true)}
+                      className="tv-admin-collapse apple-press"
+                      aria-haspopup="dialog"
+                      id="tv-chime-settings-summary"
+                    >
+                      <div className="tv-admin-collapse__text">
+                        <h2>Avisos programados</h2>
+                        <p>
+                          {enabledChimeAlerts.length} ativo{enabledChimeAlerts.length === 1 ? '' : 's'} · rotina{' '}
+                          {chimeConfig.masterEnabled ? 'ligada' : 'desligada'}
+                        </p>
+                      </div>
+                      <ChevronRight aria-hidden />
+                    </button>
+                    <div className="tv-admin-row__aside">
+                      <AnchoredHelp
+                        label="Como funcionam os avisos"
+                        text="No horário, a TV mostra uma faixa e pode tocar um som. Os horários seguem o relógio do aparelho da TV. O aviso antecipado sai alguns minutos antes."
+                      />
+                      <TvAdminSwitch
+                        checked={chimeConfig.masterEnabled}
+                        disabled={chimeSaving}
+                        onChange={() => void toggleChimeMasterEnabled()}
+                        label="Ativar rotina de avisos"
+                      />
+                    </div>
+                  </div>
+
                 </section>
 
                 <section className="tv-admin-card">
@@ -1828,7 +1872,31 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       </div>
       </div>
 
-      {slideTypePickerOpen && (
+      {slideTypePickerOpen && isDesktopShell && (
+        <RdaNativeModal
+          open
+          onClose={() => setSlideTypePickerOpen(false)}
+          title="Novo slide"
+          width={360}
+        >
+          <RdaNativeModalBody>
+            <div className="tv-admin tv-admin-picker__grid">
+              {SLIDE_TYPES.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  className="tv-admin-picker__opt apple-press"
+                  onClick={() => openNewSlideEditor(t.value)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </RdaNativeModalBody>
+        </RdaNativeModal>
+      )}
+
+      {slideTypePickerOpen && !isDesktopShell && (
         <ModalPortal>
           <div
             className="tv-admin-picker-overlay"
@@ -1836,7 +1904,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
             onClick={() => setSlideTypePickerOpen(false)}
           >
             <div
-              className="tv-admin-picker"
+              className="tv-admin tv-admin-picker"
               role="dialog"
               aria-modal="true"
               aria-labelledby="tv-slide-type-title"
@@ -1886,7 +1954,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           }
         >
           <RdaNativeModalBody>
-            <div className="tv-admin-stack">
+            <div className="tv-admin tv-admin-stack">
               <div>
                 <label className="tv-admin-label">Título</label>
                 <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className="tv-admin-input" placeholder="Promoção do mês" />
@@ -2027,7 +2095,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
         <ModalPortal>
           <div className="tv-admin-sheet-overlay" role="presentation" onClick={() => setSlideEditorOpen(false)}>
             <div
-              className="tv-admin-sheet"
+              className="tv-admin tv-admin-sheet"
               role="dialog"
               aria-modal="true"
               aria-label={`Novo slide ${SLIDE_TYPE_LABEL[newType]}`}
@@ -2099,6 +2167,51 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                     <input type="number" value={newGoalTarget} onChange={(e) => setNewGoalTarget(Number(e.target.value))} className="tv-admin-input" aria-label="Meta" />
                   </div>
                 )}
+                {(newType === 'image' || newType === 'video') && (
+                  <>
+                    <div className="tv-admin-row">
+                      <p className="tv-admin-row__label">Tela cheia</p>
+                      <TvAdminSwitch
+                        checked={newMediaFullscreen}
+                        onChange={() => setNewMediaFullscreen((v) => !v)}
+                        label="Mídia em tela cheia"
+                      />
+                    </div>
+                    <div>
+                      <p className="tv-admin-label">Encaixe</p>
+                      <div className="tv-admin-chips tv-admin-chips--3">
+                        {MEDIA_FIT_OPTIONS.map((o) => (
+                          <button
+                            key={o.value}
+                            type="button"
+                            onClick={() => setNewMediaObjectFit(o.value)}
+                            className={`tv-admin-chip apple-press${newMediaObjectFit === o.value ? ' is-on' : ''}`}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+                <div className="tv-admin-row">
+                  <p className="tv-admin-row__label">Som ao exibir</p>
+                  <TvAdminSwitch
+                    checked={newPlaySound}
+                    onChange={() => setNewPlaySound((v) => !v)}
+                    label="Som ao exibir este slide"
+                  />
+                </div>
+                {newType === 'goal' && (
+                  <div className="tv-admin-row">
+                    <p className="tv-admin-row__label">Valores em R$</p>
+                    <TvAdminSwitch
+                      checked={newGoalShowValues}
+                      onChange={() => setNewGoalShowValues((v) => !v)}
+                      label="Mostrar valores em reais neste slide de meta"
+                    />
+                  </div>
+                )}
                 <div style={{ width: 120 }}>
                   <label className="tv-admin-label">Duração (s)</label>
                   <input
@@ -2117,6 +2230,124 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   className="tv-admin-btn tv-admin-btn--primary apple-press"
                 >
                   Adicionar
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {goalValuesOpen && isDesktopShell && (
+        <RdaNativeModal
+          open
+          onClose={cancelGoalValues}
+          title="Atualizar valores"
+          width={420}
+          footer={
+            <RdaNativeFormActions
+              onCancel={cancelGoalValues}
+              onSave={() => void saveWeekly()}
+              saveLabel="Salvar"
+              saving={loading}
+            />
+          }
+        >
+          <RdaNativeModalBody>{goalValuesFields}</RdaNativeModalBody>
+        </RdaNativeModal>
+      )}
+
+      {goalValuesOpen && !isDesktopShell && (
+        <ModalPortal>
+          <div className="tv-admin-sheet-overlay" role="presentation" onClick={cancelGoalValues}>
+            <div
+              className="tv-admin tv-admin-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Atualizar valores"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="tv-admin-picker__head">
+                <h2>Atualizar valores</h2>
+                <button type="button" className="tv-admin-icon-btn apple-press" aria-label="Fechar" onClick={cancelGoalValues}>
+                  ×
+                </button>
+              </div>
+              {goalValuesFields}
+              <div className="tv-admin-actions" style={{ marginTop: 16 }}>
+                <button type="button" className="tv-admin-btn apple-press" onClick={cancelGoalValues} disabled={loading}>
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="tv-admin-btn tv-admin-btn--primary apple-press"
+                  onClick={() => void saveWeekly()}
+                  disabled={loading}
+                >
+                  Salvar
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {chimeModalOpen && isDesktopShell && (
+        <RdaNativeModal
+          open
+          onClose={() => setChimeModalOpen(false)}
+          title="Avisos programados"
+          width={560}
+          footer={
+            <RdaNativeFormActions
+              onCancel={() => setChimeModalOpen(false)}
+              onSave={() => void saveChime()}
+              saveLabel="Salvar"
+              saving={chimeSaving}
+            />
+          }
+        >
+          <RdaNativeModalBody>{chimeSettingsBody}</RdaNativeModalBody>
+        </RdaNativeModal>
+      )}
+
+      {chimeModalOpen && !isDesktopShell && (
+        <ModalPortal>
+          <div className="tv-admin-sheet-overlay" role="presentation" onClick={() => setChimeModalOpen(false)}>
+            <div
+              className="tv-admin tv-admin-sheet tv-admin-sheet--wide"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Avisos programados"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="tv-admin-picker__head">
+                <h2>Avisos programados</h2>
+                <button
+                  type="button"
+                  className="tv-admin-icon-btn apple-press"
+                  aria-label="Fechar"
+                  onClick={() => setChimeModalOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+              {chimeSettingsBody}
+              <div className="tv-admin-actions" style={{ marginTop: 16 }}>
+                <button
+                  type="button"
+                  className="tv-admin-btn apple-press"
+                  onClick={() => setChimeModalOpen(false)}
+                  disabled={chimeSaving}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="tv-admin-btn tv-admin-btn--primary apple-press"
+                  onClick={() => void saveChime()}
+                  disabled={chimeSaving || loading}
+                >
+                  {chimeSaving ? 'Salvando…' : 'Salvar'}
                 </button>
               </div>
             </div>

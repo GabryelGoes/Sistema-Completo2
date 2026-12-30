@@ -1,7 +1,11 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { TvScope } from '../../services/apiService';
 import { tvLivePreviewSrc } from '../../utils/tvLiveDisplay';
+
+/** Resolução de palco da TV: o iframe desenha nela e o preview só reduz o quadro inteiro. */
+export const TV_PREVIEW_STAGE_WIDTH = 1920;
+export const TV_PREVIEW_STAGE_HEIGHT = 1080;
 
 export function TvLivePreview({
   scope,
@@ -11,6 +15,8 @@ export function TvLivePreview({
   active: boolean;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
 
   const skip = useCallback((dir: 1 | -1) => {
     const win = iframeRef.current?.contentWindow;
@@ -41,6 +47,25 @@ export function TvLivePreview({
     return () => window.removeEventListener('keydown', onKey);
   }, [active, skip]);
 
+  useLayoutEffect(() => {
+    if (!active) {
+      setScale(0);
+      return;
+    }
+    const el = screenRef.current;
+    if (!el) return;
+    const update = () => {
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (width <= 0 || height <= 0) return;
+      setScale(Math.min(width / TV_PREVIEW_STAGE_WIDTH, height / TV_PREVIEW_STAGE_HEIGHT));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [active]);
+
   if (!active) return null;
 
   return (
@@ -66,7 +91,7 @@ export function TvLivePreview({
           </button>
         </div>
       </div>
-      <div className="tv-admin-live__screen" data-tv-board-preview="true">
+      <div ref={screenRef} className="tv-admin-live__screen" data-tv-board-preview="true">
         <iframe
           key={scope}
           ref={iframeRef}
@@ -74,6 +99,14 @@ export function TvLivePreview({
           src={tvLivePreviewSrc(scope)}
           title={scope === 'laboratorio' ? 'TV do Laboratório' : 'TV do Pátio'}
           allow="autoplay; fullscreen"
+          width={TV_PREVIEW_STAGE_WIDTH}
+          height={TV_PREVIEW_STAGE_HEIGHT}
+          style={{
+            width: TV_PREVIEW_STAGE_WIDTH,
+            height: TV_PREVIEW_STAGE_HEIGHT,
+            transform: `scale(${scale || 0.0001})`,
+            visibility: scale > 0 ? 'visible' : 'hidden',
+          }}
         />
       </div>
     </div>
