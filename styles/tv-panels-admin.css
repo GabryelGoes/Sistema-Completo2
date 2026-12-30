@@ -1141,7 +1141,7 @@ html[data-device='desktop'] .tv-admin-switch.is-on .tv-admin-switch__knob {
   align-self: flex-start;
   overflow: visible;
   border-radius: 8px;
-  background: #111;
+  background: #000;
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.08),
     0 1px 1px rgba(0, 0, 0, 0.05),
@@ -1508,8 +1508,26 @@ html[data-device='desktop'] .rda-native-overlay--tv-compose {
   height: 124px;
   object-fit: cover;
   border-radius: 10px;
-  background: var(--rda-group);
+  background: #000;
   box-shadow: 0 0 0 0.5px var(--rda-separator);
+}
+
+/* Imagens dos slides mantêm as cores do arquivo em qualquer tema. */
+.tv-admin-thumb img,
+.tv-admin-modal-thumb,
+.tv-admin-live__frame {
+  filter: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+  forced-color-adjust: none;
+}
+
+.tv-admin-live__frame {
+  color-scheme: normal;
+}
+
+.tv-admin.tv-admin--embedded {
+  background: transparent;
 }
 
 .rda-native-overlay--tv-slide-modal .rda-native-modal {
@@ -1533,9 +1551,12 @@ html[data-device='desktop'] .rda-native-overlay--tv-compose {
   color: var(--rda-text);
 }
 
-.rda-native-overlay--tv-slide-modal .tv-admin-label,
-.rda-native-overlay--tv-slide-modal .tv-admin-row__label {
+.rda-native-overlay--tv-slide-modal .tv-admin-label {
   color: var(--rda-text-secondary);
+}
+
+.rda-native-overlay--tv-slide-modal .tv-admin-row__label {
+  color: var(--rda-text);
 }
 
 .rda-native-overlay--tv-slide-modal .tv-admin-input,
@@ -1595,17 +1616,6 @@ html[data-device='desktop'] .rda-native-overlay--tv-compose {
   height: 18px;
 }
 
-.tv-admin-size__value {
-  display: inline-flex;
-  min-width: 2.4em;
-  align-items: center;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--rda-text);
-}
-
 html[data-device='desktop'] .tv-admin-align__btn {
   min-height: var(--rda-field-height);
   border-radius: var(--rda-radius-field);
@@ -1651,4 +1661,30 @@ html[data-device='desktop'] .rda-native-overlay--tv-compose .rda-native-modal {
     box-shadow: none;
     outline: 1px solid var(--rda-text);
   }
+}
+
+.tv-admin-size .tv-admin-stepper {
+  align-items: center;
+  gap: 4px;
+}
+
+.tv-admin-input.tv-admin-size__input {
+  padding: 0 4px;
+  width: 64px;
+  min-width: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.tv-admin-size__input::-webkit-inner-spin-button,
+.tv-admin-size__input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.tv-admin-stepper__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }

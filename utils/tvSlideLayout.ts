@@ -17,8 +17,8 @@ export const TV_BODY_FULLSCREEN_MARKER = "[[tv_fullscreen_image]]";
 const ALIGN_RE = /\[\[tv_text_align:(left|center|right|justify)\]\]/gi;
 const TITLE_SIZE_RE = /\[\[tv_title_size:(\d{1,3})\]\]/gi;
 const BODY_SIZE_RE = /\[\[tv_body_size:(\d{1,3})\]\]/gi;
-const ANY_LAYOUT_RE =
-  /\[\[tv_fullscreen_image\]\]|\[\[tv_text_align:(?:left|center|right|justify)\]\]|\[\[tv_title_size:\d{1,3}\]\]|\[\[tv_body_size:\d{1,3}\]\]/gi;
+/** Remove qualquer marcador interno, inclusive com valor inválido. */
+const ANY_LAYOUT_RE = /\[\[tv_[a-z0-9_]+(?::[^\]\n]*)?\]\]/gi;
 
 export type TvSlideLayout = {
   body: string;
@@ -42,6 +42,7 @@ export function normalizeTvFontSize(
   min: number,
   max: number
 ): number {
+  if (value == null || value === "") return fallback;
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, Math.round(n)));
@@ -68,7 +69,12 @@ export function parseTvSlideBody(raw: unknown): TvSlideLayout {
   const alignRaw = firstMatch(ALIGN_RE, text);
   const titleRaw = firstMatch(TITLE_SIZE_RE, text);
   const bodyRaw = firstMatch(BODY_SIZE_RE, text);
-  const body = text.replace(ANY_LAYOUT_RE, "").replace(/^\s+|\s+$/g, "");
+  let body = text;
+  for (let prev = ""; prev !== body; ) {
+    prev = body;
+    body = body.replace(ANY_LAYOUT_RE, "");
+  }
+  body = body.trim();
   return {
     body,
     mediaFullscreen,

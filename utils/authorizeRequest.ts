@@ -201,6 +201,7 @@ export function isPublicOrAutomatedRoute(method: string, path: string, actor: Se
     (path === "/api/tv/display" ||
       path === "/api/tv/playlist" ||
       path === "/api/tv/live-preview" ||
+      path === "/api/tv/heic-preview" ||
       path === "/api/tv/live-upstream/tv/playlist" ||
       path === "/api/tv/live-upstream/service-orders")
   ) {

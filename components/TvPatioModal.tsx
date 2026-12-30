@@ -190,6 +190,8 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   const pendingActiveRef = useRef<Record<string, { isActive: boolean; pinImmediate: boolean }>>({});
   const pendingPinRef = useRef<Record<string, { isActive: boolean; pinImmediate: boolean }>>({});
   const pinToggleLockRef = useRef<Record<string, boolean>>({});
+  /** Muda a cada ação de fixar; leituras iniciadas antes disso são descartadas. */
+  const pinEpochRef = useRef(0);
   const activeToggleGenRef = useRef<Record<string, number>>({});
   const [editForm, setEditForm] = useState<{
     slideType: TvSlideType;
@@ -267,7 +269,9 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     }
     setError(null);
     try {
+      const pinEpoch = pinEpochRef.current;
       const data = await getTvManage(scope);
+      if (pinEpoch !== pinEpochRef.current && scope === tvScopeRef.current) return;
       const slidesNext = data.slides.map((slide) => {
         const pendingPin = pendingPinRef.current[slide.id];
         const pending = pendingActiveRef.current[slide.id];
@@ -280,11 +284,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
           }
         }
         if (pendingPin) {
-          if ((next.pinImmediate === true) === pendingPin.pinImmediate) {
-            delete pendingPinRef.current[slide.id];
-          } else {
-            next = { ...next, isActive: pendingPin.isActive, pinImmediate: pendingPin.pinImmediate };
-          }
+          next = { ...next, isActive: pendingPin.isActive, pinImmediate: pendingPin.pinImmediate };
         }
         return next;
       });
@@ -324,6 +324,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       setSlideEditorOpen(false);
       setGoalValuesOpen(false);
       pendingActiveRef.current = {};
+      pendingPinRef.current = {};
       activeToggleGenRef.current = {};
       scopeCacheRef.current = {};
       if (newPreviewUrlRef.current) {
@@ -598,6 +599,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   };
 
   const addSlide = async () => {
+    if (uploading) return;
     if (newType === 'video' && isSingleVideoMode && primaryVideoSlide) {
       setError('Só é permitido 1 slide de vídeo neste modo. Edite o slide existente para adicionar mais arquivos.');
       openPrimaryVideoSlide();
@@ -686,11 +688,14 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     activeToggleGenRef.current[s.id] = gen;
     const snapshot = { isActive: s.isActive !== false, pinImmediate: s.pinImmediate === true };
     pendingActiveRef.current[s.id] = { isActive: nextActive, pinImmediate: nextPin };
-    setSlides((prev) =>
-      prev.map((slide) =>
+    setSlides((prev) => {
+      const next = prev.map((slide) =>
         slide.id === s.id ? { ...slide, isActive: nextActive, pinImmediate: nextPin } : slide
-      )
-    );
+      );
+      const cached = scopeCacheRef.current[tvScopeRef.current];
+      if (cached) scopeCacheRef.current[tvScopeRef.current] = { ...cached, slides: next };
+      return next;
+    });
     setError(null);
     void updateTvSlide(s.id, { isActive: nextActive })
       .then(() => {
@@ -712,8 +717,10 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
 
   /** Fixa o slide na TV (sem rotação); só um por vez. Slide pausado também pode: fixar reativa e exibe na hora. */
   const togglePinImmediate = (s: TvSlide) => {
-    if (pinToggleLockRef.current[s.id]) return;
+    if (Object.values(pinToggleLockRef.current).some(Boolean)) return;
     pinToggleLockRef.current[s.id] = true;
+    pinEpochRef.current += 1;
+    delete pendingActiveRef.current[s.id];
     const currentlyPinned = s.pinImmediate === true;
     const nextPin = !currentlyPinned;
     const nextActive = nextPin ? true : s.isActive !== false;
@@ -723,6 +730,13 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
       pinImmediate: slide.pinImmediate === true,
     }));
     pendingPinRef.current[s.id] = { pinImmediate: nextPin, isActive: nextActive };
+    if (nextPin) {
+      for (const other of slides) {
+        if (other.id !== s.id && other.pinImmediate) {
+          pendingPinRef.current[other.id] = { pinImmediate: false, isActive: other.isActive !== false };
+        }
+      }
+    }
     setSlides((prev) => {
       const next = prev.map((slide) => {
         if (slide.id === s.id) {
@@ -736,17 +750,26 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     });
     setError(null);
     void updateTvSlide(s.id, nextPin ? { pinImmediate: true, isActive: true } : { pinImmediate: false })
-      .then(() => load())
+      .then(() => {
+        // Gravado: a próxima leitura do servidor é a fonte da verdade.
+        pendingPinRef.current = {};
+        pinEpochRef.current += 1;
+        return load();
+      })
       .catch((e) => {
-        delete pendingPinRef.current[s.id];
-        setSlides((prev) =>
-          prev.map((slide) => {
+        pendingPinRef.current = {};
+        pinEpochRef.current += 1;
+        setSlides((prev) => {
+          const restored = prev.map((slide) => {
             const before = snapshot.find((item) => item.id === slide.id);
             return before
               ? { ...slide, isActive: before.isActive, pinImmediate: before.pinImmediate }
               : slide;
-          })
-        );
+          });
+          const cached = scopeCacheRef.current[tvScopeRef.current];
+          if (cached) scopeCacheRef.current[tvScopeRef.current] = { ...cached, slides: restored };
+          return restored;
+        });
         setError(e instanceof Error ? e.message : 'Erro ao fixar o slide.');
       })
       .finally(() => {
@@ -796,7 +819,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     setError(null);
     setUploadFeedback(null);
     try {
-      const prepared = isTvImageFile(file) ? await prepareTvImageForPreview(file) : { file, previewUrl: '' };
+      const prepared = isTvImageFile(file) ? prepareTvImageForPreview(file) : { file, previewUrl: '' };
       if (prepared.previewUrl) {
         rememberPreviewUrl('new', prepared.previewUrl);
         setNewMediaUrl(prepared.previewUrl);
@@ -910,7 +933,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   };
 
   const saveEdit = async () => {
-    if (!editingSlideId || !editForm) return;
+    if (!editingSlideId || !editForm || uploading) return;
     if (editForm.slideType === 'video' && isSingleVideoMode) {
       const otherVideo = slides.find((s) => s.slideType === 'video' && s.id !== editingSlideId);
       if (otherVideo) {
@@ -938,7 +961,12 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
             : editForm.mediaUrl.trim()
               ? editForm.mediaUrl.trim()
               : null,
-        mediaPlaylist: editForm.slideType === 'video' ? videoMedia!.mediaPlaylist : undefined,
+        mediaPlaylist:
+          editForm.slideType === 'video'
+            ? videoMedia!.mediaPlaylist
+            : editForm.mediaUrl.trim()
+              ? [editForm.mediaUrl.trim()]
+              : [],
         durationSeconds: Math.min(300, Math.max(3, Number(editForm.durationSeconds) || 10)),
         mediaFullscreen: (editForm.slideType === 'image' || editForm.slideType === 'video') ? editForm.mediaFullscreen : false,
         textAlign: editForm.textAlign,
@@ -1000,7 +1028,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     setError(null);
     setUploadFeedback(null);
     try {
-      const prepared = isTvImageFile(file) ? await prepareTvImageForPreview(file) : { file, previewUrl: '' };
+      const prepared = isTvImageFile(file) ? prepareTvImageForPreview(file) : { file, previewUrl: '' };
       if (prepared.previewUrl) {
         rememberPreviewUrl('edit', prepared.previewUrl);
         setEditForm((prev) => (prev ? { ...prev, mediaUrl: prepared.previewUrl, slideType: 'image' } : prev));
@@ -1037,6 +1065,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
     setChimeModalOpen(false);
     setGoalValuesOpen(false);
     pendingActiveRef.current = {};
+    pendingPinRef.current = {};
     activeToggleGenRef.current = {};
     const cached = scopeCacheRef.current[scope];
     if (cached) applyScopeSnapshot(cached);
@@ -1209,7 +1238,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
   );
 
   const slideEditFields = editForm ? (
-    <div className="tv-admin tv-admin-stack">
+    <div className="tv-admin tv-admin--embedded tv-admin-stack">
                 <div className="tv-admin-chips tv-admin-chips--5">
                   {SLIDE_TYPES.map((t) => (
                     <button
@@ -1250,6 +1279,21 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                       className="tv-admin-textarea"
                     />
                   </div>
+                )}
+                {(editForm.slideType === 'notice' || editForm.slideType === 'alert') && (
+                  <TvSlideTextControls
+                    textAlign={editForm.textAlign}
+                    titleFontSize={editForm.titleFontSize}
+                    bodyFontSize={editForm.bodyFontSize}
+                    showBodySize
+                    onAlignChange={(textAlign) => setEditForm((f) => (f ? { ...f, textAlign } : f))}
+                    onTitleSizeChange={(titleFontSize) =>
+                      setEditForm((f) => (f ? { ...f, titleFontSize } : f))
+                    }
+                    onBodySizeChange={(bodyFontSize) =>
+                      setEditForm((f) => (f ? { ...f, bodyFontSize } : f))
+                    }
+                  />
                 )}
                 {(editForm.slideType === 'image' || editForm.slideType === 'video') && (
                   <div className="tv-admin-stack tv-admin-stack--tight">
@@ -1419,19 +1463,6 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                     />
                   </div>
                 )}
-                <TvSlideTextControls
-                  textAlign={editForm.textAlign}
-                  titleFontSize={editForm.titleFontSize}
-                  bodyFontSize={editForm.bodyFontSize}
-                  showBodySize
-                  onAlignChange={(textAlign) => setEditForm((f) => (f ? { ...f, textAlign } : f))}
-                  onTitleSizeChange={(titleFontSize) =>
-                    setEditForm((f) => (f ? { ...f, titleFontSize } : f))
-                  }
-                  onBodySizeChange={(bodyFontSize) =>
-                    setEditForm((f) => (f ? { ...f, bodyFontSize } : f))
-                  }
-                />
                 <div className="tv-admin-inline" style={{ alignItems: 'flex-end' }}>
                   <div style={{ width: 120 }}>
                     <label className="tv-admin-label">Duração (s)</label>
@@ -1817,7 +1848,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
             : newMediaUrl.trim()
               ? tvPreviewMediaUrl(newMediaUrl.trim())
               : null,
-        mediaPlaylist: newType === 'video' ? tvPreviewMediaPlaylist(newMediaPlaylist) : undefined,
+        mediaPlaylist: newType === 'video' ? tvPreviewMediaPlaylist(newMediaPlaylist) : [],
         durationSeconds: newDuration,
         goalCurrent: newType === 'goal' ? newGoalCurrent : null,
         goalTarget: newType === 'goal' ? newGoalTarget : null,
@@ -1844,7 +1875,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
             : editForm.mediaUrl.trim()
               ? tvPreviewMediaUrl(editForm.mediaUrl.trim())
               : null,
-        mediaPlaylist: editForm.slideType === 'video' ? tvPreviewMediaPlaylist(editForm.mediaPlaylist) : undefined,
+        mediaPlaylist: editForm.slideType === 'video' ? tvPreviewMediaPlaylist(editForm.mediaPlaylist) : [],
         durationSeconds: editForm.durationSeconds,
         goalCurrent: editForm.slideType === 'goal' ? editForm.goalCurrent : null,
         goalTarget: editForm.slideType === 'goal' ? editForm.goalTarget : null,
@@ -2351,11 +2382,12 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
               onSave={() => void addSlide()}
               saveLabel="Adicionar"
               saving={loading}
+              saveDisabled={uploading}
             />
           }
         >
           <RdaNativeModalBody>
-            <div className="tv-admin tv-admin-stack">
+            <div className="tv-admin tv-admin--embedded tv-admin-stack">
               <div>
                 <label className="tv-admin-label">Título</label>
                 <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className="tv-admin-input" placeholder="Promoção do mês" />
@@ -2372,15 +2404,17 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   />
                 </div>
               )}
-              <TvSlideTextControls
-                textAlign={newTextAlign}
-                titleFontSize={newTitleFontSize}
-                bodyFontSize={newBodyFontSize}
-                showBodySize
-                onAlignChange={setNewTextAlign}
-                onTitleSizeChange={setNewTitleFontSize}
-                onBodySizeChange={setNewBodyFontSize}
-              />
+              {(newType === 'notice' || newType === 'alert') && (
+                <TvSlideTextControls
+                  textAlign={newTextAlign}
+                  titleFontSize={newTitleFontSize}
+                  bodyFontSize={newBodyFontSize}
+                  showBodySize
+                  onAlignChange={setNewTextAlign}
+                  onTitleSizeChange={setNewTitleFontSize}
+                  onBodySizeChange={setNewBodyFontSize}
+                />
+              )}
               {(newType === 'image' || newType === 'video') && (
                 <div className="tv-admin-stack tv-admin-stack--tight">
                   {newType === 'video' ? (
@@ -2541,15 +2575,17 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                     <textarea value={newBody} onChange={(e) => setNewBody(e.target.value)} rows={3} className="tv-admin-textarea" />
                   </div>
                 )}
-                <TvSlideTextControls
-                  textAlign={newTextAlign}
-                  titleFontSize={newTitleFontSize}
-                  bodyFontSize={newBodyFontSize}
-                  showBodySize
-                  onAlignChange={setNewTextAlign}
-                  onTitleSizeChange={setNewTitleFontSize}
-                  onBodySizeChange={setNewBodyFontSize}
-                />
+                {(newType === 'notice' || newType === 'alert') && (
+                  <TvSlideTextControls
+                    textAlign={newTextAlign}
+                    titleFontSize={newTitleFontSize}
+                    bodyFontSize={newBodyFontSize}
+                    showBodySize
+                    onAlignChange={setNewTextAlign}
+                    onTitleSizeChange={setNewTitleFontSize}
+                    onBodySizeChange={setNewBodyFontSize}
+                  />
+                )}
                 {(newType === 'image' || newType === 'video') && (
                   <div className="tv-admin-stack tv-admin-stack--tight">
                     {newType === 'video' ? (
@@ -2671,7 +2707,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                 <button
                   type="button"
                   onClick={() => void addSlide()}
-                  disabled={loading}
+                  disabled={loading || uploading}
                   className="tv-admin-btn tv-admin-btn--primary apple-press"
                 >
                   Adicionar
@@ -2816,6 +2852,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
               onSave={() => void saveEdit()}
               saveLabel="Salvar"
               saving={loading}
+              saveDisabled={uploading}
             />
           }
         >
@@ -2853,7 +2890,7 @@ export const TvPatioModal: React.FC<TvPatioModalProps> = ({ isOpen, onClose }) =
                   type="button"
                   className="tv-admin-btn tv-admin-btn--primary apple-press"
                   onClick={() => void saveEdit()}
-                  disabled={loading}
+                  disabled={loading || uploading}
                 >
                   Salvar
                 </button>
