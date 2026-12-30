@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Minus, Plus } from 'lucide-react';
 import {
   TV_BODY_FONT_MAX,
@@ -28,6 +28,15 @@ function SizeStepper({
   max: number;
   onChange: (next: number) => void;
 }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)));
+  const commit = () => {
+    const n = Number(draft);
+    const next = draft.trim() && Number.isFinite(n) ? clamp(n) : value;
+    setDraft(String(next));
+    if (next !== value) onChange(next);
+  };
   return (
     <div className="tv-admin-size">
       <p className="tv-admin-label">{label}</p>
@@ -37,19 +46,34 @@ function SizeStepper({
           className="tv-admin-stepper__btn apple-press"
           aria-label={`Diminuir ${label.toLowerCase()}`}
           disabled={value <= min}
-          onClick={() => onChange(Math.max(min, value - 2))}
+          onClick={() => onChange(Math.max(min, value - 4))}
         >
           <Minus />
         </button>
-        <span className="tv-admin-size__value" aria-live="polite">
-          {value}
-        </span>
+        <input
+          type="number"
+          inputMode="numeric"
+          className="tv-admin-input tv-admin-size__input"
+          aria-label={label}
+          min={min}
+          max={max}
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            const n = Number(e.target.value);
+            if (e.target.value.trim() && Number.isInteger(n) && n >= min && n <= max) onChange(n);
+          }}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commit();
+          }}
+        />
         <button
           type="button"
           className="tv-admin-stepper__btn apple-press"
           aria-label={`Aumentar ${label.toLowerCase()}`}
           disabled={value >= max}
-          onClick={() => onChange(Math.min(max, value + 2))}
+          onClick={() => onChange(Math.min(max, value + 4))}
         >
           <Plus />
         </button>

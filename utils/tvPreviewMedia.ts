@@ -1,10 +1,11 @@
 /** URLs de imagem da TV que o navegador consegue mostrar no preview e nas miniaturas. */
 
-const HEIC_EXT = /\.hei[cf](?:$|\?)/i;
+const HEIC_EXT = /\.hei[cf](?:$|[?#])/i;
 
 export function isTvHeicUrl(url: string | null | undefined): boolean {
   const value = String(url || '').trim();
   if (!value || value.startsWith('blob:') || value.startsWith('data:')) return false;
+  if (value.includes('/api/tv/heic-preview?')) return false;
   return HEIC_EXT.test(value);
 }
 
@@ -28,27 +29,12 @@ export function tvPreviewMediaPlaylist(urls: string[] | undefined): string[] | u
   return urls.map((url) => tvPreviewMediaUrl(url) || url);
 }
 
-/** Arquivo que o navegador e a TV conseguem exibir, com URL local para o preview imediato. */
-export async function prepareTvImageForPreview(
-  file: File
-): Promise<{ file: File; previewUrl: string }> {
-  if (!isTvHeicFile(file)) {
-    return { file, previewUrl: URL.createObjectURL(file) };
-  }
-  const body = new FormData();
-  body.append('file', file);
-  const response = await fetch('/api/tv/media/browser-image', {
-    method: 'POST',
-    body,
-    cache: 'no-store',
-  });
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error((err as { error?: string }).error || 'Não foi possível ler esta imagem.');
-  }
-  const blob = await response.blob();
-  const jpeg = new File([blob], file.name.replace(/\.hei[cf]$/i, '.jpg') || 'imagem.jpg', {
-    type: 'image/jpeg',
-  });
-  return { file: jpeg, previewUrl: URL.createObjectURL(jpeg) };
+/**
+ * Arquivo para envio e URL local para o preview imediato.
+ * HEIC segue direto para o Storage (sem o limite de 4,5 MB da Vercel) e é convertido
+ * uma única vez no servidor; o preview usa o JPEG gravado.
+ */
+export function prepareTvImageForPreview(file: File): { file: File; previewUrl: string } {
+  if (isTvHeicFile(file)) return { file, previewUrl: '' };
+  return { file, previewUrl: URL.createObjectURL(file) };
 }

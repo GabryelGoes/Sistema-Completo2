@@ -40,8 +40,8 @@ import {
   rewriteTvLivePreviewHtml,
   tvLivePreviewFallbackHtml,
 } from "./utils/tvLivePreviewPage.js";
-import { convertHeicBufferToJpeg, isAllowedTvHeicSource } from "./utils/tvHeicConvert.js";
-import { tvBrowserSafeMediaPlaylist, tvBrowserSafeMediaUrl } from "./utils/tvDisplayMedia.js";
+import { TV_HEIC_MAX_INPUT_BYTES, convertHeicBufferToJpeg, isAllowedTvHeicSource, isHeicBuffer } from "./utils/tvHeicConvert.js";
+import { tvBrowserSafeMediaPlaylist, tvBrowserSafeMediaUrl, tvPublicApiOrigin, tvStoredMediaUrl } from "./utils/tvDisplayMedia.js";
 import {
   buildTvSlideBody,
   parseTvSlideBody,
@@ -5049,23 +5049,19 @@ export function createApiApp() {
   }
 
   function tvRequestApiOrigin(req: express.Request): string {
-    const xfProto = String(req.headers["x-forwarded-proto"] || "")
-      .split(",")[0]
-      .trim();
-    const proto = xfProto || (req.secure ? "https" : "http");
-    const xfHost = String(req.headers["x-forwarded-host"] || "")
-      .split(",")[0]
-      .trim();
-    const host = xfHost || String(req.headers.host || "").trim() || "sistema-rda.com";
-    return `${proto}://${host}`;
+    return tvPublicApiOrigin(req.headers, {
+      secure: req.secure,
+      onVercel: Boolean(process.env.VERCEL),
+      vercelHost: process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL,
+    });
   }
 
   function withBrowserSafeSlideMedia<T extends { mediaUrl?: string | null; mediaPlaylist?: string[] }>(
     slide: T,
     apiOrigin: string
   ): T {
-    const mediaUrl = tvBrowserSafeMediaUrl(slide.mediaUrl, apiOrigin);
-    const mediaPlaylist = tvBrowserSafeMediaPlaylist(slide.mediaPlaylist, apiOrigin);
+    const mediaUrl = tvBrowserSafeMediaUrl(slide.mediaUrl, apiOrigin, isAllowedTvHeicSource);
+    const mediaPlaylist = tvBrowserSafeMediaPlaylist(slide.mediaPlaylist, apiOrigin, isAllowedTvHeicSource);
     return {
       ...slide,
       mediaUrl: mediaUrl ?? slide.mediaUrl ?? null,
@@ -5081,7 +5077,7 @@ export function createApiApp() {
 
   function parseMediaPlaylist(raw: unknown): string[] {
     if (!Array.isArray(raw)) return [];
-    return raw.map((u) => String(u).trim()).filter(Boolean);
+    return raw.map((u) => tvStoredMediaUrl(String(u))).filter(Boolean);
   }
 
   function resolveSlideMediaFields(s: Record<string, unknown>): {
@@ -5090,8 +5086,7 @@ export function createApiApp() {
   } {
     const playlist =
       s.mediaPlaylist !== undefined ? parseMediaPlaylist(s.mediaPlaylist) : null;
-    const mediaUrlRaw =
-      s.mediaUrl != null && String(s.mediaUrl).trim() ? String(s.mediaUrl).trim() : null;
+    const mediaUrlRaw = s.mediaUrl != null ? tvStoredMediaUrl(String(s.mediaUrl)) || null : null;
     if (playlist && playlist.length > 0) {
       return { mediaUrl: playlist[0], mediaPlaylist: playlist };
     }
@@ -5105,7 +5100,7 @@ export function createApiApp() {
     const parsed = parseTvSlideBody(row.body);
     const rowPlaylist = parseMediaPlaylist(row.media_playlist);
     const mediaUrl =
-      row.media_url != null && String(row.media_url).trim() ? String(row.media_url).trim() : null;
+      row.media_url != null ? tvStoredMediaUrl(String(row.media_url)) || null : null;
     const mediaPlaylist = rowPlaylist.length > 0 ? rowPlaylist : mediaUrl ? [mediaUrl] : [];
     return {
       id: row.id,
@@ -5354,16 +5349,11 @@ export function createApiApp() {
       if (error) {
         return res.status(500).json({ error: error.message });
       }
-      const origin = tvRequestApiOrigin(req);
-      const slides = (slideRows ?? []).map((row: Record<string, unknown>) =>
-        withBrowserSafeSlideMedia(
-          {
-            ...mapTvSlideFromRow(row),
-            isActive: row.is_active === true,
-          },
-          origin
-        )
-      );
+      // A gestão recebe a URL gravada; o navegador troca por JPEG só na exibição.
+      const slides = (slideRows ?? []).map((row: Record<string, unknown>) => ({
+        ...mapTvSlideFromRow(row),
+        isActive: row.is_active === true,
+      }));
 
       const { data: goalRow } = await supabaseAdmin
         .from("workshop_tv_weekly_goal")
@@ -5619,7 +5609,13 @@ export function createApiApp() {
       ) {
         let rawBody: unknown = s.body !== undefined ? s.body : "";
         let currentFullscreen = false;
-        if (s.body === undefined || s.mediaFullscreen === undefined) {
+        if (
+          s.body === undefined ||
+          s.mediaFullscreen === undefined ||
+          s.textAlign === undefined ||
+          s.titleFontSize === undefined ||
+          s.bodyFontSize === undefined
+        ) {
           const { data: currentBodyRow } = await supabaseAdmin
             .from("workshop_tv_slides")
             .select("body")
@@ -5663,16 +5659,22 @@ export function createApiApp() {
           currentRow = (curResult.data as typeof currentRow) ?? null;
           if (currentRow) {
             const curPlaylist = parseMediaPlaylist(currentRow.media_playlist);
-            const curUrl =
-              currentRow.media_url != null && String(currentRow.media_url).trim()
-                ? String(currentRow.media_url).trim()
-                : null;
+            const curUrl = currentRow.media_url != null ? tvStoredMediaUrl(String(currentRow.media_url)) || null : null;
+            const nextUrl = s.mediaUrl != null ? tvStoredMediaUrl(String(s.mediaUrl)) || null : null;
+            /** Trocar a imagem de um slide de mídia única também troca a lista gravada. */
+            const replacesSingleMedia =
+              s.mediaPlaylist === undefined &&
+              s.slideType !== "video" &&
+              curPlaylist.length <= 1 &&
+              nextUrl !== (curPlaylist[0] ?? curUrl);
             mediaInput = {
               mediaUrl: s.mediaUrl !== undefined ? s.mediaUrl : curUrl,
               mediaPlaylist:
                 s.mediaPlaylist !== undefined
                   ? s.mediaPlaylist
-                  : curPlaylist.length > 0
+                  : replacesSingleMedia
+                    ? []
+                    : curPlaylist.length > 0
                     ? curPlaylist
                     : curUrl
                       ? [curUrl]
@@ -5944,34 +5946,45 @@ export function createApiApp() {
   });
 
   const heicPreviewCache = new Map<string, { buf: Buffer; at: number }>();
+  const heicPreviewInFlight = new Map<string, Promise<Buffer | null>>();
 
-  /** JPEG para o preview e as miniaturas: o navegador não mostra HEIC. */
+  function loadHeicPreview(source: string): Promise<Buffer | null> {
+    const cached = heicPreviewCache.get(source);
+    if (cached && Date.now() - cached.at < 60 * 60 * 1000) return Promise.resolve(cached.buf);
+    const running = heicPreviewInFlight.get(source);
+    if (running) return running;
+    const job = (async () => {
+      const upstream = await fetch(source, { redirect: "error", signal: AbortSignal.timeout(20000) });
+      if (!upstream.ok) return null;
+      if (Number(upstream.headers.get("content-length") || 0) > TV_HEIC_MAX_INPUT_BYTES) {
+        throw new Error("Imagem HEIC grande demais para converter.");
+      }
+      const jpeg = await convertHeicBufferToJpeg(Buffer.from(await upstream.arrayBuffer()));
+      heicPreviewCache.delete(source);
+      heicPreviewCache.set(source, { buf: jpeg, at: Date.now() });
+      if (heicPreviewCache.size > 16) {
+        const oldest = heicPreviewCache.keys().next().value;
+        if (oldest) heicPreviewCache.delete(oldest);
+      }
+      return jpeg;
+    })().finally(() => heicPreviewInFlight.delete(source));
+    heicPreviewInFlight.set(source, job);
+    return job;
+  }
+
+  /** JPEG público para a TV, o preview e as miniaturas: navegadores de TV não mostram HEIC. */
   app.get("/api/tv/heic-preview", async (req, res) => {
     const source = String(req.query.url ?? "").trim();
     if (!isAllowedTvHeicSource(source)) {
       return res.status(400).json({ error: "URL de imagem inválida." });
     }
     try {
-      const cached = heicPreviewCache.get(source);
-      if (cached && Date.now() - cached.at < 10 * 60 * 1000) {
-        res.setHeader("Content-Type", "image/jpeg");
-        res.setHeader("Cache-Control", "public, max-age=300");
-        res.setHeader("Access-Control-Allow-Origin", "*");
-        return res.status(200).send(cached.buf);
-      }
-      const upstream = await fetch(source);
-      if (!upstream.ok) {
+      const jpeg = await loadHeicPreview(source);
+      if (!jpeg) {
         return res.status(502).json({ error: "Não foi possível ler a imagem." });
       }
-      const input = Buffer.from(await upstream.arrayBuffer());
-      const jpeg = await convertHeicBufferToJpeg(input);
-      heicPreviewCache.set(source, { buf: jpeg, at: Date.now() });
-      if (heicPreviewCache.size > 24) {
-        const oldest = heicPreviewCache.keys().next().value;
-        if (oldest) heicPreviewCache.delete(oldest);
-      }
       res.setHeader("Content-Type", "image/jpeg");
-      res.setHeader("Cache-Control", "public, max-age=300");
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800");
       res.setHeader("Access-Control-Allow-Origin", "*");
       return res.status(200).send(jpeg);
     } catch (err: any) {
@@ -6004,7 +6017,8 @@ export function createApiApp() {
         }
         const name = String(file.originalname || "").toLowerCase();
         const mime = String(file.mimetype || "").toLowerCase();
-        const heic = mime.includes("heic") || mime.includes("heif") || name.endsWith(".heic") || name.endsWith(".heif");
+        const heic =
+          mime.includes("heic") || mime.includes("heif") || name.endsWith(".heic") || name.endsWith(".heif") || isHeicBuffer(file.buffer);
         if (!heic) {
           res.setHeader("Content-Type", resolved.mime || "application/octet-stream");
           return res.status(200).send(file.buffer);
@@ -6049,7 +6063,10 @@ export function createApiApp() {
       if (resolved.kind === "image" && fileSize > TV_IMAGE_MAX_BYTES) {
         return res.status(400).json({ error: "Imagem muito grande. Máximo 100 MB." });
       }
-      const ext = tvMediaExtensionFromMime(resolved.mime, fileName);
+      const ext =
+        resolved.kind === "image" && /hei[cf]/.test(resolved.mime) && !/\.hei[cf]$/i.test(fileName)
+          ? "heic"
+          : tvMediaExtensionFromMime(resolved.mime, fileName);
       const objectPath = `${WORKSHOP_ID}/tv/${crypto.randomUUID()}.${ext}`;
       const { data, error } = await supabaseAdmin.storage
         .from(TV_PATIO_BUCKET)
@@ -6193,7 +6210,7 @@ export function createApiApp() {
       let ext = path.extname(originalName).replace(/^\./, "").toLowerCase();
       const heicUpload =
         resolved.kind === "image" &&
-        (mime.includes("heic") || mime.includes("heif") || ext === "heic" || ext === "heif");
+        (mime.includes("heic") || mime.includes("heif") || ext === "heic" || ext === "heif" || isHeicBuffer(file.buffer));
       if (heicUpload) {
         uploadBuffer = await convertHeicBufferToJpeg(file.buffer);
         uploadMime = "image/jpeg";
